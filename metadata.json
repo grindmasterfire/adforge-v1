@@ -1,0 +1,10 @@
+{
+  "name": "AdForge V1.3 - Clinical Financial Terminal",
+  "description": "An industrial-grade financial terminal for Acolytes to manage production, power, and rewards with mathematical precision.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

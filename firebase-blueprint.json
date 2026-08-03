@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile containing points, alias, and clan/crew affiliations",
+      "type": "object",
+      "properties": {
+        "alias": { "type": "string" },
+        "role": { "type": "string" },
+        "power": { "type": "number" },
+        "wallet_balance": { "type": "number" },
+        "escrow_balance": { "type": "number" },
+        "streak": { "type": "number" },
+        "referral_count": { "type": "number" },
+        "referral_points": { "type": "number" },
+        "crews_forged_total": { "type": "number" },
+        "created_at": { "type": "string", "format": "date" },
+        "last_ritual": { "type": "object" },
+        "last_chaos_post": { "type": "object" },
+        "hasWinningCelebration": { "type": "boolean" },
+        "sum_stakes": { "type": "number" },
+        "production_24h": { "type": "number" },
+        "clan_id": { "type": "string" },
+        "crew_id": { "type": "string" },
+        "breadloop_today": { "type": "number" },
+        "last_breadloop_at": { "type": "object" },
+        "gem_contact_type": { "type": "string", "enum": ["SOCIALIZER", "GENUINE", "BAD_ACTOR"] }
+      }
+    },
+    "BreadloopSession": {
+      "title": "Breadloop Session",
+      "description": "Track custom single-player ad theater sessions with S2S callbacks",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "created_at": { "type": "object" },
+        "session_date": { "type": "string" },
+        "status": { "type": "string" },
+        "pot_coins": { "type": "number" },
+        "winner_uid": { "type": "string" },
+        "prize_coins": { "type": "number" },
+        "platform_coins": { "type": "number" }
+      }
+    },
+    "BreadloopWindow": {
+      "title": "Breadloop Window",
+      "description": "Shared 10-minute group window model",
+      "type": "object",
+      "properties": {
+        "window_id": { "type": "string" },
+        "window_start": { "type": "object" },
+        "window_end": { "type": "object" },
+        "status": { "type": "string" },
+        "seat_count": { "type": "number" },
+        "pot_coins": { "type": "number" },
+        "winner_uid": { "type": "string" },
+        "prize_coins": { "type": "number" },
+        "vault_coins": { "type": "number" },
+        "platform_coins": { "type": "number" },
+        "created_at": { "type": "object" }
+      }
+    },
+    "BreadloopSeat": {
+      "title": "Breadloop Seat",
+      "description": "Confirmed user seat inside a 10-minute window",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "confirmed_at": { "type": "object" },
+        "liveness_passed": { "type": "boolean" },
+        "session_id": { "type": "string" },
+        "chat_room_id": { "type": "string" }
+      }
+    },
+    "BreadloopChatRoom": {
+      "title": "Breadloop Chat Room",
+      "description": "Sequential chat rooms assigned to group windows",
+      "type": "object",
+      "properties": {
+        "window_id": { "type": "string" },
+        "room_number": { "type": "number" },
+        "member_count": { "type": "number" },
+        "created_at": { "type": "object" }
+      }
+    },
+    "BreadloopChatMessage": {
+      "title": "Breadloop Chat Message",
+      "description": "Lobby messages inside a sequential chat room",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "alias": { "type": "string" },
+        "text": { "type": "string" },
+        "created_at": { "type": "object" }
+      }
+    },
+    "Transaction": {
+      "title": "Acolyte Transaction",
+      "description": "Ledger entry tracking user balance adjustments",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "object" },
+        "type": { "type": "string" },
+        "delta": { "type": "number" },
+        "message": { "type": "string" },
+        "ledger_impact": { "type": "string" },
+        "settled": { "type": "boolean" },
+        "matrix": { "type": "object" }
+      }
+    },
+    "Crew": {
+      "title": "Crew Definition",
+      "description": "AdForge co-op production guild",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "founder_id": { "type": "string" },
+        "handshake_status": { "type": "string" },
+        "pending_recipient_id": { "type": "string" },
+        "expiry": { "type": "object" },
+        "status": { "type": "string" },
+        "members_count": { "type": "number" },
+        "total_power": { "type": "number" },
+        "kings_count": { "type": "number" }
+      }
+    },
+    "Signal": {
+      "title": "Signal Message",
+      "description": "Messages posted in crew channel",
+      "type": "object",
+      "properties": {
+        "author": { "type": "string" },
+        "uid": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "object" },
+        "isPrivate": { "type": "boolean" },
+        "isEnclave": { "type": "boolean" }
+      }
+    },
+    "Application": {
+      "title": "Crew Interface Docking Application",
+      "description": "Request by an acolyte to join a crew",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "alias": { "type": "string" },
+        "power": { "type": "number" }
+      }
+    },
+    "Raffle": {
+      "title": "Raffle Drum",
+      "description": "User-seeded and system-managed sweepstakes raffle",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "type": { "type": "string" },
+        "status": { "type": "string" },
+        "seeder_uid": { "type": "string" },
+        "created_at": { "type": "number" },
+        "end_time": { "type": "number" },
+        "expiry": { "type": "number" },
+        "pot": { "type": "number" },
+        "pool": { "type": "number" },
+        "ticket_count": { "type": "number" },
+        "ticketCount": { "type": "number" },
+        "memberCount": { "type": "number" }
+      }
+    },
+    "Ticket": {
+      "title": "Raffle Ticket",
+      "description": "Purchased ticket instance bound permanently to an acolyte",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "serial": { "type": "string" },
+        "purchased_at": { "type": "number" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "object" }
+      }
+    },
+    "Clan": {
+      "title": "Clan Definition",
+      "description": "Federation sovereign group linking multiple crews",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "motto": { "type": "string" },
+        "manifesto": { "type": "string" },
+        "sigil": { "type": "string" },
+        "hue1": { "type": "string" },
+        "hue2": { "type": "string" },
+        "founder_id": { "type": "string" },
+        "status": { "type": "string" },
+        "created_at": { "type": "object" },
+        "power": { "type": "number" },
+        "activeCrews": { "type": "number" },
+        "vanguardStrength": { "type": "number" },
+        "members_count": { "type": "number" }
+      }
+    },
+    "OfferwallIntel": {
+      "title": "Offerwall Outpost Intel",
+      "description": "Intel database document representing one outpost",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "created_at": { "type": "object" }
+      }
+    },
+    "BClassOutpost": {
+      "title": "B-Class Outpost",
+      "description": "Public listing for B-class sponsored outpost discoverability",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "link": { "type": "string" },
+        "created_at": { "type": "object" }
+      }
+    },
+    "OfferwallMark": {
+      "title": "Offerwall Mark",
+      "description": "Dossier review mark submitted by an active acolyte",
+      "type": "object",
+      "properties": {
+        "alias": { "type": "string" },
+        "role": { "type": "string" },
+        "intel": { "type": "string" },
+        "timestamp": { "type": "object" },
+        "isTop100": { "type": "boolean" }
+      }
+    },
+    "HotlineMessage": {
+      "title": "Hotline Message",
+      "description": "Conversation message in the Little Gem Hotline private stream",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "object" },
+        "read": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Core profile of the user"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Finance history of the user"
+    },
+    "/crews/{crewId}": {
+      "schema": "Crew",
+      "description": "Co-op production crews"
+    },
+    "/crews/{crewId}/signals/{signalId}": {
+      "schema": "Signal",
+      "description": "Communication stream inside crews/clans"
+    },
+    "/crews/{crewId}/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "Applications to join this crew"
+    },
+    "/clans/{clanId}": {
+      "schema": "Clan",
+      "description": "Sovereign Clan Federation"
+    },
+    "/breadloop_sessions/{sessionId}": {
+      "schema": "BreadloopSession",
+      "description": "Sealed room AMOE ad theater sessions"
+    },
+    "/breadloop_windows/{windowId}": {
+      "schema": "BreadloopWindow",
+      "description": "Historical and active 10-minute group windows"
+    },
+    "/breadloop_windows/{windowId}/seats/{uid}": {
+      "schema": "BreadloopSeat",
+      "description": "Users who confirmed a seat in this 10-minute window"
+    },
+    "/breadloop_chat/{roomId}": {
+      "schema": "BreadloopChatRoom",
+      "description": "Sequential anonymous chat rooms"
+    },
+    "/breadloop_chat/{roomId}/messages/{messageId}": {
+      "schema": "BreadloopChatMessage",
+      "description": "Messages inside sequential chat rooms"
+    },
+    "/raffles/{raffleId}": {
+      "schema": "Raffle",
+      "description": "Active, drawing, or historical raffle record"
+    },
+    "/raffles/{raffleId}/tickets/{ticketId}": {
+      "schema": "Ticket",
+      "description": "Individual ticket records belonging to the parent raffle drum"
+    },
+    "/offerwall_intel/{outpostId}": {
+      "schema": "OfferwallIntel",
+      "description": "Sponsored outpost data stream"
+    },
+    "/offerwall_intel/{outpostId}/marks/{markId}": {
+      "schema": "OfferwallMark",
+      "description": "User-posted marks for the sponsored outpost"
+    },
+    "/b_class_outposts/{outpostId}": {
+      "schema": "BClassOutpost",
+      "description": "B-class non-coin contributing sponsored offer outposts"
+    },
+    "/b_class_outposts/{outpostId}/marks/{markId}": {
+      "schema": "OfferwallMark",
+      "description": "User-posted marks for B-class outposts"
+    },
+    "/users/{uid}/hotline_messages/{messageId}": {
+      "schema": "HotlineMessage",
+      "description": "Private hotline message between acolyte and Little Gem"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "adforge-v1.3---clinical-financial-terminal",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@firebase/app": "^0.14.7",
+    "@firebase/auth": "^1.12.0",
+    "@firebase/firestore": "^4.10.0",
+    "@google/genai": "^1.37.0",
+    "firebase": "^12.8.0",
+    "firebase-admin": "^14.1.0",
+    "motion": "^12.40.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}

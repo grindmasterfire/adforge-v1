@@ -1,0 +1,149 @@
+import { useState, useEffect } from 'react';
+import { 
+  collection, 
+  query, 
+  where, 
+  limit, 
+  onSnapshot 
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
+
+export interface Tier1Recruit {
+  uid: string;
+  alias: string;
+  production: number; // mapped from user power
+  secured: boolean;   // mapped from bounty_claimed
+}
+
+export interface NetworkRecruit {
+  tier: number;
+  alias: string;
+  points: number;
+  coins: number;      // mapped from user power
+}
+
+/**
+ * @@docblock
+ * useReferralRoster — React Custom Hook
+ * Purpose: Retrieves real-time Tier 1 and Tier 2 referral lists from Firestore.
+ * Maps raw user records to client-side presentation layouts safely.
+ *
+ * Checks if the caller uid is defined, subscribes to Tier 1 referrals,
+ * and uses their unique IDs to query Tier 2 referrals.
+ *
+ * @param {string | undefined} uid - The database user ID of the current observer acolyte.
+ */
+export function useReferralRoster(uid: string | undefined) {
+  const [tier1Recruits, setTier1Recruits] = useState<Tier1Recruit[]>([]);
+  const [networkRecruits, setNetworkRecruits] = useState<NetworkRecruit[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // 1. Subscribe to Tier 1 Recruits in real time
+  useEffect(() => {
+    if (!uid) {
+      setTier1Recruits([]);
+      setNetworkRecruits([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const usersRef = collection(db, 'users');
+    const q1 = query(
+      usersRef, 
+      where('referred_by', '==', uid), 
+      limit(20)
+    );
+
+    // Attach active onSnapshot listener
+    const unsubscribe1 = onSnapshot(
+      q1,
+      (snapshot) => {
+        const recruits: Tier1Recruit[] = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            uid: doc.id,
+            alias: data.alias || `ACOLYTE_0x${doc.id.substring(0, 4).toUpperCase()}`,
+            production: data.power || 0,
+            secured: !!data.bounty_claimed
+          };
+        });
+
+        setTier1Recruits(recruits);
+        
+        // If there are no Tier 1 recruits, we know there are no Tier 2 recruits
+        if (recruits.length === 0) {
+          setNetworkRecruits([]);
+          setLoading(false);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, `users_referred_by_${uid}`);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe1();
+  }, [uid]);
+
+  // 2. Subscribe to Tier 2 Recruits (using Tier 1 UIDs as referred_by anchors)
+  useEffect(() => {
+    if (!uid || tier1Recruits.length === 0) {
+      setNetworkRecruits([]);
+      return;
+    }
+
+    const t1Uids = tier1Recruits.map(r => r.uid);
+    const usersRef = collection(db, 'users');
+    
+    // Firestore IN query requires a non-empty array with max 30 elements
+    const q2 = query(
+      usersRef,
+      where('referred_by', 'in', t1Uids.slice(0, 10)), // safe slice limit for IN query
+      limit(20)
+    );
+
+    const unsubscribe2 = onSnapshot(
+      q2,
+      (snapshot) => {
+        const recruits: NetworkRecruit[] = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            tier: 2,
+            alias: data.alias 
+              ? redactAlias(data.alias) 
+              : `AC***_${doc.id.substring(0, 2).toUpperCase()}`,
+            points: 0, // Safe default as instructed
+            coins: data.power || 0 // Power mapped to coins
+          };
+        });
+
+        setNetworkRecruits(recruits);
+        setLoading(false);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'users_referred_by_tier1_in');
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe2();
+  }, [uid, tier1Recruits]);
+
+  return {
+    tier1Recruits,
+    networkRecruits,
+    loading
+  };
+}
+
+/**
+ * Redacts a human alias for the privacy-safe extended network layout.
+ * Example: 'Acolyte_Prime' -> 'AC***_ME'
+ */
+function redactAlias(alias: string): string {
+  if (alias.length <= 4) return `${alias}***`;
+  const first = alias.substring(0, 2);
+  const last = alias.substring(alias.length - 2);
+  return `${first}***_${last}`;
+}

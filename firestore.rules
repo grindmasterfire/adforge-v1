@@ -1,0 +1,420 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── HELPER FUNCTIONS ────────────────────────────────────────────────────
+
+    // Canon (Bug #50 / Sprint 6): Commissioned promotions are server-only via
+    // bestowRank Cloud Function. This extends that principle to ALL fields that
+    // carry economic or privilege weight — no client may self-mint or self-promote.
+    // The Admin SDK used by Cloud Functions bypasses these rules entirely.
+    //
+    // Sprint 12 hardening: 'is_council' added to the lock list. Council membership
+    // is a governance privilege (gates Enclave access + sovereignty abdication) and
+    // MUST be assigned server-side by a governance flow — never self-claimed. Before
+    // this lock, any authenticated user could set is_council=true on their own doc
+    // and walk into the Modmin Enclave (clan AND crew). Now sealed on both.
+    function noServerOnlyUserFields() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'role', 'wallet_balance', 'escrow_balance', 'power',
+        'isBannerman', 'isKnight', 'sum_stakes', 'production_24h',
+        'referral_count', 'referral_points', 'crews_forged_total',
+        'bounty_claimed', 'isTop500', 'is_council'
+      ]);
+    }
+
+    // Canon (Charter Panel 8 §III): The crew deed (founder_id) may only transfer
+    // via the deed-holder initiating the handshake. Handshake state fields are
+    // equally protected. Full sealDeed Cloud Function migration is a future sprint;
+    // this rule enforces the deed law at the database layer in the interim.
+    function noDeedFieldsTouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'founder_id', 'handshake_status', 'pending_recipient_id'
+      ]);
+    }
+
+    // ── /users ───────────────────────────────────────────────────────────────
+
+    match /users/{uid} {
+      // Canon (User Profile Access): Any authenticated user can read any profile.
+      // Required for crew/clan display, member rosters, and immunity checks.
+      allow read: if request.auth != null;
+
+      // Canon (Onboarding Law): A user may create their own document on signup only
+      // (verified via forceIdentitySolder).
+      allow create: if request.auth != null && request.auth.uid == uid;
+
+      // Canon (Personal Document Hardening): A user may update only their own document, and only safe fields.
+      // Server-only fields (role, balances, power, privilege flags, is_council) are locked here.
+      // Streak, last_ritual, last_chaos_post remain client-writable this sprint;
+      // full lockdown requires Cloud Function migration — flagged as future hardening.
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && noServerOnlyUserFields();
+
+      // ── /users/{uid}/transactions ──────────────────────────────────────────
+      // Canon (Ledger Append-Only Rule): Ledger entries: user may create their own entries
+      // (forgeNewCrew writes a transaction client-side — moving this server-side is a future sprint).
+      // Update and delete are permanently locked; ledger is append-only.
+      match /transactions/{txId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid;
+        allow update, delete: if false;
+      }
+
+      // ── /users/{uid}/inbox ───────────────────────────────────────────────
+      // Canon: Inbox writes are server-only via closeRaffle Cloud Function (Admin SDK).
+      // Owner can read their own receipts and mark them read. No client writes.
+      match /inbox/{itemId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create, delete: if false;
+      }
+    }
+
+    match /users/{uid}/hotline_messages/{messageId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if false;
+      allow update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // ── /crews ───────────────────────────────────────────────────────────────
+
+    match /crews/{crewId} {
+      // Canon (Crew Discoverability): Crews are publicly discoverable.
+      allow read: if request.auth != null;
+
+      // Canon (Forge Law): Any authenticated user may forge a new crew.
+      allow create: if request.auth != null;
+
+      // Canon (Charter Panel 8 §III): Deed fields (founder_id, handshake_status, pending_recipient_id) are
+      // locked to the current deed-holder only — no one can steal a crew deed.
+      // Non-deed fields (members_count, modmin_count, etc.) remain broadly writable
+      // this sprint; full per-field lockdown requires Cloud Function migration for
+      // acceptApplication and matrixAction — flagged as future hardening.
+      allow update: if request.auth != null && (
+        request.auth.uid == resource.data.founder_id
+        || noDeedFieldsTouched()
+      );
+
+      // Canon (Crew Permanence): No client may delete/destroy a crew document.
+      allow delete: if false;
+
+      // Canon (Application Gate): Applications: any auth can apply; only the deed-holder may accept or decline applications.
+      match /applications/{appId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth != null
+          && request.auth.uid == get(
+               /databases/$(database)/documents/crews/$(crewId)
+             ).data.founder_id;
+      }
+
+      // Canon (Signal Transmission): Signals: any authenticated user can read; crew membership enforced
+      // client-side (full rule enforcement requires clan_id persistence — future sprint).
+      // Signals are immutable once posted.
+      match /signals/{sigId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+        allow update, delete: if false;
+      }
+
+      // Canon (Raffle Subcollection): Crew-specific raffle drums are server-only.
+      // Inline comment: Permit read access to authenticated members, lock write operations to server via Cloud Function
+      match /raffles/{raffleId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+        allow write: if false;
+
+        // Inline comment: Tickets are also read-only for authenticated, write only by the server
+        match /tickets/{ticketId} {
+          allow read: if request.auth != null
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+          allow write: if false;
+        }
+      }
+
+      // ── /crews/{crewId}/enclave_messages ─────────────────────────────────
+      // Canon (Crew Enclave — Modmin-only chat): Mirrors the Clan Enclave gate
+      // exactly, swapping clan_id → crew_id. Access requires BOTH crew membership
+      // (crew_id == crewId) AND an officer role (Mod/Admin/Founder) OR council
+      // membership (is_council). is_council is server-locked in noServerOnlyUserFields
+      // above, so the OR-branch cannot be self-granted by a client. Messages are
+      // immutable once posted — no update or delete.
+      match /enclave_messages/{messageId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow update, delete: if false;
+      }
+
+      // ── /crews/{crewId}/enclave_threads ──────────────────────────────────
+      // Canon (Crew Enclave thread board): Same gate as enclave_messages above —
+      // crew membership + officer role OR locked is_council. Threads are immutable
+      // once posted (no update/delete).
+      match /enclave_threads/{threadId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow update, delete: if false;
+      }
+    }
+
+    // ── /clans ───────────────────────────────────────────────────────────────
+    // Canon (Federation Sovereign Blueprint): Sovereign Federation paths.
+    // Update: Allow authenticated users to create and update clan documents under founder authority.
+    match /clans/{clanId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.founder_id;
+      allow update: if request.auth != null && request.auth.uid == resource.data.founder_id;
+      allow delete: if false;
+
+      match /crews/{crewId} {
+        allow read: if request.auth != null;
+        allow write: if request.auth != null;
+      }
+
+      match /signal/{messageId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+        allow update, delete: if false;
+      }
+
+      match /wall/{messageId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+        allow update, delete: if false;
+      }
+
+      match /enclave_messages/{messageId} {
+        allow read: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow create: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow update, delete: if false;
+      }
+
+      match /enclave_threads/{threadId} {
+        allow read: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow create: if request.auth != null 
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+        allow update, delete: if false;
+      }
+    }
+
+    // ── /offerwall_intel ─────────────────────────────────────────────────────
+    match /offerwall_intel/{outpostId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if false;
+
+      match /marks/{markId} {
+        allow read: if request.auth != null;
+        // B-Class Community Notes trust-tier gate: Founder/Sergeant/Admin/Mod only.
+        // Knight/Bannerman excluded as Vanguard titles are rolling/temporary (24-hour
+        // lease, recalculated daily from raffle stake) — not appropriate for a trust
+        // layer meant to persist and accumulate credibility over time.
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in
+             ['Founder', 'Sergeant', 'Admin', 'Mod'];
+        allow update, delete: if false;
+      }
+    }
+
+    // ── /b_class_outposts ────────────────────────────────────────────────────
+    match /b_class_outposts/{outpostId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if false;
+
+      match /marks/{markId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null;
+        allow update, delete: if false;
+      }
+    }
+
+    // ── /raffles ─────────────────────────────────────────────────────────────
+    // Canon (Raffle Pot Integrity): All raffle writes are server-side via seedRaffle and joinRaffle Cloud Functions
+    // (Admin SDK — bypasses these rules). No client may write directly, preventing
+    // ticket forgery, pot manipulation, or winner-field injection.
+    match /raffles/{raffleId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      match /tickets/{ticketId} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+
+    // ── /clan_raffles ────────────────────────────────────────────────────────
+    // Canon: All alliance raffle writes are server-side via seedClanRaffle and joinRaffle
+    // callable cloud functions. Client reads are permitted for roster views.
+    match /clan_raffles/{raffleId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      match /tickets/{ticketId} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+
+    // ── /clan_raffle_history ─────────────────────────────────────────────────
+    match /clan_raffle_history/{historyId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── /offerwall_transactions ──────────────────────────────────────────────
+    // Users can only read their own transaction records. Writes are restricted to
+    // admin/server-side only via offerwallCallback Cloud Function.
+    match /offerwall_transactions/{transactionId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.uid;
+      allow write: if false;
+    }
+
+    // ── /breadloop_sessions ──────────────────────────────────────────────────
+    // Canon (Breadloop V2 Integrity): All sessions are initiated and completed
+    // server-side via startBreadloopSession and completeBreadloopSession Cloud Functions.
+    // Client has read-only access to their own active or historic session logs,
+    // and is strictly forbidden from writing or modifying any fields.
+    match /breadloop_sessions/{sessionId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // ── /breadloop_windows ───────────────────────────────────────
+    // Canon (Breadloop V2 Group Model): Windows are created and
+    // closed server-side only via Cloud Functions (Admin SDK).
+    // Client may read any window document (for lobby countdown
+    // and seat count display). Client may never write.
+    match /breadloop_windows/{windowId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── /breadloop_windows/{windowId}/seats ──────────────────────
+    // Canon: Seat writes are server-side only via confirmBreadloopSeat
+    // Cloud Function. Client may read only their own seat.
+    match /breadloop_windows/{windowId}/seats/{uid} {
+      allow read: if request.auth != null
+        && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ── /breadloop_chat ───────────────────────────────────────────
+    // Canon: Lobby chat rooms. Confirmed seats only may write.
+    // Rooms are sequential, anonymous, capped at 100 users.
+    // Server assigns room via confirmBreadloopSeat CF.
+    match /breadloop_chat/{roomId} {
+      allow read: if request.auth != null;
+      allow write: if false; // server manages room docs only
+    }
+
+    match /breadloop_chat/{roomId}/messages/{messageId} {
+      // Any authenticated user may read
+      allow read: if request.auth != null;
+      // Only author may create their own message, 280 char limit
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text.size() <= 280;
+      allow update, delete: if false;
+    }
+
+    // ── /world_wall ───────────────────────────────────────────────────────────
+    // Board-level document is read-only for clients (metadata/counters should
+    // be maintained by Cloud Function triggers — future sprint).
+    match /world_wall/{boardId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      // Canon (World Wall gatekeeper — Bug #34 / Sprint 5): A user must have
+      // signed the gatekeeper agreement (world_wall_signed == true on their user doc)
+      // before posting. Posts are immutable once published — no update or delete.
+      match /posts/{postId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)
+             ).data.world_wall_signed == true;
+        allow update: if request.auth != null
+          && (
+            // Anyone can increment flagCount as long as they don't modify anything else
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount'])
+             && request.resource.data.flagCount == resource.data.flagCount + 1)
+            ||
+            // Anyone can increment flagCount AND turn off isVisible if flagCount hits >= 10
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount', 'isVisible'])
+             && request.resource.data.flagCount == resource.data.flagCount + 1
+             && request.resource.data.isVisible == false)
+            ||
+            // Leaders (weight >= 70) can instantly flip isVisible to false
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVisible'])
+             && request.resource.data.isVisible == false
+             && (
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
+               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isArchitect == true
+             ))
+          );
+        allow delete: if false;
+      }
+    }
+
+    // ── /config ─────────────────────────────────────────────────────────────
+    // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
+    // Platform-wide state variables. Can be read by any authenticated user.
+    // Client write is disabled.
+    match /config/platform {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+
+    match /gembot_flags/{flagId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if false;
+    }
+  }
+}

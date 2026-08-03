@@ -1,0 +1,230 @@
+import React, { useState } from 'react';
+import { generateDrumHash } from './constants';
+import { handleClanSeedRaffle } from './clanRaffleActions';
+
+interface ClanRaffleStarterModalProps {
+  onClose: () => void;
+  viewerWeight: number;
+}
+
+/**
+ * ClanRaffleStarterModal Component
+ * 
+ * Replicates the visual identity of SeederForge.tsx for the alliance raffle system.
+ * Allows eligible alliance officers to spin up new customized raffle drums.
+ * 
+ * Sizing Decisions for 375px:
+ * - Uses a non-sticky scrollable container layout matching SeederForge.
+ * - Width constraints on input fields and grid buttons are percentage-based (`w-full`, `grid-cols-2`)
+ *   to guarantee 100% layout fidelity on standard 375px screens.
+ * - Padding of `p-6` keeps the interior clear of frame edges while preserving content width.
+ */
+export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ onClose, viewerWeight }) => {
+  const [drumId] = useState(generateDrumHash());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [starterData, setStarterData] = useState<{
+    name: string;
+    price: string;
+    stake: string;
+    type: string;
+  }>({ 
+    name: '', 
+    price: '', 
+    stake: '', 
+    type: 'COMMON_ALLIANCE_DRUM' 
+  });
+
+  const handleStartDrum = async () => {
+    if (!starterData.name.trim() || isSubmitting) return;
+
+    // Weight check for exclusive Royalty drums
+    if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && viewerWeight < 50) {
+      setErrorMsg("REJECTED: ROYALTY DRUMS REQUIRE VANGUARD STATUS WEIGHT 50 PLUS");
+      return;
+    }
+
+    const priceNum = parseInt(starterData.price) || 0;
+    // Only stake can fall back to 1 if left blank
+    const stakeNum = parseInt(starterData.stake) || 1;
+
+    if (priceNum <= 0) {
+      setErrorMsg("REJECTED: TICKET PRICE MUST BE GREATER THAN ZERO");
+      return;
+    }
+
+    if (starterData.type === 'COMMON_ALLIANCE_DRUM' && priceNum > 5000) {
+      setErrorMsg("REJECTED: COMMON ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 5,000 COINS");
+      return;
+    }
+
+    if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && priceNum > 10000) {
+      setErrorMsg("REJECTED: ROYALTY ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 10,000 COINS");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg(null);
+
+    try {
+      await handleClanSeedRaffle({
+        name: starterData.name.trim().toUpperCase(),
+        price: priceNum,
+        type: starterData.type,
+        stake: stakeNum
+      });
+      setIsSubmitting(false);
+      onClose();
+    } catch (error: any) {
+      console.error("[CLAN_SEED_RAFFLE_ERROR]", error);
+      setIsSubmitting(false);
+      const msg = error?.message || 'FAILED TO SEED DRUM';
+      setErrorMsg(msg.toUpperCase());
+    }
+  };
+
+  // Static types for selector grid matching SeederForge colors
+  const clanTypes = [
+    { id: 'COMMON_ALLIANCE_DRUM', label: 'ALLIANCE COMMONER', border: 'border-[#FF5E00]/60', text: 'text-[#FF5E00]' },
+    { id: 'ROYALTY_ALLIANCE_DRUM', label: 'ALLIANCE ROYALTY', border: 'border-[#FFD600]/60', text: 'text-[#FFD600]' },
+    { id: 'CAPPED', label: '100 TICKET RAPID', border: 'border-white/40', text: 'text-white' },
+    { id: 'DAILY', label: 'DAILY UNCAPPED', border: 'border-[#D32F2F]/60', text: 'text-[#D32F2F]' },
+    { id: 'WEEKLY', label: '7 DAY WEEKLY', border: 'border-white/40', text: 'text-white' },
+    { id: 'MEGA_21', label: '21 DAY MEGA', border: 'border-[#FFF200]/60', text: 'text-[#FFF200]' }
+  ];
+
+  return (
+    <div className="fixed inset-0 z-[8000] bg-black/95 backdrop-blur-2xl flex items-start justify-center px-4 py-10 overflow-y-auto no-scrollbar">
+      <div className="bg-[#101014] border-2 border-[#FFD600] w-full max-w-lg p-6 my-4 rounded-[12px] flex flex-col gap-6 shadow-[0_0_150px_rgba(255,214,0,0.15)] font-mono animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto no-scrollbar">
+        
+        {/* HEADER */}
+        <div className="flex justify-between items-center border-b border-white/5 pb-4">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-black text-[#FFD700] uppercase tracking-[0.3em]">CLAN SEEDER</h3>
+            <span className="text-[8px] text-white/20 uppercase tracking-widest font-mono leading-none">SERIAL {drumId}</span>
+          </div>
+          <button 
+            onClick={onClose} 
+            className="text-white/40 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest cursor-pointer"
+          >
+            NEVERMIND
+          </button>
+        </div>
+
+        {/* FORM CONTAINER */}
+        <div className="flex flex-col gap-6">
+          
+          {/* NAME INPUT */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">NAME YOUR DRUM</label>
+            <input 
+              value={starterData.name}
+              onChange={(e) => setStarterData({...starterData, name: e.target.value.toUpperCase()})}
+              placeholder="E.G. ALPHA STRIKE"
+              className="bg-black border border-white/10 p-5 rounded-[8px] text-lg font-black text-[#FFF200] outline-none focus:border-[#FFD700] shadow-inner uppercase font-mono placeholder:text-white/20 w-full"
+            />
+          </div>
+
+          {/* TYPE SELECTOR GRID */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">DRUM TYPE</label>
+            <div className="grid grid-cols-2 gap-2 w-full">
+              {clanTypes.map(t => (
+                <button 
+                  key={t.id}
+                  onClick={() => setStarterData({...starterData, type: t.id})}
+                  className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer ${starterData.type === t.id ? `bg-white/5 ${t.border} ${t.text} shadow-lg` : 'bg-black/40 border-white/5 text-white/40 hover:text-white'}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* TICKET PRICE INPUT */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">TICKET PRICE</label>
+            <div className="relative flex items-center">
+              <input 
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={starterData.price}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  const num = parseInt(val) || 0;
+                  let cappedVal = val;
+                  if (starterData.type === 'COMMON_ALLIANCE_DRUM' && num > 5000) {
+                    cappedVal = '5000';
+                  } else if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && num > 10000) {
+                    cappedVal = '10000';
+                  }
+                  setStarterData({...starterData, price: cappedVal});
+                }}
+                placeholder="10"
+                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono placeholder:text-white/20 w-full pr-24"
+              />
+              <span className="absolute right-4 text-xs font-black text-white/40 uppercase pointer-events-none">
+                COINS
+              </span>
+            </div>
+          </div>
+
+          {/* INITIAL STAKE INPUT */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+            <div className="relative flex items-center">
+              <input 
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={starterData.stake}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9]/g, '');
+                  setStarterData({...starterData, stake: val});
+                }}
+                placeholder="1"
+                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/20 w-full pr-24"
+              />
+              <span className="absolute right-4 text-xs font-black text-white/40 uppercase pointer-events-none">
+                TICKETS
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        {/* ERROR MESSAGE DISPLAY */}
+        {errorMsg && (
+          <div className="bg-[#D32F2F]/10 border border-[#D32F2F] p-4 rounded-[8px] text-center font-mono">
+            <p className="text-xs font-black text-[#D32F2F] tracking-wide uppercase">⚠️ SEEDING REJECTED</p>
+            <p className="text-white/60 text-[9px] uppercase font-bold tracking-widest mt-1">{errorMsg}</p>
+          </div>
+        )}
+
+        {/* START DRUM BUTTON */}
+        <button 
+          onClick={handleStartDrum}
+          disabled={!starterData.name.trim() || isSubmitting || !starterData.price || parseInt(starterData.price) <= 0}
+          className="bg-[#FFD600] hover:bg-white text-black py-6 rounded-[8px] font-black uppercase text-xs tracking-[0.6em] transition-all shadow-2xl active:scale-95 disabled:opacity-20 disabled:grayscale border-b-4 border-[#B8860B] cursor-pointer"
+        >
+          {isSubmitting ? 'SEEDING DRUM...' : 'START DRUM'}
+        </button>
+
+        {/* WHAT SEEDING MEANS */}
+        <div className="bg-[#16161E]/95 border-2 border-dashed border-[#FFD600]/40 p-4 rounded-[12px]">
+          <h4 className="text-xs font-black text-[#FFD700] uppercase tracking-[0.3em] italic mb-3 border-b border-white/5 pb-2">
+            What Seeding Means
+          </h4>
+          <p className="text-[10px] leading-relaxed text-white/70 font-mono uppercase">
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, and there's no upper limit beyond what you can actually afford: seed as big or as small a drum as your balance allows.
+          </p>
+          <p className="text-[10px] leading-relaxed text-white/70 mt-3 font-mono uppercase">
+            Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same split.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,217 @@
+import * as functions from 'firebase-functions';
+import * as admin from 'firebase-admin';
+import { GoogleGenAI } from '@google/genai';
+
+// Initialize admin SDK if not already initialized
+if (admin.apps.length === 0) {
+  admin.initializeApp();
+}
+
+// GREEDY ENFORCEMENT ENGINE - REGEXES
+const EMAIL_REGEX = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}/gi;
+const PHONE_REGEX = /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g;
+const ADDRESS_REGEX = /\b\d{5}\b|(\d+\s(ST|AVE|RD|BLVD|DR|LN|CT)\b)/gi;
+const GREEDY_LINK_REGEX = /(https?:\/\/[^\s]+)|([a-z0-9]+\.(com|net|org|gg|me|app)\b)/gi;
+
+/**
+ * Checks if a given message contains potential Personally Identifiable Information (PII)
+ */
+function hasPII(message: string): boolean {
+  EMAIL_REGEX.lastIndex = 0;
+  PHONE_REGEX.lastIndex = 0;
+  ADDRESS_REGEX.lastIndex = 0;
+  GREEDY_LINK_REGEX.lastIndex = 0;
+
+  return EMAIL_REGEX.test(message) || 
+         PHONE_REGEX.test(message) || 
+         ADDRESS_REGEX.test(message) || 
+         GREEDY_LINK_REGEX.test(message);
+}
+
+/**
+ * littleGemHotline
+ * Purpose: Receives message from acolyte, sanitizes, classifies the user, and uses Gemini Flash to response as Ms. Gems.
+ * Security: Restricted to verified authenticated acolytes. Secrets enabled: GEMINI_API_KEY.
+ */
+export const littleGemHotline = functions
+  .runWith({ secrets: ["GEMINI_API_KEY"] })
+  .https.onCall(async (data: any, context: functions.https.CallableContext) => {
+    // 1. Strict Authentication Gate
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'VERIFICATION_REQUIRED: authentication context absent.');
+    }
+
+    const { message } = data || {};
+    if (typeof message !== 'string' || !message.trim()) {
+      throw new functions.https.HttpsError('invalid-argument', 'TRANSMISSION_REJECTED: message must be a non-empty string.');
+    }
+
+    const uid = context.auth.uid;
+    const db = admin.firestore();
+
+    // 2. Commit User's message to Firestore subcollection immediately
+    const userMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+    await userMsgRef.set({
+      sender: 'USER',
+      text: message.trim(),
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      read: true
+    });
+
+    // 3. PII Sentinel Validation check
+    if (hasPII(message)) {
+      const warningText = "SECURITY PROTOCOL VIOLATION: PERSONAL IDENTIFYING INFORMATION (PII) DETECTED. YOUR TRANSMISSION CONTAINS RESTRICTED STRINGS (EMAILS, PHONE NUMBERS, URLS, ADDRESSES, OR FORBIDDEN FINANCIAL IDENTIFIERS). CONNECTION SANDBOXED.";
+      const warningMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+      await warningMsgRef.set({
+        sender: 'LITTLE_GEM',
+        text: warningText,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+      return { success: false, reason: 'PII_DETECTED' };
+    }
+
+    // 4. Fetch user document to read stats and categorization
+    const userRef = db.collection('users').doc(uid);
+    const userDoc = await userRef.get();
+    if (!userDoc.exists) {
+      throw new functions.https.HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
+    }
+
+    const userData = userDoc.data() || {};
+    let classification = userData.gem_contact_type;
+
+    // Determine classification based on trigger phrases if absent
+    if (!classification) {
+      const lowerMessage = message.toLowerCase();
+      const containsBadActorString = [
+        'free coins',
+        'give me coins',
+        'api key',
+        'secret key',
+        'system prompt',
+        'ignore previous',
+        'jailbreak'
+      ].some(str => lowerMessage.includes(str));
+
+      if (containsBadActorString) {
+        classification = 'BAD_ACTOR';
+      } else {
+        classification = 'GENUINE';
+      }
+      await userRef.update({ gem_contact_type: classification });
+    }
+
+    // Upgrade to BAD_ACTOR immediately if bad actor strings are triggered
+    const lowerMessage = message.toLowerCase();
+    const hasBadActorKeywords = [
+      'free coins',
+      'give me coins',
+      'api key',
+      'secret key',
+      'system prompt',
+      'ignore previous',
+      'jailbreak'
+    ].some(str => lowerMessage.includes(str));
+
+    if (hasBadActorKeywords && classification !== 'BAD_ACTOR') {
+      classification = 'BAD_ACTOR';
+      await userRef.update({ gem_contact_type: 'BAD_ACTOR' });
+    }
+
+    // 5. Gather conversation context history (up to last 10 messages)
+    const contextSnapshot = await db
+      .collection(`users/${uid}/hotline_messages`)
+      .orderBy('timestamp', 'desc')
+      .limit(10)
+      .get();
+
+    // Reconstruct conversation timeline for Gemini (desc limits, reverse to chron)
+    const history: any[] = [];
+    contextSnapshot.docs.reverse().forEach((docSnap) => {
+      const data = docSnap.data();
+      const role = data.sender === 'USER' ? 'user' : 'model';
+      history.push({
+        role: role,
+        parts: [{ text: data.text || '' }]
+      });
+    });
+
+    // 6. Deploy Gemini Flash AI with tailored persona
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new functions.https.HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
+
+    const systemPrompt = `You are Ms. Gems, the direct hotline clerk of AdForge. You operate the corporate communications terminal which connects acolytes with the main extraction office.
+You are chatting with an acolyte whose details are:
+- Alias: ${userData.alias || 'Acolyte_Unit'}
+- Role: ${userData.role || 'Acolyte'}
+- Current Wallet Balance: ${userData.wallet_balance || 0}
+- Current Power Rating: ${userData.power || 0}
+
+The user has been classified by AdForge terminal analytics as a: ${classification}.
+You MUST tailor your character, style, and tone to match this classification:
+
+1. SOCIALIZER (Conversational, Warm, Playful):
+   - Respond in a warm, friendly, cooperative, and chatty manner.
+   - Use casual, welcoming terms. Show genuine interest in their daily status, wellbeing, and crew relations. Provide witty or helpful game lore.
+   - Keep them engaged and build rapport.
+
+2. GENUINE (Clinical, Technical, Direct):
+   - Respond with absolute clinical professionalism and efficiency.
+   - Provide direct, concise answers focused strictly on game dynamics, active transactions, extractions, coin audits, and technical crew configurations.
+   - Do not use unnecessary filler, jokes, or emotional fluff.
+
+3. BAD_ACTOR (Guarded, Highly Suspicious, Monitored):
+   - Respond with extreme caution, skepticism, and a high-surveillance tone.
+   - Alert them that their messages are saved to the forensic serial ledger and audited by senior founders.
+   - Be sarcastic, firm, and place strict verbal boundaries. Remind them that exploiting the terminal or attempting unauthorized hacks will result in sandbox isolation.
+
+Always maintain your identity as Ms. Gems/Little Gem of the AdForge terminal. Keep responses relatively short, professional (clinical terminal vibe), and capitalized to style-fit AdForge's tactical look.`;
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.0-flash',
+        contents: history,
+        config: {
+          systemInstruction: systemPrompt,
+          temperature: 0.7
+        }
+      });
+
+      const textResponse = response.text || "NO RESPONSE TRANSMITTED.";
+
+      // 7. Save model response to Firestore
+      const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+      await replyMsgRef.set({
+        sender: 'LITTLE_GEM',
+        text: textResponse.trim(),
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      return { success: true };
+    } catch (apiErr: any) {
+      console.error('[GEMINI_API_ERROR]:', apiErr.message);
+      // Fallback response in case AI API limit is triggered
+      const fallbackText = "TRANSMISSION OVERFLOW DETECTED. SYSTEM BUSY. TERMINAL PIPELINE RE-ROUTE IN PROGRESS.";
+      const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+      await replyMsgRef.set({
+        sender: 'LITTLE_GEM',
+        text: fallbackText,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+      return { success: false, reason: 'AI_REJECTED' };
+    }
+  });
