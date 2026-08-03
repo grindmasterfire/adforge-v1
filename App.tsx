@@ -24,7 +24,7 @@ const App: React.FC = () => {
   // Explicit Authentication & Profile Sync Gateway
   if (loading) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#101014] select-none relative overflow-hidden font-mono text-[#FAFAFA]" id="docking-profile-sync">
+      <div className="flex h-screen w-screen flex-col items-center justify-center bg-transparent select-none relative overflow-hidden font-mono text-[#FAFAFA]" id="docking-profile-sync">
         {/* DEEP EMBER BACKGROUND GLOW */}
         <div className="absolute inset-x-0 bottom-0 h-96 bg-gradient-to-t from-[#800000]/15 to-transparent z-0" />
         
@@ -82,7 +82,7 @@ const App: React.FC = () => {
   const offerwallMarquee = "[ OFFERWALL COMPLETION: CREW_EPSILON +250,000 COINS ] [ CLAN_VOID +100,000 COINS ] [ UNIT_ALPHA +450,000 COINS ] ";
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col font-sans relative bg-transparent">
+    <div className="h-screen overflow-hidden flex flex-col font-sans relative">
       {/* SOVEREIGN ATMOSPHERE FOUNDATION */}
       <Atmosphere />
 

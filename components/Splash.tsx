@@ -47,13 +47,10 @@ const Splash: React.FC = () => {
     <div className="flex h-screen w-screen items-center justify-center bg-transparent font-mono p-0 select-none relative overflow-hidden">
       
       {/* AUTHORIZED BACKVIEW MOTIF: RAFFLECULT MEMENTO */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center transition-transform duration-[60s] scale-110 animate-subtle-zoom"
-        style={{ backgroundImage: "url('/assets/raffle_cult_motif.png')" }}
+      <div
+        className="absolute inset-0 bg-cover transition-transform duration-[60s] scale-110 animate-subtle-zoom"
+        style={{ backgroundImage: "url('/raffle_cult.png')", backgroundPosition: 'center 30%' }}
       />
-      
-      {/* DEEP EMBER OVERLAY (40% OPACITY) */}
-      <div className="absolute inset-0 bg-[#800000] opacity-40 z-0"></div>
 
       {/* [ SKIP INITIATION ] PROTOCOL - TOP LEFT PIN */}
       <div className="absolute top-8 left-8 z-50">

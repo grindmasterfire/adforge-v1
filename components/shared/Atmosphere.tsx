@@ -8,10 +8,10 @@ import React from 'react';
  */
 const Atmosphere: React.FC = () => {
   return (
-    <div className="fixed inset-0 z-[-1] bg-[#101014] pointer-events-none select-none overflow-hidden">
+    <div className="fixed inset-0 z-[-1] pointer-events-none select-none overflow-hidden">
       {/* THE ELLIPTICAL HEAT SOLDER - Flat Deep Black — Sprint 12 Day 2 */}
-      <div 
-        className="absolute inset-0 bg-[#101014] origin-bottom"
+      <div
+        className="absolute inset-0 origin-bottom"
       />
       
       {/* INDUSTRIAL OVERLAY: NOISE & SCANLINES (40% OPACITY) */}

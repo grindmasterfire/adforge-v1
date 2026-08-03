@@ -16,9 +16,9 @@ html {
 body {
   background-color: var(--deep-black);
   background-image: url('/raffle_cult.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+  background-size: contain;
+  background-position: center top;
+  background-attachment: scroll;
   background-repeat: no-repeat;
   color: var(--white-heat);
   font-family: 'Inter', sans-serif;
