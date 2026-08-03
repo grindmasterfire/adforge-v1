@@ -61,7 +61,10 @@ export const clanExecuteSeal = functions.https.onCall(async (data: any, context:
   return { success: true };
 });
 
-// Clan dissolution — Founder-only irreversible action, sets DISSOLVING status for downstream cleanup
+// Clan dissolution — Founder-only irreversible action. Severs every member's
+// clan attachment, deletes all clan subcollections, and archives the clan
+// doc as DISSOLVED. clan_raffles/clan_raffle_history are deliberately left
+// untouched — in-flight drums ride out to their scheduled closeRaffle draw.
 export const clanInitiateDissolution = functions.https.onCall(async (data: any, context: any) => {
   if (!context || !context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
@@ -103,9 +106,45 @@ export const clanInitiateDissolution = functions.https.onCall(async (data: any, 
     throw new functions.https.HttpsError('not-found', 'Target clan document does not exist.');
   }
 
-  const batch = db.batch();
-  batch.update(clanRef, { status: 'DISSOLVING', dissolution_initiated_at: Date.now() });
-  await batch.commit();
+  // Chunked batch writer — flushes at 400 ops, matching the vanguard.ts/clanYield.ts convention
+  let batch = db.batch();
+  let opCount = 0;
+  const commitIfFull = async () => {
+    if (opCount >= 400) {
+      await batch.commit();
+      batch = db.batch();
+      opCount = 0;
+    }
+  };
 
-  return { success: true };
+  // 1. Sever every member's clan attachment (mirrors clanBootMember's per-member field-clear)
+  const membersSnap = await db.collection('users').where('clan_id', '==', clanId).get();
+  for (const memberDoc of membersSnap.docs) {
+    batch.update(memberDoc.ref, { clan_id: null, clan_role: null });
+    opCount++;
+    await commitIfFull();
+  }
+  const membersSevered = membersSnap.size;
+
+  // 2. Delete all clan subcollection documents. clan_raffles/clan_raffle_history
+  // are intentionally excluded — see function-level comment above.
+  const CLAN_SUBCOLLECTIONS = ['signal', 'wall', 'enclave_messages', 'enclave_threads', 'applications'];
+  for (const sub of CLAN_SUBCOLLECTIONS) {
+    const subSnap = await clanRef.collection(sub).get();
+    for (const subDoc of subSnap.docs) {
+      batch.delete(subDoc.ref);
+      opCount++;
+      await commitIfFull();
+    }
+  }
+
+  // Flush any remaining member/subcollection ops before the final status update
+  if (opCount > 0) {
+    await batch.commit();
+  }
+
+  // 3. Archive the clan document — never hard-delete, matches raffle/breadloop closing convention
+  await clanRef.update({ status: 'DISSOLVED', dissolved_at: Date.now() });
+
+  return { success: true, members_severed: membersSevered };
 });

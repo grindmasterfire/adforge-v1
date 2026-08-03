@@ -21,7 +21,7 @@ export interface ClanVitals {
   power: number;
   activeCrews: number;
   vanguardStrength: number;
-  status: 'ACTIVE' | 'DRAFT' | 'OFFLINE';
+  status: 'ACTIVE' | 'DRAFT' | 'OFFLINE' | 'DISSOLVING' | 'DISSOLVED';
 }
 
 export interface ClanData extends ClanVitals {
