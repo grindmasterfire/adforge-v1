@@ -1,6 +1,7 @@
 import { initializeApp, getApp, getApps } from '@firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup } from '@firebase/auth';
 import { getFirestore } from '@firebase/firestore';
+import { getFunctions } from 'firebase/functions';
 import firebaseConfig from '../firebase-applet-config.json';
 
 // Initialize Firebase app singleton using Modular SDK (v9+)
@@ -9,6 +10,7 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 // Export service instances with proper modular initialization
 export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const functions = getFunctions(app, 'us-central1');
 
 
 export enum OperationType {

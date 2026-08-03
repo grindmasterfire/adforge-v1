@@ -6,9 +6,9 @@
 import React, { useState, useEffect } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { httpsCallable } from 'firebase/functions';
 // Import db reference and handleFirestoreError utility
-import { db } from '../logic/firebase';
+import { db, functions } from '../logic/firebase';
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { RaffleData, RaffleType, TicketData } from './Raffles/constants';
 import { RaffleMarketplace } from './Raffles/RaffleMarketplace';
@@ -153,9 +153,21 @@ const Raffles: React.FC = () => {
   const handleJoin = async (id: string, qty: number) => {
     if (!acolyte) return;
     try {
-      const functions = getFunctions();
-      const joinRaffle = httpsCallable(functions, 'joinRaffle');
-      await joinRaffle({ raffleId: id, quantity: qty });
+      const { getAuth } = await import('firebase/auth');
+      const token = await getAuth().currentUser?.getIdToken();
+      const res = await fetch(
+        'https://us-central1-adforgev1.cloudfunctions.net/joinRaffle',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ data: { raffleId: id, quantity: qty } }),
+        }
+      );
+      const result = await res.json();
+      if (result.error) throw new Error(result.error.message);
     } catch (err: any) {
       console.error('JOIN_RAFFLE_ERROR:', err.message);
     }
@@ -164,7 +176,6 @@ const Raffles: React.FC = () => {
   const handleSeedExecute = async (name: string, price: number, type: RaffleType, stake: number) => {
     if (!acolyte) return;
     try {
-      const functions = getFunctions();
       const seedRaffle = httpsCallable(functions, 'seedRaffle');
       await seedRaffle({ name, price, type, stake });
       setIsSeeding(false);
