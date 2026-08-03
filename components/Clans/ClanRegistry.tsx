@@ -17,14 +17,24 @@ interface RegistryClan {
   active_drums: number;
 }
 
+interface ClanRegistryProps {
+  onSelectClan: (clanId: string) => void;
+  onTreatyRequest: (clanId: string) => void;
+  viewerIsKing: boolean;
+}
+
 /**
  * @docblock
  * CLAN_REGISTRY - THE FEDERATION ARCHIVE
  * Real-time ledger tracking active sovereign configurations.
  * Purged duplicate metrics per Unit 11.4.
  */
-export const ClanRegistry: React.FC = () => {
-  const { acolyte, requestTreaty } = useBrain();
+export const ClanRegistry: React.FC<ClanRegistryProps> = ({
+  onSelectClan,
+  onTreatyRequest,
+  viewerIsKing,
+}) => {
+  const { acolyte } = useBrain();
   const [clans, setClans] = useState<RegistryClan[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -141,7 +151,7 @@ export const ClanRegistry: React.FC = () => {
                   <button 
                     onClick={(e) => {
                       e.stopPropagation();
-                      requestTreaty(clan.id);
+                      onTreatyRequest(clan.id);
                     }}
                     className="w-full bg-[#FF5E00] hover:bg-orange-600 text-white py-2.5 rounded-[6px] font-black uppercase text-[9px] tracking-wider transition-all shadow-md active:scale-95 border-b-2 border-orange-900"
                   >
