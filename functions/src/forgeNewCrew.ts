@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 
 if (admin.apps.length === 0) {
@@ -9,16 +9,16 @@ if (admin.apps.length === 0) {
  * forgeNewCrew callable function
  * Purpose: Server-side atomic crew forging with server-side wallet deduction.
  */
-export const forgeNewCrew = functions.https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+export const forgeNewCrew = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const callerUid = context.auth.uid;
-  const { name } = data;
+  const callerUid = request.auth.uid;
+  const { name } = request.data;
 
   if (!name || typeof name !== 'string' || name.trim().length === 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing or invalid crew name.');
+    throw new HttpsError('invalid-argument', 'Missing or invalid crew name.');
   }
 
   const db = admin.firestore();
@@ -26,7 +26,7 @@ export const forgeNewCrew = functions.https.onCall(async (data, context) => {
   const userSnap = await userRef.get();
 
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User document does not exist.');
+    throw new HttpsError('not-found', 'User document does not exist.');
   }
 
   const userData = userSnap.data() || {};
@@ -38,7 +38,7 @@ export const forgeNewCrew = functions.https.onCall(async (data, context) => {
   const forgeCost = Math.floor(rawCost);
 
   if (walletBalance < forgeCost) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'failed-precondition',
       `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (${walletBalance}/${forgeCost})`
     );

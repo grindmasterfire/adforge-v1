@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -44,39 +44,39 @@ function generateRaffleId(): string {
  *   - stake: number
  * Returns: { success: boolean, raffleId: string }
  */
-export const seedRaffle = functions.https.onCall(async (data: any, context: any) => {
+export const seedRaffle = onCall(async (request) => {
   // 1. Authenticate caller strictly
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const { name, price, type, stake, crewId } = data || {};
+  const { name, price, type, stake, crewId } = request.data || {};
 
   // 2. Validate input parameters
   if (typeof name !== 'string' || !name.trim()) {
-    throw new functions.https.HttpsError('invalid-argument', 'A valid name is required.');
+    throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
   if (typeof price !== 'number' || price <= 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Price must be greater than zero.');
+    throw new HttpsError('invalid-argument', 'Price must be greater than zero.');
   }
 
   const maxPrice = 1000;
 
   // Canon: ticket price limit
   if (price > maxPrice) {
-    throw new functions.https.HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
+    throw new HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
   }
 
   if (typeof type !== 'string' || !type) {
-    throw new functions.https.HttpsError('invalid-argument', 'Raffle type is required.');
+    throw new HttpsError('invalid-argument', 'Raffle type is required.');
   }
 
   if (typeof stake !== 'number' || stake <= 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Stake must be greater than zero.');
+    throw new HttpsError('invalid-argument', 'Stake must be greater than zero.');
   }
 
-  const uid = context.auth.uid;
+  const uid = request.auth.uid;
   const db = admin.firestore();
 
   // 3. Verify user has enough balance to cover the seeding stake
@@ -84,7 +84,7 @@ export const seedRaffle = functions.https.onCall(async (data: any, context: any)
   const userSnap = await userRef.get();
 
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User profile document not found.');
+    throw new HttpsError('not-found', 'User profile document not found.');
   }
 
   const userData = userSnap.data()!;
@@ -111,7 +111,7 @@ export const seedRaffle = functions.https.onCall(async (data: any, context: any)
   // Fallback/preserve existing behavior for global/public raffles if type is PRIVATE_MONTHLY
   if (type === 'PRIVATE_MONTHLY') {
     if (userWeight < 50) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'permission-denied',
         'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank'
       );
@@ -122,7 +122,7 @@ export const seedRaffle = functions.https.onCall(async (data: any, context: any)
   const floorStake = Math.floor(stake);
 
   if (walletBalance < floorStake) {
-    throw new functions.https.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
   }
 
   // 4. Calculate raffle duration and end time based on tier type

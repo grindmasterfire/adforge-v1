@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -23,52 +23,52 @@ function generateRaffleId(): string {
   return `ADF-CR-${dateStr}-${hash}`;
 }
 
-export const seedClanRaffle = functions.https.onCall(async (data: any, context: any) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+export const seedClanRaffle = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const { name, price, type, stake } = data || {};
+  const { name, price, type, stake } = request.data || {};
 
   if (typeof name !== 'string' || !name.trim()) {
-    throw new functions.https.HttpsError('invalid-argument', 'A valid name is required.');
+    throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
   if (typeof price !== 'number' || price < 1 || price > 1000) {
-    throw new functions.https.HttpsError('invalid-argument', 'Price must be between 1 and 1,000 coins.');
+    throw new HttpsError('invalid-argument', 'Price must be between 1 and 1,000 coins.');
   }
 
   const validTypes = ['COMMON_ALLIANCE_DRUM', 'ROYALTY_ALLIANCE_DRUM', 'CAPPED', 'DAILY', 'WEEKLY', 'MEGA_21'];
   if (typeof type !== 'string' || !validTypes.includes(type)) {
-    throw new functions.https.HttpsError('invalid-argument', 'Invalid raffle type.');
+    throw new HttpsError('invalid-argument', 'Invalid raffle type.');
   }
 
   if (typeof stake !== 'number' || stake <= 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Stake must be greater than zero.');
+    throw new HttpsError('invalid-argument', 'Stake must be greater than zero.');
   }
 
-  const uid = context.auth.uid;
+  const uid = request.auth.uid;
   const db = admin.firestore();
 
   const userRef = db.collection('users').doc(uid);
   const userSnap = await userRef.get();
 
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User profile document not found.');
+    throw new HttpsError('not-found', 'User profile document not found.');
   }
 
   const userData = userSnap.data()!;
   const clanId = userData.clan_id;
 
   if (!clanId) {
-    throw new functions.https.HttpsError('failed-precondition', 'MEMBER_GATEPLAY_FAILURE: You do not belong to any alliance.');
+    throw new HttpsError('failed-precondition', 'MEMBER_GATEPLAY_FAILURE: You do not belong to any alliance.');
   }
 
   if (type === 'ROYALTY_ALLIANCE_DRUM') {
     const isKnight = !!userData.isKnight;
     const isBannerman = !!userData.isBannerman;
     if (!isKnight && !isBannerman) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'permission-denied',
         'VANGUARD_RESTRICTION: Royalty drums require Vanguard status (Knight or Bannerman).'
       );
@@ -79,7 +79,7 @@ export const seedClanRaffle = functions.https.onCall(async (data: any, context: 
   const floorStake = Math.floor(stake);
 
   if (walletBalance < floorStake) {
-    throw new functions.https.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
   }
 
   let durationMs = 24 * 60 * 60 * 1000;
@@ -112,12 +112,12 @@ export const seedClanRaffle = functions.https.onCall(async (data: any, context: 
     clan_id: clanId,
     created_at: nowMs,
     end_time: endTimeMs,
-    expiry: endTimeMs, 
+    expiry: endTimeMs,
     pot: floorStake,
-    pool: floorStake, 
+    pool: floorStake,
     ticket_count: 1,
-    ticketCount: 1, 
-    memberCount: 1,  
+    ticketCount: 1,
+    memberCount: 1,
     isRoyalty: type === 'ROYALTY_ALLIANCE_DRUM',
     mirror_type: type,
     is_alliance_exclusive: true

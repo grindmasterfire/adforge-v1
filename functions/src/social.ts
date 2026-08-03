@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 
 // Initialize admin SDK if not already initialized
@@ -16,17 +16,17 @@ if (admin.apps.length === 0) {
  * Context: Called from the client. Verified caller has Admin/Founder privileges. Enforces 40% cap on commissioned member roles.
  * Canon Reference: Bug #50 — Universal Commissioned Ratio
  */
-export const bestowRank = functions.https.onCall(async (data, context) => {
+export const bestowRank = onCall(async (request) => {
   // 1. Authenticate caller strictly
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const callerUid = context.auth.uid;
-  const { crewId, targetUid, newRole } = data;
+  const callerUid = request.auth.uid;
+  const { crewId, targetUid, newRole } = request.data;
 
   if (!crewId || !targetUid || !newRole) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing required parameters [crewId, targetUid, newRole].');
+    throw new HttpsError('invalid-argument', 'Missing required parameters [crewId, targetUid, newRole].');
   }
 
   const db = admin.firestore();
@@ -39,45 +39,45 @@ export const bestowRank = functions.https.onCall(async (data, context) => {
   const crewRef = db.collection('crews').doc(crewId);
   const crewSnap = await crewRef.get();
   if (!crewSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'The specified crew does not exist.');
+    throw new HttpsError('not-found', 'The specified crew does not exist.');
   }
 
   // 4. Read caller's document and confirm they belong to the crew and have sufficient authority (weight >= 80)
   const callerRef = db.collection('users').doc(callerUid);
   const callerSnap = await callerRef.get();
   if (!callerSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Caller user document does not exist.');
+    throw new HttpsError('not-found', 'Caller user document does not exist.');
   }
   const callerData = callerSnap.data() || {};
   if (callerData.crew_id !== crewId) {
-    throw new functions.https.HttpsError('permission-denied', 'Caller does not belong to the target crew.');
+    throw new HttpsError('permission-denied', 'Caller does not belong to the target crew.');
   }
 
-  const RANK_WEIGHTS: Record<string, number> = { 
-    'Founder': 100, 'King': 100, 'Sergeant': 90, 'Admin': 80, 'Mod': 70, 'Knight': 60, 'Bannerman': 50, 'Acolyte': 10 
+  const RANK_WEIGHTS: Record<string, number> = {
+    'Founder': 100, 'King': 100, 'Sergeant': 90, 'Admin': 80, 'Mod': 70, 'Knight': 60, 'Bannerman': 50, 'Acolyte': 10
   };
   const callerRole = callerData.role || 'Acolyte';
   const callerWeight = RANK_WEIGHTS[callerRole] || 10;
   if (callerWeight < 80) {
-    throw new functions.https.HttpsError('permission-denied', 'Insufficient rank weight to execute promotion.');
+    throw new HttpsError('permission-denied', 'Insufficient rank weight to execute promotion.');
   }
 
   const isCallerArchitect = callerData.isArchitect === true;
 
   // Enforce Founder-only (or Architect) gate for Sergeant promotions
   if (newRole === 'Sergeant' && !isCallerArchitect && callerRole !== 'Founder') {
-    throw new functions.https.HttpsError('permission-denied', 'Only Founders or Architects can bestow the Sergeant rank.');
+    throw new HttpsError('permission-denied', 'Only Founders or Architects can bestow the Sergeant rank.');
   }
 
   // 5. Read target user details to trace previous commissioned status for counter maintenance
   const targetRef = db.collection('users').doc(targetUid);
   const targetSnap = await targetRef.get();
   if (!targetSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Target user document does not exist.');
+    throw new HttpsError('not-found', 'Target user document does not exist.');
   }
   const targetData = targetSnap.data() || {};
   if (targetData.crew_id !== crewId) {
-    throw new functions.https.HttpsError('permission-denied', 'Target user does not belong to the target crew.');
+    throw new HttpsError('permission-denied', 'Target user does not belong to the target crew.');
   }
   const previousRole = targetData.role || 'Acolyte';
   const wasCommissionedTarget = commissionedRoles.includes(previousRole);
@@ -91,9 +91,9 @@ export const bestowRank = functions.https.onCall(async (data, context) => {
       .where('crew_id', '==', crewId)
       .where('role', 'in', commissionedRoles)
       .get();
-    
+
     let commissionedCount = usersQuery.size;
-    
+
     // Adjust count dynamically if the target is transitioning into the commissioned tier
     if (!wasCommissionedTarget) {
       commissionedCount += 1;
@@ -109,8 +109,8 @@ export const bestowRank = functions.https.onCall(async (data, context) => {
     const modminLimit = Math.floor(memberCount * 0.4);
 
     if (commissionedCount > modminLimit) {
-      throw new functions.https.HttpsError(
-        'resource-exhausted', 
+      throw new HttpsError(
+        'resource-exhausted',
         `QUOTA_REACHED — Commissioned ratio at capacity. Current: ${commissionedCount}/${modminLimit} (floor(${memberCount} * 0.4))`
       );
     }

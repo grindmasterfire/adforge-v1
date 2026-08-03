@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -30,24 +30,24 @@ function generateTicketSerial(): string {
  *   - quantity: number
  * Returns: { success: boolean, purchasedCount: number }
  */
-export const joinRaffle = functions.https.onCall(async (data: any, context: any) => {
+export const joinRaffle = onCall(async (request) => {
   // 1. Authenticate caller strictly
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const { raffleId, quantity, crewId } = data || {};
+  const { raffleId, quantity, crewId } = request.data || {};
 
   // 2. Validate input parameters
   if (typeof raffleId !== 'string' || !raffleId) {
-    throw new functions.https.HttpsError('invalid-argument', 'A valid raffleId is required.');
+    throw new HttpsError('invalid-argument', 'A valid raffleId is required.');
   }
 
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity <= 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Quantity must be a positive integer.');
+    throw new HttpsError('invalid-argument', 'Quantity must be a positive integer.');
   }
 
-  const uid = context.auth.uid;
+  const uid = request.auth.uid;
   const db = admin.firestore();
 
   // 3. Retrieve and inspect the target raffle document (support both public & clan collections)
@@ -64,7 +64,7 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
   }
 
   if (!raffleRef || !raffleSnap || !raffleSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Raffle document not found.');
+    throw new HttpsError('not-found', 'Raffle document not found.');
   }
 
   const raffleData = raffleSnap.data()!;
@@ -74,13 +74,13 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
   // In clan raffles, status is ACTIVE instead of TURNING
   const expectedStatus = isClan ? 'ACTIVE' : 'TURNING';
   if (status !== expectedStatus) {
-    throw new functions.https.HttpsError('failed-precondition', `This raffle is ${status.toLowerCase()} and write-locked or closed.`);
+    throw new HttpsError('failed-precondition', `This raffle is ${status.toLowerCase()} and write-locked or closed.`);
   }
 
   // 4. Enforce DAILY_CAPPED cap — total drum floor of 100 tickets max (Equal Dignity Law)
   if (type === 'DAILY_CAPPED' || type === 'CAPPED') {
     if (currentTicketCount + quantity > 100) {
-      throw new functions.https.HttpsError('resource-exhausted', 'DAILY_CAPPED drum limit (100) exceeded.');
+      throw new HttpsError('resource-exhausted', 'DAILY_CAPPED drum limit (100) exceeded.');
     }
   }
 
@@ -89,7 +89,7 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
   const userSnap = await userRef.get();
 
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User profile document not found.');
+    throw new HttpsError('not-found', 'User profile document not found.');
   }
 
   const userData = userSnap.data()!;
@@ -99,7 +99,7 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
     const userClanId = userData.clan_id || '';
     const raffleClanId = raffleData.clan_id || '';
     if (!userClanId || userClanId !== raffleClanId) {
-      throw new functions.https.HttpsError('permission-denied', 'MEMBER_GATEPLAY_FAILURE: Caller does not belong to target alliance.');
+      throw new HttpsError('permission-denied', 'MEMBER_GATEPLAY_FAILURE: Caller does not belong to target alliance.');
     }
   }
 
@@ -107,7 +107,7 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
   const totalCost = Math.floor(price * quantity);
 
   if (walletBalance < totalCost) {
-    throw new functions.https.HttpsError('failed-precondition', 'Insufficient wallet balance for purchase.');
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for purchase.');
   }
 
   // 6. Commit atomic writeBatch
@@ -154,4 +154,3 @@ export const joinRaffle = functions.https.onCall(async (data: any, context: any)
 
   return { success: true, purchasedCount: quantity };
 });
-

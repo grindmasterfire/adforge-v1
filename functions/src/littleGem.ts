@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { GoogleGenAI } from '@google/genai';
 
@@ -22,9 +22,9 @@ function hasPII(message: string): boolean {
   ADDRESS_REGEX.lastIndex = 0;
   GREEDY_LINK_REGEX.lastIndex = 0;
 
-  return EMAIL_REGEX.test(message) || 
-         PHONE_REGEX.test(message) || 
-         ADDRESS_REGEX.test(message) || 
+  return EMAIL_REGEX.test(message) ||
+         PHONE_REGEX.test(message) ||
+         ADDRESS_REGEX.test(message) ||
          GREEDY_LINK_REGEX.test(message);
 }
 
@@ -33,20 +33,20 @@ function hasPII(message: string): boolean {
  * Purpose: Receives message from acolyte, sanitizes, classifies the user, and uses Gemini Flash to response as Ms. Gems.
  * Security: Restricted to verified authenticated acolytes. Secrets enabled: GEMINI_API_KEY.
  */
-export const littleGemHotline = functions
-  .runWith({ secrets: ["GEMINI_API_KEY"] })
-  .https.onCall(async (data: any, context: functions.https.CallableContext) => {
+export const littleGemHotline = onCall(
+  { secrets: ["GEMINI_API_KEY"] },
+  async (request) => {
     // 1. Strict Authentication Gate
-    if (!context.auth) {
-      throw new functions.https.HttpsError('unauthenticated', 'VERIFICATION_REQUIRED: authentication context absent.');
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'VERIFICATION_REQUIRED: authentication context absent.');
     }
 
-    const { message } = data || {};
+    const { message } = request.data || {};
     if (typeof message !== 'string' || !message.trim()) {
-      throw new functions.https.HttpsError('invalid-argument', 'TRANSMISSION_REJECTED: message must be a non-empty string.');
+      throw new HttpsError('invalid-argument', 'TRANSMISSION_REJECTED: message must be a non-empty string.');
     }
 
-    const uid = context.auth.uid;
+    const uid = request.auth.uid;
     const db = admin.firestore();
 
     // 2. Commit User's message to Firestore subcollection immediately
@@ -75,7 +75,7 @@ export const littleGemHotline = functions
     const userRef = db.collection('users').doc(uid);
     const userDoc = await userRef.get();
     if (!userDoc.exists) {
-      throw new functions.https.HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
+      throw new HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
     }
 
     const userData = userDoc.data() || {};
@@ -140,7 +140,7 @@ export const littleGemHotline = functions
     // 6. Deploy Gemini Flash AI with tailored persona
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      throw new functions.https.HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
+      throw new HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
     }
 
     const ai = new GoogleGenAI({

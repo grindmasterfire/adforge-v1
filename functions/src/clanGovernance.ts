@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 
 if (admin.apps.length === 0) {
@@ -17,49 +17,49 @@ const RANK_WEIGHTS: Record<string, number> = {
 
 // Shared security helper for clan governance operations
 async function verifyClanAuthority(
-  context: any,
+  request: any,
   clanId: string,
   targetUid: string
 ) {
-  // Auth check: throw unauthenticated if no context.auth
-  if (!context || !context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  // Auth check: throw unauthenticated if no request.auth
+  if (!request || !request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const callerUid = context.auth.uid;
+  const callerUid = request.auth.uid;
   const db = admin.firestore();
 
   // Read caller's users/{callerUid} doc — throw not-found if missing
   const callerRef = db.collection('users').doc(callerUid);
   const callerSnap = await callerRef.get();
   if (!callerSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Caller user document does not exist.');
+    throw new HttpsError('not-found', 'Caller user document does not exist.');
   }
 
   const callerData = callerSnap.data() || {};
 
   // Verify caller.clan_id exists — throw failed-precondition if null
   if (!callerData.clan_id) {
-    throw new functions.https.HttpsError('failed-precondition', 'Caller does not belong to any clan.');
+    throw new HttpsError('failed-precondition', 'Caller does not belong to any clan.');
   }
 
   // Cross-check caller's clan_id matches clanId parameter
   if (callerData.clan_id !== clanId) {
-    throw new functions.https.HttpsError('permission-denied', 'Caller does not belong to the target clan.');
+    throw new HttpsError('permission-denied', 'Caller does not belong to the target clan.');
   }
 
   // Read target's users/{targetUid} doc — throw not-found if missing
   const targetRef = db.collection('users').doc(targetUid);
   const targetSnap = await targetRef.get();
   if (!targetSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Target user document does not exist.');
+    throw new HttpsError('not-found', 'Target user document does not exist.');
   }
 
   const targetData = targetSnap.data() || {};
 
   // Verify target.clan_id === caller.clan_id — throw permission-denied if mismatch
   if (targetData.clan_id !== callerData.clan_id) {
-    throw new functions.https.HttpsError('permission-denied', 'Target user does not belong to caller clan.');
+    throw new HttpsError('permission-denied', 'Target user does not belong to caller clan.');
   }
 
   const callerRole = callerData.role || callerData.clan_role || 'Acolyte';
@@ -70,23 +70,23 @@ async function verifyClanAuthority(
 }
 
 // Clan rank bestow — caller+target clan_id verified server-side before any write
-export const clanBestowRank = functions.https.onCall(async (data: any, context: any) => {
-  const { clanId, targetUid, newRole } = data || {};
+export const clanBestowRank = onCall(async (request) => {
+  const { clanId, targetUid, newRole } = request.data || {};
   if (!clanId || !targetUid || !newRole) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid, newRole].');
+    throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid, newRole].');
   }
 
-  const { db, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(context, clanId, targetUid);
+  const { db, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 (Mod or above) — throw permission-denied if not
   if (callerWeight < 70 && !isArchitect) {
-    throw new functions.https.HttpsError('permission-denied', 'Insufficient rank weight to bestow rank.');
+    throw new HttpsError('permission-denied', 'Insufficient rank weight to bestow rank.');
   }
 
   // Verify target is NOT the clan Founder (role === 'Founder') — cannot bestow on Founder
   const targetRole = targetData.role || targetData.clan_role;
   if (targetRole === 'Founder') {
-    throw new functions.https.HttpsError('permission-denied', 'Cannot alter the rank of the clan Founder.');
+    throw new HttpsError('permission-denied', 'Cannot alter the rank of the clan Founder.');
   }
 
   const batch = db.batch();
@@ -97,23 +97,23 @@ export const clanBestowRank = functions.https.onCall(async (data: any, context: 
 });
 
 // Clan boot — severs target clan membership atomically, decrements clan member count
-export const clanBootMember = functions.https.onCall(async (data: any, context: any) => {
-  const { clanId, targetUid } = data || {};
+export const clanBootMember = onCall(async (request) => {
+  const { clanId, targetUid } = request.data || {};
   if (!clanId || !targetUid) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
+    throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
   }
 
-  const { db, callerData, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(context, clanId, targetUid);
+  const { db, callerData, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 — throw permission-denied if not
   if (callerWeight < 70 && !isArchitect) {
-    throw new functions.https.HttpsError('permission-denied', 'Insufficient rank weight to boot member.');
+    throw new HttpsError('permission-denied', 'Insufficient rank weight to boot member.');
   }
 
   // Verify target role !== 'Founder' — cannot boot Founder
   const targetRole = targetData.role || targetData.clan_role;
   if (targetRole === 'Founder') {
-    throw new functions.https.HttpsError('permission-denied', 'Cannot boot the clan Founder.');
+    throw new HttpsError('permission-denied', 'Cannot boot the clan Founder.');
   }
 
   const clanRef = db.collection('clans').doc(callerData.clan_id);
@@ -127,17 +127,17 @@ export const clanBootMember = functions.https.onCall(async (data: any, context: 
 });
 
 // Clan enclave mute — 30-minute server-enforced silence, clan membership verified before write
-export const clanMuteMember = functions.https.onCall(async (data: any, context: any) => {
-  const { clanId, targetUid } = data || {};
+export const clanMuteMember = onCall(async (request) => {
+  const { clanId, targetUid } = request.data || {};
   if (!clanId || !targetUid) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
+    throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
   }
 
-  const { db, targetRef, callerWeight, isArchitect } = await verifyClanAuthority(context, clanId, targetUid);
+  const { db, targetRef, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 — throw permission-denied if not
   if (callerWeight < 70 && !isArchitect) {
-    throw new functions.https.HttpsError('permission-denied', 'Insufficient rank weight to mute member.');
+    throw new HttpsError('permission-denied', 'Insufficient rank weight to mute member.');
   }
 
   const batch = db.batch();

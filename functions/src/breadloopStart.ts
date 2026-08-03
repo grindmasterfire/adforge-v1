@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 
 // Initialize admin SDK if not already initialized at load-time
@@ -15,25 +15,25 @@ if (admin.apps.length === 0) {
  * are confirmed migrated off it.
  *
  * Purpose: Validates 4-hour cooldown and daily session limit of 6, registers a new pending session document, and increments daily counter.
- * Params: None (reads caller context UID)
+ * Params: None (reads caller UID from auth context)
  * Returns: { sessionId: string }
  * Canon Reference: Breadloop V2 — 6 sessions/day, 4-hour cooldown enforced server-side.
  */
-export const startBreadloopSession = functions.https.onCall(async (data, context) => {
+export const startBreadloopSession = onCall(async (request) => {
   // Enforce unauthenticated exclusion
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const uid = context.auth.uid;
+  const uid = request.auth.uid;
   const db = admin.firestore();
 
   // Retrieve user document to inspect timers and quotas
   const userRef = db.collection('users').doc(uid);
   const userSnap = await userRef.get();
-  
+
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User profile document not found.');
+    throw new HttpsError('not-found', 'User profile document not found.');
   }
 
   const userData = userSnap.data() || {};
@@ -47,7 +47,7 @@ export const startBreadloopSession = functions.https.onCall(async (data, context
     const nextAvailableMs = lastMs + COOLDOWN_MS;
     if (Date.now() < nextAvailableMs) {
       const nextTimeStr = new Date(nextAvailableMs).toISOString();
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'failed-precondition',
         `COOLDOWN_ACTIVE — next session available at ${nextTimeStr}`
       );
@@ -56,7 +56,7 @@ export const startBreadloopSession = functions.https.onCall(async (data, context
 
   // 2. Daily session capacity limit check (6 Sessions max per day)
   if (breadloopToday >= 6) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'failed-precondition',
       'DAILY_CAP_REACHED — resets at midnight UTC'
     );

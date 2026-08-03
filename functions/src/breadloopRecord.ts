@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 
 // Initialize admin SDK if not already initialized
@@ -16,20 +16,20 @@ if (admin.apps.length === 0) {
  * Canon Reference: Breadloop V2 — liveness pass recorded
  * server-side. Client cannot self-grant.
  */
-export const recordLivenessPassed = functions.https.onCall(
-  async (data, context) => {
+export const recordLivenessPassed = onCall(
+  async (request) => {
 
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
+  if (!request.auth) {
+    throw new HttpsError(
       'unauthenticated', 'Caller is not authenticated.'
     );
   }
 
-  const uid = context.auth.uid;
-  const { windowId } = data;
+  const uid = request.auth.uid;
+  const { windowId } = request.data;
 
   if (!windowId) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'invalid-argument', 'windowId is required.'
     );
   }
@@ -43,7 +43,7 @@ export const recordLivenessPassed = functions.https.onCall(
 
   const seatSnap = await seatRef.get();
   if (!seatSnap.exists) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'not-found', 'Seat not found for this window.'
     );
   }

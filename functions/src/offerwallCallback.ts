@@ -1,4 +1,5 @@
-import * as functions from 'firebase-functions';
+import { onRequest } from 'firebase-functions/v2/https';
+import * as functions from 'firebase-functions'; // legacy functions.config()/logger access only
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -14,10 +15,9 @@ if (admin.apps.length === 0) {
  * Methods: Supports GET and POST methods.
  * Security: Validates requester signatures using MD5 hashes.
  */
-export const offerwallCallback = functions
-  // Configure function with Google Cloud Secret Manager secrets
-  .runWith({ secrets: ["OFFERWALL_SECRET_KEY"] })
-  .https.onRequest(async (req, res) => {
+export const offerwallCallback = onRequest(
+  { secrets: ["OFFERWALL_SECRET_KEY"] },
+  async (req, res) => {
   try {
     // 1. Gather input parameters from URL queries or request body
     const uid = req.query.uid || req.body?.uid;

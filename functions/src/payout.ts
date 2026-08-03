@@ -1,4 +1,5 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import * as logger from 'firebase-functions/logger';
 import * as admin from 'firebase-admin';
 
 // Initialize admin SDK if not already initialized
@@ -11,7 +12,7 @@ if (admin.apps.length === 0) {
  * executePayout — HTTPS Callable Function
  * Purpose: Allows an authenticated acolyte to initiate a secure payout/extraction.
  * Server-side checks:
- *   - Authenticated caller (context.auth required)
+ *   - Authenticated caller (request.auth required)
  *   - coinAmount >= 5000 (PAYOUT_MIN)
  *   - User's actual wallet_balance in Firestore >= coinAmount
  * Params:
@@ -19,28 +20,28 @@ if (admin.apps.length === 0) {
  *   - coinAmount (number): amount of coins to extract
  * Returns: { success: boolean }
  */
-export const executePayout = functions.https.onCall(async (data: any, context: any) => {
+export const executePayout = onCall(async (request) => {
   // 1. Authenticate caller strictly
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const uid = context.auth.uid;
-  const { method, coinAmount } = data || {};
+  const uid = request.auth.uid;
+  const { method, coinAmount } = request.data || {};
 
   // 2. Validate input parameters
   if (typeof method !== 'string' || !method) {
-    throw new functions.https.HttpsError('invalid-argument', 'A valid payout method is required.');
+    throw new HttpsError('invalid-argument', 'A valid payout method is required.');
   }
 
   if (typeof coinAmount !== 'number' || isNaN(coinAmount)) {
-    throw new functions.https.HttpsError('invalid-argument', 'A valid coin amount is required.');
+    throw new HttpsError('invalid-argument', 'A valid coin amount is required.');
   }
 
   // 3. Enforce payout threshold (5000 minimum)
   const PAYOUT_MIN = 5000;
   if (coinAmount < PAYOUT_MIN) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'failed-precondition',
       `PROTOCOL_VIOLATION: COIN_AMOUNT_BELOW_MIN (${coinAmount}/${PAYOUT_MIN})`
     );
@@ -56,7 +57,7 @@ export const executePayout = functions.https.onCall(async (data: any, context: a
   ]);
 
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'Acolyte user document not found.');
+    throw new HttpsError('not-found', 'Acolyte user document not found.');
   }
 
   const userData = userSnap.data()!;
@@ -66,7 +67,7 @@ export const executePayout = functions.https.onCall(async (data: any, context: a
   // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
   const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
   if (constructionPhase && !isUserArchitect) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'failed-precondition',
       'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available'
     );
@@ -74,7 +75,7 @@ export const executePayout = functions.https.onCall(async (data: any, context: a
 
   // 5. Enforce sufficient funds check server-side
   if (currentBalance < coinAmount) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'failed-precondition',
       `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (Balance: ${currentBalance}, Requested: ${coinAmount})`
     );
@@ -113,11 +114,11 @@ export const executePayout = functions.https.onCall(async (data: any, context: a
     // 7. Commit batch atomically
     await batch.commit();
 
-    return { 
-      success: true 
+    return {
+      success: true
     };
   } catch (error: any) {
-    functions.logger.error('Error updating ledger balance during payout extraction:', error);
-    throw new functions.https.HttpsError('internal', 'An internal error occurred during ledger balance update.');
+    logger.error('Error updating ledger balance during payout extraction:', error);
+    throw new HttpsError('internal', 'An internal error occurred during ledger balance update.');
   }
 });

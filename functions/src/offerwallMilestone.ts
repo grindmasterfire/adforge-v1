@@ -1,4 +1,4 @@
-import * as functions from "firebase-functions";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 
 /**
@@ -20,21 +20,21 @@ const WORKSTATION_MILESTONES: { [key: string]: number } = {
  * computes the 20% co-op discount (80% cost), verifies current balance,
  * and executes an atomic ledger transaction (read-before-write) to prevent race conditions.
  */
-export const executeMilestoneHandshake = functions.https.onCall(async (data, context) => {
+export const executeMilestoneHandshake = onCall(async (request) => {
   // 1. Authentication check
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
+  if (!request.auth) {
+    throw new HttpsError(
       "unauthenticated",
       "Authentication is required to perform the Milestone Handshake."
     );
   }
 
-  const uid = context.auth.uid;
-  const { workstationId, offerName } = data || {};
+  const uid = request.auth.uid;
+  const { workstationId, offerName } = request.data || {};
 
   // 2. Validate input parameters
   if (!workstationId || !offerName) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       "invalid-argument",
       "The parameters workstationId and offerName are required."
     );
@@ -43,7 +43,7 @@ export const executeMilestoneHandshake = functions.https.onCall(async (data, con
   // 3. Look up authoritative cost
   const workstationUsd = WORKSTATION_MILESTONES[workstationId];
   if (workstationUsd === undefined) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       "invalid-argument",
       `Workstation ID ${workstationId} has no configured milestone cost on the server.`
     );
@@ -58,7 +58,7 @@ export const executeMilestoneHandshake = functions.https.onCall(async (data, con
     const result = await db.runTransaction(async (transaction) => {
       const userDoc = await transaction.get(userRef);
       if (!userDoc.exists) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           "not-found",
           "Acolyte profile not found."
         );
@@ -74,7 +74,7 @@ export const executeMilestoneHandshake = functions.https.onCall(async (data, con
 
       // Verify sufficient balance
       if (walletBalance < discountedCost) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           "failed-precondition",
           `Insufficient balance. Cost is ${discountedCost} coins, but only ${walletBalance} coins available.`
         );
@@ -107,10 +107,10 @@ export const executeMilestoneHandshake = functions.https.onCall(async (data, con
 
   } catch (error: any) {
     console.error("Milestone Handshake Transaction Failed:", error);
-    if (error instanceof functions.https.HttpsError) {
+    if (error instanceof HttpsError) {
       throw error;
     }
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       "internal",
       error.message || "An error occurred while executing the Milestone Handshake transaction."
     );

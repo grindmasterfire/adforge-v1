@@ -1,4 +1,4 @@
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { DEV_POT_PER_SEAT, getWindowId } from './breadloopUtils';
 
@@ -14,7 +14,7 @@ if (admin.apps.length === 0) {
  * breadloop_window, writes a seat document, burns the user's
  * 4-hour clock, and returns the windowId and next window
  * countdown so the client can display the lobby.
- * Params: None (reads caller UID from context)
+ * Params: None (reads caller UID from auth context)
  * Returns: {
  *   windowId: string,
  *   windowEnd: string (ISO),
@@ -24,14 +24,14 @@ if (admin.apps.length === 0) {
  * Canon Reference: Breadloop V2 — confirm seat into current
  * 10-minute window. Clock burns regardless of liveness outcome.
  */
-export const confirmBreadloopSeat = functions.https.onCall(
-  async (data, context) => {
+export const confirmBreadloopSeat = onCall(
+  async (request) => {
 
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'Caller is not authenticated.');
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Caller is not authenticated.');
   }
 
-  const uid = context.auth.uid;
+  const uid = request.auth.uid;
   const db = admin.firestore();
   const now = new Date();
 
@@ -39,7 +39,7 @@ export const confirmBreadloopSeat = functions.https.onCall(
   const userRef = db.collection('users').doc(uid);
   const userSnap = await userRef.get();
   if (!userSnap.exists) {
-    throw new functions.https.HttpsError('not-found', 'User profile not found.');
+    throw new HttpsError('not-found', 'User profile not found.');
   }
 
   const userData = userSnap.data() || {};
@@ -54,13 +54,13 @@ export const confirmBreadloopSeat = functions.https.onCall(
       : new Date(lastBreadloopAt).getTime();
     if (Date.now() < lastMs + COOLDOWN_MS) {
       const nextAvailable = new Date(lastMs + COOLDOWN_MS).toISOString();
-      throw new functions.https.HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
+      throw new HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
     }
   }
 
   // — Daily cap enforcement (6 sessions per day) —
   if (breadloopToday >= 6) {
-    throw new functions.https.HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
+    throw new HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
   }
 
   // — Derive current window ID and timestamps —
@@ -82,7 +82,7 @@ export const confirmBreadloopSeat = functions.https.onCall(
   // — Check user not already seated in this window —
   const existingSeat = await seatRef.get();
   if (existingSeat.exists) {
-    throw new functions.https.HttpsError('already-exists', 'SEAT_ALREADY_CONFIRMED — already in this window.');
+    throw new HttpsError('already-exists', 'SEAT_ALREADY_CONFIRMED — already in this window.');
   }
 
   // — Query sequential anonymous chatroom assignment (AOL-style Dynamic Room Splitting) —
@@ -99,7 +99,7 @@ export const confirmBreadloopSeat = functions.https.onCall(
     const roomNumber = 1;
     chatRoomId = `${windowId}-ROOM-${roomNumber}`;
     const roomRef = db.collection('breadloop_chat').doc(chatRoomId);
-    
+
     batch.set(roomRef, {
       window_id: windowId,
       room_number: roomNumber,
@@ -146,7 +146,7 @@ export const confirmBreadloopSeat = functions.https.onCall(
       // Case C: All rooms are FULL. Split the fullest first.
       fullRooms.sort((a, b) => b.member_count - a.member_count);
       const fullestRoom = fullRooms[0];
-      
+
       // Original room drops to 50 members and becomes ACTIVE again
       batch.update(fullestRoom.ref, {
         member_count: 50,

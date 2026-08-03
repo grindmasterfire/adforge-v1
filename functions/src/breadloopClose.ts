@@ -1,4 +1,5 @@
-import * as functions from 'firebase-functions';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -19,9 +20,9 @@ if (admin.apps.length === 0) {
  * 75% jackpot to winner / 15% retained vault / 10% platform.
  * Two waterfalls: sponsor revenue 90/10 then raffle 75/15/10.
  */
-export const closeBreadloopWindow = functions.pubsub
-  .schedule('every 10 minutes')
-  .onRun(async () => {
+export const closeBreadloopWindow = onSchedule({
+  schedule: 'every 10 minutes',
+}, async () => {
 
   const db = admin.firestore();
   const now = admin.firestore.Timestamp.now();
@@ -33,7 +34,7 @@ export const closeBreadloopWindow = functions.pubsub
     .where('window_end', '<=', now)
     .get();
 
-  if (expiredWindows.empty) return null;
+  if (expiredWindows.empty) return;
 
   for (const windowDoc of expiredWindows.docs) {
     const windowData = windowDoc.data();
@@ -152,7 +153,7 @@ export const closeBreadloopWindow = functions.pubsub
     await batch.commit();
   }
 
-  return null;
+  return;
 });
 
 /**
@@ -162,10 +163,10 @@ export const closeBreadloopWindow = functions.pubsub
  * handles all settlement.
  * Canon Reference: Breadloop V2 Group Model — Pass 1.
  */
-export const completeBreadloopSession = functions.https.onCall(
-  async (data, context) => {
+export const completeBreadloopSession = onCall(
+  async (request) => {
   // OLD BREADLOOP SUNSET — solo model replaced by group windows
-  throw new functions.https.HttpsError(
+  throw new HttpsError(
     'unimplemented',
     'completeBreadloopSession sunset. See closeBreadloopWindow.'
   );
