@@ -24,7 +24,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-screen flex items-center justify-center relative overflow-hidden font-sans">
+    <div className="h-screen w-screen flex items-center justify-center relative overflow-hidden font-sans bg-black">
       <LoginBackdrop />
 
       {/* PRIMARY ORCHESTRATION */}

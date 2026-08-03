@@ -15,7 +15,11 @@ html {
 
 body {
   background-color: var(--deep-black);
-  background-image: none; /* Flat Deep Black — Sprint 12 Day 2 */
+  background-image: url('/raffle_cult.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--white-heat);
   font-family: 'Inter', sans-serif;
   margin: 0;

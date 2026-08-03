@@ -44,7 +44,7 @@ const Splash: React.FC = () => {
   }, [step]);
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-[#101014] font-mono p-0 select-none relative overflow-hidden">
+    <div className="flex h-screen w-screen items-center justify-center bg-transparent font-mono p-0 select-none relative overflow-hidden">
       
       {/* AUTHORIZED BACKVIEW MOTIF: RAFFLECULT MEMENTO */}
       <div 
