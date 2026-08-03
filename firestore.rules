@@ -38,7 +38,14 @@ service cloud.firestore {
     match /users/{uid} {
       // Canon (User Profile Access): Any authenticated user can read any profile.
       // Required for crew/clan display, member rosters, and immunity checks.
-      allow read: if request.auth != null;
+      // Canon (Security Hardening — Sprint 20): Since Google SSO replaced
+      // signInMock(), real users never authenticate anonymously. This blocks
+      // anonymous sessions from reading other users' profile documents
+      // (wallet_balance, escrow_balance, role, etc.) while leaving all
+      // legitimate SSO-authenticated reads (crew rosters, clan displays,
+      // immunity checks) fully functional.
+      allow read: if request.auth != null
+                  && request.auth.token.firebase.sign_in_provider != 'anonymous';
 
       // Canon (Onboarding Law): A user may create their own document on signup only
       // (verified via forceIdentitySolder).
