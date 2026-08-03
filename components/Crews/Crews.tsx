@@ -34,6 +34,7 @@ const Crews: React.FC = () => {
   const [registryTab, setRegistryTab] = useState<RegistryTab>('BROWSE'); // Inline comment: Sub-tab inside the browsable crew list registry
   const [selectedCrewId, setSelectedCrewId] = useState<string | null>(null); // Inline comment: Track active selected crew for external inspection
   const [showCharter, setShowCharter] = useState(false); // Inline comment: Track visual layout charter popup modal state
+  const [charterCrewId, setCharterCrewId] = useState<string | null>(null); // Inline comment: Track which browsed crew's charter to show on the Registry/Browse screen
   const [registrySearchQuery, setRegistrySearchQuery] = useState(''); // Inline comment: Search filter state for the registry browse input
   const [rosterSearchQuery, setRosterSearchQuery] = useState(''); // Inline comment: Search filter state for the crew roster input
   const [architectView, setArchitectView] = useState<'WORKSTATION' | 'REGISTRY'>('WORKSTATION'); // Inline comment: State of view for admins/architects
@@ -121,7 +122,7 @@ const Crews: React.FC = () => {
               <input value={registrySearchQuery} onChange={e => setRegistrySearchQuery(e.target.value)} placeholder="SCAN CREW REGISTRY..." className="bg-black/40 border border-white/10 px-8 h-16 rounded-[12px] text-[#FFD700] font-black uppercase text-sm outline-none focus:border-[#FFD700]" />
               <div className="flex flex-col gap-6">
                 {registryCrews.filter(c => c.name.toLowerCase().includes(registrySearchQuery.toLowerCase())).map(c => (
-                  <div key={c.id} onClick={() => setSelectedCrewId(c.id)} className="cursor-pointer transition-all hover:scale-[1.01]"><ZenithHUD data={c} onShowCharter={() => setShowCharter(true)} isEmbassyMode={true} /></div>
+                  <div key={c.id} onClick={() => setSelectedCrewId(c.id)} className="cursor-pointer transition-all hover:scale-[1.01]"><ZenithHUD data={c} onShowCharter={() => setCharterCrewId(c.id)} isEmbassyMode={true} /></div>
                 ))}
               </div>
             </div>
@@ -129,6 +130,12 @@ const Crews: React.FC = () => {
             <CrewForge acolyte={acolyte} onForge={async (d) => { await forgeNewCrew(d.name); setRegistryTab('BROWSE'); }} onCancel={() => setRegistryTab('BROWSE')} />
           )}
         </div>
+        {charterCrewId && (
+          <CharterModal
+            manifesto={registryCrews.find(cr => cr.id === charterCrewId)?.manifesto || ''}
+            onClose={() => setCharterCrewId(null)}
+          />
+        )}
       </RoomShell>
     );
   }
