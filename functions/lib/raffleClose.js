@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeRaffle = void 0;
-const functions = require("firebase-functions");
+const scheduler_1 = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -9,16 +9,16 @@ if (admin.apps.length === 0) {
     admin.initializeApp();
 }
 /**
- * closeRaffle — Cloud Functions PubSub Scheduled Function
+ * closeRaffle — Cloud Functions Scheduled Function
  * Runs: every 60 seconds ("every 1 minutes")
  * Purpose: Scans for expired 'TURNING' raffles, selects winners, cleaves the pot (75/15/10),
  *          notifies the winner in their private Inbox, logs to Ledger transactions, and
  *          declares the win anonymously on the World Wall.
  * Canon Reference: Closed-loop economy & Equal Dignity Law.
  */
-exports.closeRaffle = functions.pubsub
-    .schedule('every 1 minutes')
-    .onRun(async (context) => {
+exports.closeRaffle = (0, scheduler_1.onSchedule)({
+    schedule: 'every 1 minutes',
+}, async () => {
     const db = admin.firestore();
     const nowMs = Date.now();
     // 1. Query for all active raffles whose time has expired
@@ -28,7 +28,7 @@ exports.closeRaffle = functions.pubsub
         .where('end_time', '<=', nowMs)
         .get();
     if (expiredRaffles.empty) {
-        return null;
+        return;
     }
     // 2. Process each expired raffle individually in an isolated batch transaction
     for (const raffleDoc of expiredRaffles.docs) {
@@ -213,6 +213,6 @@ exports.closeRaffle = functions.pubsub
         });
         await batch.commit();
     }
-    return null;
+    return;
 });
 //# sourceMappingURL=raffleClose.js.map

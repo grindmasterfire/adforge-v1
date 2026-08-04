@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.offerwallCallback = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
+const functions = require("firebase-functions"); // legacy functions.config()/logger access only
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -15,10 +16,7 @@ if (admin.apps.length === 0) {
  * Methods: Supports GET and POST methods.
  * Security: Validates requester signatures using MD5 hashes.
  */
-exports.offerwallCallback = functions
-    // Configure function with Google Cloud Secret Manager secrets
-    .runWith({ secrets: ["OFFERWALL_SECRET_KEY"] })
-    .https.onRequest(async (req, res) => {
+exports.offerwallCallback = (0, https_1.onRequest)({ secrets: ["OFFERWALL_SECRET_KEY"] }, async (req, res) => {
     try {
         // 1. Gather input parameters from URL queries or request body
         const uid = req.query.uid || req.body?.uid;

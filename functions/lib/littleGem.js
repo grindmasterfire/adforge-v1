@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.littleGemHotline = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const genai_1 = require("@google/genai");
 // Initialize admin SDK if not already initialized
@@ -31,18 +31,16 @@ function hasPII(message) {
  * Purpose: Receives message from acolyte, sanitizes, classifies the user, and uses Gemini Flash to response as Ms. Gems.
  * Security: Restricted to verified authenticated acolytes. Secrets enabled: GEMINI_API_KEY.
  */
-exports.littleGemHotline = functions
-    .runWith({ secrets: ["GEMINI_API_KEY"] })
-    .https.onCall(async (data, context) => {
+exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, async (request) => {
     // 1. Strict Authentication Gate
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'VERIFICATION_REQUIRED: authentication context absent.');
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'VERIFICATION_REQUIRED: authentication context absent.');
     }
-    const { message } = data || {};
+    const { message } = request.data || {};
     if (typeof message !== 'string' || !message.trim()) {
-        throw new functions.https.HttpsError('invalid-argument', 'TRANSMISSION_REJECTED: message must be a non-empty string.');
+        throw new https_1.HttpsError('invalid-argument', 'TRANSMISSION_REJECTED: message must be a non-empty string.');
     }
-    const uid = context.auth.uid;
+    const uid = request.auth.uid;
     const db = admin.firestore();
     // 2. Commit User's message to Firestore subcollection immediately
     const userMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
@@ -68,7 +66,7 @@ exports.littleGemHotline = functions
     const userRef = db.collection('users').doc(uid);
     const userDoc = await userRef.get();
     if (!userDoc.exists) {
-        throw new functions.https.HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
+        throw new https_1.HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
     }
     const userData = userDoc.data() || {};
     let classification = userData.gem_contact_type;
@@ -126,7 +124,7 @@ exports.littleGemHotline = functions
     // 6. Deploy Gemini Flash AI with tailored persona
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-        throw new functions.https.HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
+        throw new https_1.HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
     }
     const ai = new genai_1.GoogleGenAI({
         apiKey: apiKey,
@@ -164,7 +162,7 @@ You MUST tailor your character, style, and tone to match this classification:
 Always maintain your identity as Ms. Gems/Little Gem of the AdForge terminal. Keep responses relatively short, professional (clinical terminal vibe), and capitalized to style-fit AdForge's tactical look.`;
     try {
         const response = await ai.models.generateContent({
-            model: 'gemini-2.0-flash',
+            model: 'gemini-flash-latest',
             contents: history,
             config: {
                 systemInstruction: systemPrompt,

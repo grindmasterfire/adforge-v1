@@ -16,4 +16,5 @@ export * from './offerwallMilestone';
 export * from './clanGovernance'; // clanBestowRank, clanBootMember, clanMuteMember
 export * from './clanAlliance';   // clanExecuteSeal, clanInitiateDissolution
 export * from './forgeNewCrew';   // forgeNewCrew
+export * from './adgemPostback';  // adgemPostback
 

@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.seedRaffle = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -43,37 +43,37 @@ function generateRaffleId() {
  *   - stake: number
  * Returns: { success: boolean, raffleId: string }
  */
-exports.seedRaffle = functions.https.onCall(async (data, context) => {
+exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     // 1. Authenticate caller strictly
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
     }
-    const { name, price, type, stake, crewId } = data || {};
+    const { name, price, type, stake, crewId } = request.data || {};
     // 2. Validate input parameters
     if (typeof name !== 'string' || !name.trim()) {
-        throw new functions.https.HttpsError('invalid-argument', 'A valid name is required.');
+        throw new https_1.HttpsError('invalid-argument', 'A valid name is required.');
     }
     if (typeof price !== 'number' || price <= 0) {
-        throw new functions.https.HttpsError('invalid-argument', 'Price must be greater than zero.');
+        throw new https_1.HttpsError('invalid-argument', 'Price must be greater than zero.');
     }
     const maxPrice = 1000;
     // Canon: ticket price limit
     if (price > maxPrice) {
-        throw new functions.https.HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
+        throw new https_1.HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
     }
     if (typeof type !== 'string' || !type) {
-        throw new functions.https.HttpsError('invalid-argument', 'Raffle type is required.');
+        throw new https_1.HttpsError('invalid-argument', 'Raffle type is required.');
     }
     if (typeof stake !== 'number' || stake <= 0) {
-        throw new functions.https.HttpsError('invalid-argument', 'Stake must be greater than zero.');
+        throw new https_1.HttpsError('invalid-argument', 'Stake must be greater than zero.');
     }
-    const uid = context.auth.uid;
+    const uid = request.auth.uid;
     const db = admin.firestore();
     // 3. Verify user has enough balance to cover the seeding stake
     const userRef = db.collection('users').doc(uid);
     const userSnap = await userRef.get();
     if (!userSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'User profile document not found.');
+        throw new https_1.HttpsError('not-found', 'User profile document not found.');
     }
     const userData = userSnap.data();
     // Server-side rank weight validation using the canonical ROLE_WEIGHTS/RANK_WEIGHTS map
@@ -97,13 +97,13 @@ exports.seedRaffle = functions.https.onCall(async (data, context) => {
     // Fallback/preserve existing behavior for global/public raffles if type is PRIVATE_MONTHLY
     if (type === 'PRIVATE_MONTHLY') {
         if (userWeight < 50) {
-            throw new functions.https.HttpsError('permission-denied', 'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank');
+            throw new https_1.HttpsError('permission-denied', 'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank');
         }
     }
     const walletBalance = userData.wallet_balance || 0;
     const floorStake = Math.floor(stake);
     if (walletBalance < floorStake) {
-        throw new functions.https.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+        throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
     }
     // 4. Calculate raffle duration and end time based on tier type
     let durationMs = 24 * 60 * 60 * 1000; // default to 24h (DAILY, DAILY_UNCAPPED, CAPPED)

@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.executePayout = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -12,7 +13,7 @@ if (admin.apps.length === 0) {
  * executePayout — HTTPS Callable Function
  * Purpose: Allows an authenticated acolyte to initiate a secure payout/extraction.
  * Server-side checks:
- *   - Authenticated caller (context.auth required)
+ *   - Authenticated caller (request.auth required)
  *   - coinAmount >= 5000 (PAYOUT_MIN)
  *   - User's actual wallet_balance in Firestore >= coinAmount
  * Params:
@@ -20,24 +21,24 @@ if (admin.apps.length === 0) {
  *   - coinAmount (number): amount of coins to extract
  * Returns: { success: boolean }
  */
-exports.executePayout = functions.https.onCall(async (data, context) => {
+exports.executePayout = (0, https_1.onCall)(async (request) => {
     // 1. Authenticate caller strictly
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
     }
-    const uid = context.auth.uid;
-    const { method, coinAmount } = data || {};
+    const uid = request.auth.uid;
+    const { method, coinAmount } = request.data || {};
     // 2. Validate input parameters
     if (typeof method !== 'string' || !method) {
-        throw new functions.https.HttpsError('invalid-argument', 'A valid payout method is required.');
+        throw new https_1.HttpsError('invalid-argument', 'A valid payout method is required.');
     }
     if (typeof coinAmount !== 'number' || isNaN(coinAmount)) {
-        throw new functions.https.HttpsError('invalid-argument', 'A valid coin amount is required.');
+        throw new https_1.HttpsError('invalid-argument', 'A valid coin amount is required.');
     }
     // 3. Enforce payout threshold (5000 minimum)
     const PAYOUT_MIN = 5000;
     if (coinAmount < PAYOUT_MIN) {
-        throw new functions.https.HttpsError('failed-precondition', `PROTOCOL_VIOLATION: COIN_AMOUNT_BELOW_MIN (${coinAmount}/${PAYOUT_MIN})`);
+        throw new https_1.HttpsError('failed-precondition', `PROTOCOL_VIOLATION: COIN_AMOUNT_BELOW_MIN (${coinAmount}/${PAYOUT_MIN})`);
     }
     const db = admin.firestore();
     const userRef = db.collection('users').doc(uid);
@@ -47,7 +48,7 @@ exports.executePayout = functions.https.onCall(async (data, context) => {
         db.collection('users').doc(uid).get()
     ]);
     if (!userSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'Acolyte user document not found.');
+        throw new https_1.HttpsError('not-found', 'Acolyte user document not found.');
     }
     const userData = userSnap.data();
     const currentBalance = userData.wallet_balance || 0;
@@ -55,11 +56,11 @@ exports.executePayout = functions.https.onCall(async (data, context) => {
     // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
     const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
     if (constructionPhase && !isUserArchitect) {
-        throw new functions.https.HttpsError('failed-precondition', 'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available');
+        throw new https_1.HttpsError('failed-precondition', 'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available');
     }
     // 5. Enforce sufficient funds check server-side
     if (currentBalance < coinAmount) {
-        throw new functions.https.HttpsError('failed-precondition', `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (Balance: ${currentBalance}, Requested: ${coinAmount})`);
+        throw new https_1.HttpsError('failed-precondition', `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (Balance: ${currentBalance}, Requested: ${coinAmount})`);
     }
     // Calculate USD Value based on fixed coin conversion rate (1000 coins = $1.00 USD)
     const COIN_VAL = 1000;
@@ -94,8 +95,8 @@ exports.executePayout = functions.https.onCall(async (data, context) => {
         };
     }
     catch (error) {
-        functions.logger.error('Error updating ledger balance during payout extraction:', error);
-        throw new functions.https.HttpsError('internal', 'An internal error occurred during ledger balance update.');
+        logger.error('Error updating ledger balance during payout extraction:', error);
+        throw new https_1.HttpsError('internal', 'An internal error occurred during ledger balance update.');
     }
 });
 //# sourceMappingURL=payout.js.map

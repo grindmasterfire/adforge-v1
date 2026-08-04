@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.executeMilestoneHandshake = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 /**
  * WORKSTATION_MILESTONES
@@ -21,21 +21,21 @@ const WORKSTATION_MILESTONES = {
  * computes the 20% co-op discount (80% cost), verifies current balance,
  * and executes an atomic ledger transaction (read-before-write) to prevent race conditions.
  */
-exports.executeMilestoneHandshake = functions.https.onCall(async (data, context) => {
+exports.executeMilestoneHandshake = (0, https_1.onCall)(async (request) => {
     // 1. Authentication check
-    if (!context.auth) {
-        throw new functions.https.HttpsError("unauthenticated", "Authentication is required to perform the Milestone Handshake.");
+    if (!request.auth) {
+        throw new https_1.HttpsError("unauthenticated", "Authentication is required to perform the Milestone Handshake.");
     }
-    const uid = context.auth.uid;
-    const { workstationId, offerName } = data || {};
+    const uid = request.auth.uid;
+    const { workstationId, offerName } = request.data || {};
     // 2. Validate input parameters
     if (!workstationId || !offerName) {
-        throw new functions.https.HttpsError("invalid-argument", "The parameters workstationId and offerName are required.");
+        throw new https_1.HttpsError("invalid-argument", "The parameters workstationId and offerName are required.");
     }
     // 3. Look up authoritative cost
     const workstationUsd = WORKSTATION_MILESTONES[workstationId];
     if (workstationUsd === undefined) {
-        throw new functions.https.HttpsError("invalid-argument", `Workstation ID ${workstationId} has no configured milestone cost on the server.`);
+        throw new https_1.HttpsError("invalid-argument", `Workstation ID ${workstationId} has no configured milestone cost on the server.`);
     }
     const db = admin.firestore();
     const userRef = db.collection("users").doc(uid);
@@ -45,7 +45,7 @@ exports.executeMilestoneHandshake = functions.https.onCall(async (data, context)
         const result = await db.runTransaction(async (transaction) => {
             const userDoc = await transaction.get(userRef);
             if (!userDoc.exists) {
-                throw new functions.https.HttpsError("not-found", "Acolyte profile not found.");
+                throw new https_1.HttpsError("not-found", "Acolyte profile not found.");
             }
             const userData = userDoc.data() || {};
             const walletBalance = userData.wallet_balance || 0;
@@ -55,7 +55,7 @@ exports.executeMilestoneHandshake = functions.https.onCall(async (data, context)
             const discountedCost = Math.floor(fullCoinCost * 0.80);
             // Verify sufficient balance
             if (walletBalance < discountedCost) {
-                throw new functions.https.HttpsError("failed-precondition", `Insufficient balance. Cost is ${discountedCost} coins, but only ${walletBalance} coins available.`);
+                throw new https_1.HttpsError("failed-precondition", `Insufficient balance. Cost is ${discountedCost} coins, but only ${walletBalance} coins available.`);
             }
             // Perform atomic decrement
             transaction.update(userRef, {
@@ -80,10 +80,10 @@ exports.executeMilestoneHandshake = functions.https.onCall(async (data, context)
     }
     catch (error) {
         console.error("Milestone Handshake Transaction Failed:", error);
-        if (error instanceof functions.https.HttpsError) {
+        if (error instanceof https_1.HttpsError) {
             throw error;
         }
-        throw new functions.https.HttpsError("internal", error.message || "An error occurred while executing the Milestone Handshake transaction.");
+        throw new https_1.HttpsError("internal", error.message || "An error occurred while executing the Milestone Handshake transaction.");
     }
 });
 //# sourceMappingURL=offerwallMilestone.js.map

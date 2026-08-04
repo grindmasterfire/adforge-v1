@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.recordLivenessPassed = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -17,14 +17,14 @@ if (admin.apps.length === 0) {
  * Canon Reference: Breadloop V2 — liveness pass recorded
  * server-side. Client cannot self-grant.
  */
-exports.recordLivenessPassed = functions.https.onCall(async (data, context) => {
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'Caller is not authenticated.');
+exports.recordLivenessPassed = (0, https_1.onCall)(async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'Caller is not authenticated.');
     }
-    const uid = context.auth.uid;
-    const { windowId } = data;
+    const uid = request.auth.uid;
+    const { windowId } = request.data;
     if (!windowId) {
-        throw new functions.https.HttpsError('invalid-argument', 'windowId is required.');
+        throw new https_1.HttpsError('invalid-argument', 'windowId is required.');
     }
     const db = admin.firestore();
     const seatRef = db
@@ -34,7 +34,7 @@ exports.recordLivenessPassed = functions.https.onCall(async (data, context) => {
         .doc(uid);
     const seatSnap = await seatRef.get();
     if (!seatSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'Seat not found for this window.');
+        throw new https_1.HttpsError('not-found', 'Seat not found for this window.');
     }
     // Mark liveness as passed — required for raffle eligibility
     await seatRef.update({ liveness_passed: true });

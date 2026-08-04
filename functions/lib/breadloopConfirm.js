@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.confirmBreadloopSeat = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const breadloopUtils_1 = require("./breadloopUtils");
 // Initialize admin SDK if not already initialized
@@ -15,7 +15,7 @@ if (admin.apps.length === 0) {
  * breadloop_window, writes a seat document, burns the user's
  * 4-hour clock, and returns the windowId and next window
  * countdown so the client can display the lobby.
- * Params: None (reads caller UID from context)
+ * Params: None (reads caller UID from auth context)
  * Returns: {
  *   windowId: string,
  *   windowEnd: string (ISO),
@@ -25,18 +25,18 @@ if (admin.apps.length === 0) {
  * Canon Reference: Breadloop V2 — confirm seat into current
  * 10-minute window. Clock burns regardless of liveness outcome.
  */
-exports.confirmBreadloopSeat = functions.https.onCall(async (data, context) => {
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'Caller is not authenticated.');
+exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'Caller is not authenticated.');
     }
-    const uid = context.auth.uid;
+    const uid = request.auth.uid;
     const db = admin.firestore();
     const now = new Date();
     // — Eligibility check: read user document —
     const userRef = db.collection('users').doc(uid);
     const userSnap = await userRef.get();
     if (!userSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'User profile not found.');
+        throw new https_1.HttpsError('not-found', 'User profile not found.');
     }
     const userData = userSnap.data() || {};
     const lastBreadloopAt = userData.last_breadloop_at;
@@ -49,12 +49,12 @@ exports.confirmBreadloopSeat = functions.https.onCall(async (data, context) => {
             : new Date(lastBreadloopAt).getTime();
         if (Date.now() < lastMs + COOLDOWN_MS) {
             const nextAvailable = new Date(lastMs + COOLDOWN_MS).toISOString();
-            throw new functions.https.HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
+            throw new https_1.HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
         }
     }
     // — Daily cap enforcement (6 sessions per day) —
     if (breadloopToday >= 6) {
-        throw new functions.https.HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
+        throw new https_1.HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
     }
     // — Derive current window ID and timestamps —
     const windowId = (0, breadloopUtils_1.getWindowId)(now);
@@ -65,7 +65,7 @@ exports.confirmBreadloopSeat = functions.https.onCall(async (data, context) => {
     // — Check user not already seated in this window —
     const existingSeat = await seatRef.get();
     if (existingSeat.exists) {
-        throw new functions.https.HttpsError('already-exists', 'SEAT_ALREADY_CONFIRMED — already in this window.');
+        throw new https_1.HttpsError('already-exists', 'SEAT_ALREADY_CONFIRMED — already in this window.');
     }
     // — Query sequential anonymous chatroom assignment (AOL-style Dynamic Room Splitting) —
     // Fetch all existing chat rooms for the current window to evaluate room occupancy

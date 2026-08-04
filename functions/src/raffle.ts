@@ -36,7 +36,7 @@ export const joinRaffle = onCall(async (request) => {
     throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
 
-  const { raffleId, quantity, crewId } = request.data || {};
+  const { raffleId, quantity, crewId: _crewId } = request.data || {};
 
   // 2. Validate input parameters
   if (typeof raffleId !== 'string' || !raffleId) {

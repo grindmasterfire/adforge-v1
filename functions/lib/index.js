@@ -31,4 +31,6 @@ __exportStar(require("./gembot"), exports); // gembotWorldWall
 __exportStar(require("./offerwallMilestone"), exports);
 __exportStar(require("./clanGovernance"), exports); // clanBestowRank, clanBootMember, clanMuteMember
 __exportStar(require("./clanAlliance"), exports); // clanExecuteSeal, clanInitiateDissolution
+__exportStar(require("./forgeNewCrew"), exports); // forgeNewCrew
+__exportStar(require("./adgemPostback"), exports); // adgemPostback
 //# sourceMappingURL=index.js.map

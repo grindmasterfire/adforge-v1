@@ -181,7 +181,7 @@ Always maintain your identity as Ms. Gems/Little Gem of the AdForge terminal. Ke
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-flash-latest',
         contents: history,
         config: {
           systemInstruction: systemPrompt,

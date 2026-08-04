@@ -1,7 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.claimBounty = exports.registerReferral = void 0;
-const functions = require("firebase-functions");
+const https_1 = require("firebase-functions/v2/https");
+const firestore_1 = require("firebase-functions/v2/firestore");
+const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -16,30 +18,30 @@ if (admin.apps.length === 0) {
  * Context: Called during user onboarding or profile creation.
  * Returns: { success: boolean, referrerAlias: string }
  */
-exports.registerReferral = functions.https.onCall(async (data, context) => {
+exports.registerReferral = (0, https_1.onCall)(async (request) => {
     // 1. Authenticate caller strictly
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
     }
-    const { referrerCode } = data || {};
+    const { referrerCode } = request.data || {};
     // 2. Validate input parameters
     if (typeof referrerCode !== 'string' || !referrerCode) {
-        throw new functions.https.HttpsError('invalid-argument', 'A valid referrerCode is required.');
+        throw new https_1.HttpsError('invalid-argument', 'A valid referrerCode is required.');
     }
-    const uid = context.auth.uid;
+    const uid = request.auth.uid;
     const db = admin.firestore();
     // 3. Prevent self-referral
     const currentUserRef = db.collection('users').doc(uid);
     const currentUserSnap = await currentUserRef.get();
     if (!currentUserSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'Current user document not found.');
+        throw new https_1.HttpsError('not-found', 'Current user document not found.');
     }
     const currentUserData = currentUserSnap.data();
     if (currentUserData.referred_by) {
-        throw new functions.https.HttpsError('already-exists', 'User has already been referred by another acolyte.');
+        throw new https_1.HttpsError('already-exists', 'User has already been referred by another acolyte.');
     }
     if (currentUserData.referral_code === referrerCode.toUpperCase()) {
-        throw new functions.https.HttpsError('invalid-argument', 'Acolytes cannot claim their own referral code.');
+        throw new https_1.HttpsError('invalid-argument', 'Acolytes cannot claim their own referral code.');
     }
     // 4. Query the referrer user by referral_code (Bug #46 Correction / Fix)
     // Simple equality query on dedicated "referral_code" field, keeping limit(1)
@@ -48,13 +50,13 @@ exports.registerReferral = functions.https.onCall(async (data, context) => {
         .limit(1)
         .get();
     if (referrerQuery.empty) {
-        throw new functions.https.HttpsError('not-found', 'No acolyte found with that register code.');
+        throw new https_1.HttpsError('not-found', 'No acolyte found with that register code.');
     }
     const referrerDoc = referrerQuery.docs[0];
     const referrerUid = referrerDoc.id;
     const referrerData = referrerDoc.data();
     if (referrerUid === uid) {
-        throw new functions.https.HttpsError('invalid-argument', 'Acolytes cannot refer themselves.');
+        throw new https_1.HttpsError('invalid-argument', 'Acolytes cannot refer themselves.');
     }
     // 5. Atomic write batch to persist the referral node and update counts
     const batch = db.batch();
@@ -81,36 +83,39 @@ exports.registerReferral = functions.https.onCall(async (data, context) => {
  * when the recruit's balance crosses the 5,000 threshold for the first time.
  * Context: Runs server-side only in response to a user's balance increase.
  */
-exports.claimBounty = functions.firestore
-    .document('users/{uid}')
-    .onUpdate(async (change, context) => {
+exports.claimBounty = (0, firestore_1.onDocumentUpdated)('users/{uid}', async (event) => {
+    const change = event.data;
+    if (!change) {
+        logger.warn(`Document update triggered without data for user: ${event.params.uid}`);
+        return;
+    }
     const beforeData = change.before.data();
     const afterData = change.after.data();
     // Defensive check to ensure data exists
     if (!beforeData || !afterData) {
-        functions.logger.warn(`Document update triggered without data for user: ${context.params.uid}`);
-        return null;
+        logger.warn(`Document update triggered without data for user: ${event.params.uid}`);
+        return;
     }
     // 1. Guard check: If bounty is already claimed, exit immediately to prevent double payouts
     if (afterData.bounty_claimed === true) {
-        functions.logger.info(`Bounty already claimed for user: ${context.params.uid}`);
-        return null;
+        logger.info(`Bounty already claimed for user: ${event.params.uid}`);
+        return;
     }
     const beforeBalance = beforeData.wallet_balance || 0;
     const afterBalance = afterData.wallet_balance || 0;
     // 2. Threshold check: We only proceed if they are crossing the 5000 coin threshold for the first time
     if (beforeBalance >= 5000 || afterBalance < 5000) {
-        return null;
+        return;
     }
     // 3. Orphancy check: If referred_by is absent or empty, exit immediately
     const referrerUid = afterData.referred_by;
     if (!referrerUid || typeof referrerUid !== 'string' || referrerUid.trim() === '') {
-        functions.logger.info(`User ${context.params.uid} crossed threshold but has no valid referrer. Exiting.`);
-        return null;
+        logger.info(`User ${event.params.uid} crossed threshold but has no valid referrer. Exiting.`);
+        return;
     }
-    const recruitUid = context.params.uid;
+    const recruitUid = event.params.uid;
     const db = admin.firestore();
-    functions.logger.info(`Executing referral bounty payout. Recruit: ${recruitUid}, Referrer: ${referrerUid}`);
+    logger.info(`Executing referral bounty payout. Recruit: ${recruitUid}, Referrer: ${referrerUid}`);
     try {
         // 4. Create an atomic write batch to ensure the entire operation succeeds or fails as a unit
         const batch = db.batch();
@@ -147,12 +152,12 @@ exports.claimBounty = functions.firestore
         });
         // E. Commit the entire batch atomically
         await batch.commit();
-        functions.logger.info(`Referral bounty batch successfully committed for recruit ${recruitUid} and referrer ${referrerUid}`);
+        logger.info(`Referral bounty batch successfully committed for recruit ${recruitUid} and referrer ${referrerUid}`);
     }
     catch (error) {
-        functions.logger.error(`Error processing atomic referral bounty batch:`, error);
+        logger.error(`Error processing atomic referral bounty batch:`, error);
         throw error;
     }
-    return null;
+    return;
 });
 //# sourceMappingURL=referral.js.map
