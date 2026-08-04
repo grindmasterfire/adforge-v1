@@ -6,9 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
-import { httpsCallable } from 'firebase/functions';
 // Import db reference and handleFirestoreError utility
-import { db, functions } from '../logic/firebase';
+import { db, callFunction } from '../logic/firebase';
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { RaffleData, RaffleType, TicketData } from './Raffles/constants';
 import { RaffleMarketplace } from './Raffles/RaffleMarketplace';
@@ -176,8 +175,7 @@ const Raffles: React.FC = () => {
   const handleSeedExecute = async (name: string, price: number, type: RaffleType, stake: number) => {
     if (!acolyte) return;
     try {
-      const seedRaffle = httpsCallable(functions, 'seedRaffle');
-      await seedRaffle({ name, price, type, stake });
+      await callFunction('seedRaffle', { name, price, type, stake });
       setIsSeeding(false);
     } catch (err: any) {
       console.error('SEED_RAFFLE_ERROR:', err.message);

@@ -1,9 +1,10 @@
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { httpsCallable } from 'firebase/functions';
+import { functions, callFunction } from '../../logic/firebase';
 import { ClanMember } from './constants';
 
 /**
  * handleClanSeedRaffle
- * Purpose: Invokes the seedClanRaffle Cloud Function via httpsCallable for starting alliance drums.
+ * Purpose: Invokes the seedClanRaffle Cloud Function via callFunction for starting alliance drums.
  * 
  * @param {object} params - Input parameters containing name, price, type, stake.
  * @returns {Promise<{ success: boolean, raffleId: string }>} Result of the seeding action.
@@ -14,10 +15,7 @@ export async function handleClanSeedRaffle(params: {
   type: string;
   stake: number;
 }): Promise<{ success: boolean; raffleId: string }> {
-  const functions = getFunctions();
-  const seedClanRaffle = httpsCallable<any, { success: boolean; raffleId: string }>(functions, 'seedClanRaffle');
-  const result = await seedClanRaffle(params);
-  return result.data;
+  return callFunction<{ success: boolean; raffleId: string }>('seedClanRaffle', params);
 }
 
 /**
@@ -29,9 +27,10 @@ export async function handleClanSeedRaffle(params: {
  */
 export async function handleClanJoinRaffle(id: string, qty: number): Promise<void> {
   try {
-    // Retrieve the central functions registry instance
-    const functions = getFunctions();
-    // Solder connection to real backend joinClanRaffle Cloud Function
+    // NOT MIGRATED (Sprint 21): joinClanRaffle was deleted from GCP last
+    // sprint and has no deployed endpoint. Left on httpsCallable, which
+    // will fail the same way callFunction would — do not convert until
+    // a replacement endpoint exists.
     const joinRaffle = httpsCallable(functions, 'joinClanRaffle');
     // Execute transactional call passing specified arguments
     await joinRaffle({ raffleId: id, quantity: qty });

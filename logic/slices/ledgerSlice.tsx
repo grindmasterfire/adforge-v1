@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { collection, doc, writeBatch, increment, serverTimestamp, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
-import { db, auth, OperationType, handleFirestoreError } from '../firebase';
+import { db, auth, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteTransaction, TransactionType, LedgerImpact, AcolyteData, InboxItem } from '../../types';
 import { applyArrears, COIN_VAL, PAYOUT_MIN } from '../physics';
 
@@ -100,11 +100,7 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     if (!currentUser || !acolyte) return "AUTH_REQUIRED";
 
     try {
-      const { getFunctions, httpsCallable } = await import('firebase/functions');
-      const functions = getFunctions();
-      const executeMilestoneHandshakeFn = httpsCallable(functions, 'executeMilestoneHandshake');
-
-      await executeMilestoneHandshakeFn({ workstationId, offerName });
+      await callFunction('executeMilestoneHandshake', { workstationId, offerName });
       return null;
     } catch (err: any) {
       console.error(err);

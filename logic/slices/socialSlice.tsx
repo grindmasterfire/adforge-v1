@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { doc, onSnapshot, writeBatch, increment, serverTimestamp, collection, setDoc, getDoc, deleteDoc, Timestamp, updateDoc, arrayUnion, runTransaction } from '@firebase/firestore';
-import { db, OperationType, handleFirestoreError } from '../firebase';
+import { db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, CrewData } from '../../types';
 import { gembotSentinel } from '../sentinel';
 
@@ -156,10 +156,7 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
           }
 
           // Rule (Bug #50): Commissioned promotions and Sergeant MUST route exclusively to the Cloud Function
-          const { getFunctions, httpsCallable } = await import('firebase/functions');
-          const functions = getFunctions();
-          const bestowRankFn = httpsCallable(functions, 'bestowRank');
-          await bestowRankFn({
+          await callFunction('bestowRank', {
             crewId: acolyte.crew_id,
             targetUid,
             newRole: rankToBestow

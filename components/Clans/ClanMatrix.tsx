@@ -1,5 +1,5 @@
 import React from 'react';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { callFunction } from '../../logic/firebase';
 // Clan governance routes to server-side Cloud Functions
 import { ClanMember } from './constants';
 
@@ -41,7 +41,7 @@ export const ClanMatrix: React.FC<ClanMatrixProps> = ({ viewer, target, isCapped
     <div className="flex gap-2 font-mono">
       {canMute && (
         <button 
-          onClick={async () => { const fn = httpsCallable(getFunctions(), 'clanMuteMember'); await fn({ clanId: (viewer as any).clan_id, targetUid: target.uid }); }}
+          onClick={async () => { await callFunction('clanMuteMember', { clanId: (viewer as any).clan_id, targetUid: target.uid }); }}
           className="text-[8px] font-black border border-white/10 px-3 py-1 rounded-[4px] hover:bg-white/10 uppercase transition-all"
         >
           Mute
@@ -50,7 +50,7 @@ export const ClanMatrix: React.FC<ClanMatrixProps> = ({ viewer, target, isCapped
       
       {canBestow && target.clan_role === 'Member' && (
         <button 
-          onClick={async () => { const fn = httpsCallable(getFunctions(), 'clanBestowRank'); await fn({ clanId: (viewer as any).clan_id, targetUid: target.uid, newRole: 'Mod' }); }}
+          onClick={async () => { await callFunction('clanBestowRank', { clanId: (viewer as any).clan_id, targetUid: target.uid, newRole: 'Mod' }); }}
           className="text-[8px] font-black text-[#FFD700] border border-[#FFD700]/30 px-3 py-1 rounded-[4px] hover:bg-[#FFD700] hover:text-black uppercase transition-all"
         >
           Bestow Rank
@@ -68,7 +68,7 @@ export const ClanMatrix: React.FC<ClanMatrixProps> = ({ viewer, target, isCapped
 
       {canBoot && (
         <button 
-          onClick={async () => { const fn = httpsCallable(getFunctions(), 'clanBootMember'); await fn({ clanId: (viewer as any).clan_id, targetUid: target.uid }); }}
+          onClick={async () => { await callFunction('clanBootMember', { clanId: (viewer as any).clan_id, targetUid: target.uid }); }}
           className="text-[8px] font-black text-[#D32F2F] border border-[#D32F2F]/30 px-3 py-1 rounded-[4px] hover:bg-[#D32F2F] hover:text-white uppercase transition-all"
         >
           Remove from Clan

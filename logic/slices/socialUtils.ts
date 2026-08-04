@@ -1,5 +1,5 @@
 import { serverTimestamp, doc, deleteDoc, updateDoc, setDoc, Timestamp, writeBatch, increment, collection, getDoc, addDoc, runTransaction } from '@firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db, handleFirestoreError, OperationType, callFunction } from '../firebase';
 import { AcolyteData } from '../../types';
 
 // Canon Check: Global rank weights hierarchy configurations
@@ -31,10 +31,7 @@ export async function forgeNewCrewAction(
   name: string
 ): Promise<void> {
   try {
-    const { getFunctions, httpsCallable } = await import('firebase/functions');
-    const functions = getFunctions();
-    const forgeNewCrewFn = httpsCallable<{ name: string }, { success: boolean; crewId: string }>(functions, 'forgeNewCrew');
-    await forgeNewCrewFn({ name });
+    await callFunction<{ success: boolean; crewId: string }>('forgeNewCrew', { name });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `crews-forge`);
   }

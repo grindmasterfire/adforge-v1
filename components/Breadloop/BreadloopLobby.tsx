@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
+import { db, callFunction, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { AcolyteData } from '../../types';
 import { BreadloopLobbyChat } from './BreadloopLobbyChat';
 import { BreadloopLobbyToast } from './BreadloopLobbyToast';
@@ -127,11 +126,9 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
     setIsConfirming(true);
     setError(null);
     try {
-      const functions = getFunctions();
-      const confirmFn = httpsCallable(functions, 'confirmBreadloopSeat');
-      const response: any = await confirmFn();
-      if (response?.data) {
-        const { windowId, windowEnd, chatRoomId: resChatRoomId } = response.data;
+      const response: any = await callFunction('confirmBreadloopSeat');
+      if (response) {
+        const { windowId, windowEnd, chatRoomId: resChatRoomId } = response;
         setIsConfirmed(true);
         setChatRoomId(resChatRoomId);
         onSeatConfirmed(windowId, windowEnd);

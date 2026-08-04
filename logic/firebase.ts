@@ -12,6 +12,26 @@ export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const functions = getFunctions(app, 'us-central1');
 
+// Sprint 21: direct Cloud Run fetch replaces httpsCallable SDK
+// which was returning 404 in this deployment configuration.
+export async function callFunction<T = unknown>(
+  name: string,
+  data: Record<string, unknown> = {}
+): Promise<T> {
+  const url = `https://us-central1-adforgev1.cloudfunctions.net/${name}`;
+  const token = await auth.currentUser?.getIdToken();
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ data }),
+  });
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message);
+  return json.result as T;
+}
 
 export enum OperationType {
   CREATE = 'create',

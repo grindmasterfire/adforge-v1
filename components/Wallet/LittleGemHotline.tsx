@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from '@firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { db, callFunction, handleFirestoreError, OperationType } from '../../logic/firebase';
 
 interface ChatMessage {
   id: string;
@@ -121,9 +120,7 @@ const LittleGemHotline: React.FC = () => {
     setLoading(true);
 
     try {
-      const functions = getFunctions();
-      const hotlineFn = httpsCallable<{ message: string }, any>(functions, 'littleGemHotline');
-      await hotlineFn({ message: messageContent });
+      await callFunction('littleGemHotline', { message: messageContent });
     } catch (err: any) {
       console.error('[HOTLINE] failed calling littleGemHotline:', err.message);
     } finally {

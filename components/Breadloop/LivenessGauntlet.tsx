@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { callFunction } from '../../logic/firebase';
 
 interface LivenessGauntletProps {
   windowId: string | null;
@@ -56,9 +56,7 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
       if (nextHits >= TARGET_HITS_NEEDED) {
         setIsRecording(true);
         try {
-          const functions = getFunctions();
-          const recordFn = httpsCallable(functions, 'recordLivenessPassed');
-          await recordFn({ windowId });
+          await callFunction('recordLivenessPassed', { windowId });
         } catch (err) {
           console.error('Failed to record liveness passed on server:', err);
         } finally {

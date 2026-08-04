@@ -1,5 +1,5 @@
 import React from 'react';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { callFunction } from '../../logic/firebase';
 // Clan governance Cloud Function callers — all mutations route server-side
 import ClanSignal from './ClanSignal';
 import ClanEnclave from './ClanEnclave';
@@ -122,28 +122,23 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
           onTreatyVote={(id, accept) => console.log('VOTE:', id, accept)}
           onRoleUpdate={async (targetUid: string, newRole: string) => {
             // clanBestowRank — server verifies caller clan_id and rank before write
-            const fn = httpsCallable(getFunctions(), 'clanBestowRank');
-            await fn({ clanId: currentVitals.id, targetUid, newRole });
+            await callFunction('clanBestowRank', { clanId: currentVitals.id, targetUid, newRole });
           }}
           onBootMember={async (targetUid: string) => {
             // clanBootMember — server verifies caller clan_id and rank before severs membership
-            const fn = httpsCallable(getFunctions(), 'clanBootMember');
-            await fn({ clanId: currentVitals.id, targetUid });
+            await callFunction('clanBootMember', { clanId: currentVitals.id, targetUid });
           }}
           onMuteMember={async (targetUid: string) => {
             // clanMuteMember — server enforces 30-minute enclave silence
-            const fn = httpsCallable(getFunctions(), 'clanMuteMember');
-            await fn({ clanId: currentVitals.id, targetUid });
+            await callFunction('clanMuteMember', { clanId: currentVitals.id, targetUid });
           }}
           onExecuteSeal={async () => {
             // clanExecuteSeal — Founder-only, server verifies PENDING status before sealing
-            const fn = httpsCallable(getFunctions(), 'clanExecuteSeal');
-            await fn({ clanId: currentVitals.id });
+            await callFunction('clanExecuteSeal', { clanId: currentVitals.id });
           }}
           onInitiateDissolution={async () => {
             // clanInitiateDissolution — Founder-only irreversible action
-            const fn = httpsCallable(getFunctions(), 'clanInitiateDissolution');
-            await fn({ clanId: currentVitals.id });
+            await callFunction('clanInitiateDissolution', { clanId: currentVitals.id });
           }}
         />
       )}

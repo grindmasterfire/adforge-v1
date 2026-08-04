@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PAYOUT_MIN } from '../../logic/physics';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { db } from '../../logic/firebase';
+import { db, callFunction } from '../../logic/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 
 interface PayoutGateProps {
@@ -55,14 +54,8 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
     const methodStr = getMethodString(id);
     setIsProcessing(true);
     try {
-      const functions = getFunctions();
-      const executePayoutFn = httpsCallable<{ method: string; coinAmount: number }, { success: boolean }>(
-        functions,
-        'executePayout'
-      );
-      
       // Call Cloud Function to perform full balance verification and writeBatch updates
-      await executePayoutFn({ method: methodStr, coinAmount: balance });
+      await callFunction<{ success: boolean }>('executePayout', { method: methodStr, coinAmount: balance });
       setInitiatedMethod(methodStr);
     } catch (err) {
       console.error("Extraction terminal failure:", err);
