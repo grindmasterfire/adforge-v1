@@ -16,8 +16,6 @@ import { SeederForge } from './Raffles/SeederForge';
 // Import GembotIntelCard and fetchClosedRaffles helper to maintain the 250-line hard cap
 import { GembotIntelCard } from './Raffles/GembotIntelCard';
 import { fetchClosedRaffles } from './Raffles/fetchClosedRaffles';
-// Mock data extracted to RafflesMockData.ts to enforce 250-line cap — remove before ship
-import { MOCK_RAFFLES, MOCK_TICKETS, MOCK_HISTORY } from './RafflesMockData';
 
 type Tab = 'HALL' | 'MARKET';
 
@@ -32,12 +30,11 @@ const Raffles: React.FC = () => {
     setActiveTab('MARKET');
   };
   
-  // TEMP: seeded with MOCK data for visual QA - real Firestore listeners below will overwrite once live data exists
-  const [raffles, setRaffles] = useState<RaffleData[]>(MOCK_RAFFLES);
+  const [raffles, setRaffles] = useState<RaffleData[]>([]);
 
-  const [tickets, setTickets] = useState<TicketData[]>(MOCK_TICKETS);
+  const [tickets, setTickets] = useState<TicketData[]>([]);
   // Store closed histories of user-attended raffle drums
-  const [history, setHistory] = useState<RaffleData[]>(MOCK_HISTORY);
+  const [history, setHistory] = useState<RaffleData[]>([]);
 
   // Load closed histories for the HALL list dynamically when active tab switches to 'HALL'
   useEffect(() => {
