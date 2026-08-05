@@ -13,8 +13,12 @@ interface SeederForgeProps { // Inline comment: Interface contract defining prop
  * SEEDER_FORGE - THE INITIATION
  * Dedicated modal for forging new drums.
  * Price Law: 1 - 1,000 Coins.
- * Stake Requirement: Minimum 1.
+ * Stake Requirement: Minimum 1,000 coins ($1.00).
  */
+// Server floor (raffleSeed.ts / clanRaffle.ts, Package 4 Task 1) — mirrored here so the
+// client rejects an under-minimum stake before ever calling the Cloud Function.
+const MIN_STAKE = 1000;
+
 export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, forcedType, allowedTypes }) => { // Inline comment: Destructured component parameter mapping including forcedType
   const { acolyte } = useBrain(); // Inline comment: Hook query to retrieve the active acolyte balance context
   const [name, setName] = useState(''); // Inline comment: Dynamic text tracking drum moniker
@@ -22,8 +26,10 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
   const [stake, setStake] = useState<string>(''); // Inline comment: Dynamic text tracking opening purchase size
   const [type, setType] = useState<RaffleType>(forcedType ?? (allowedTypes && allowedTypes.length > 0 ? allowedTypes[0] : 'DAILY_CAPPED')); // Inline comment: Changed initial state default to DAILY_CAPPED and added forcedType fallback support
 
+  const isStakeBelowMin = stake !== '' && (parseInt(stake) || 0) < MIN_STAKE;
+
   const handleExecute = () => { // Inline comment: Modal validation completion trigger
-    if (!name.trim() || price === '' || stake === '') return; // Inline comment: Protect against empty values
+    if (!name.trim() || price === '' || stake === '' || isStakeBelowMin) return; // Inline comment: Protect against empty values and under-minimum stake
     onExecute(name.toUpperCase(), parseInt(price) || 0, type, parseInt(stake) || 0); // Inline comment: Forward parameters to the execution handler
   }; // Inline comment: End of execution function
 
@@ -99,8 +105,11 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
 
           {/* OPENING STAKE */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-            <input 
+            <div className="flex justify-between items-baseline">
+              <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+              <span className="text-[8px] text-white/20 uppercase tracking-widest font-mono">Minimum 1,000 coins ($1.00)</span>
+            </div>
+            <input
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -112,6 +121,11 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
               placeholder=""
               className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/20"
             />
+            {isStakeBelowMin && (
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
+                Stake must be at least {MIN_STAKE.toLocaleString()} coins.
+              </div>
+            )}
             {price !== '' && stake !== '' && (parseInt(price) || 0) > 0 && (parseInt(stake) || 0) > 0 && (
               <div 
                 className="text-[10px] font-mono uppercase tracking-wider text-right animate-in fade-in duration-200"
@@ -123,9 +137,9 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
           </div>
         </div>
 
-        <button 
+        <button
           onClick={handleExecute}
-          disabled={!name.trim() || price === '' || stake === ''}
+          disabled={!name.trim() || price === '' || stake === '' || isStakeBelowMin}
           className="bg-[#FFD600] hover:bg-white text-black py-6 rounded-[8px] font-black uppercase text-xs tracking-[0.6em] transition-all shadow-2xl active:scale-95 disabled:opacity-20 disabled:grayscale border-b-4 border-[#B8860B]"
         >
           START DRUM

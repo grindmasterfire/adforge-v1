@@ -9,13 +9,14 @@ import { useBrain } from '../logic/brainfile';
 // Import db reference and handleFirestoreError utility
 import { db, callFunction } from '../logic/firebase';
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
-import { RaffleData, RaffleType, TicketData } from './Raffles/constants';
+import { RaffleData, RaffleType } from './Raffles/constants';
 import { RaffleMarketplace } from './Raffles/RaffleMarketplace';
 import { RaffleInventory } from './Raffles/RaffleInventory';
 import { SeederForge } from './Raffles/SeederForge';
 // Import GembotIntelCard and fetchClosedRaffles helper to maintain the 250-line hard cap
 import { GembotIntelCard } from './Raffles/GembotIntelCard';
 import { fetchClosedRaffles } from './Raffles/fetchClosedRaffles';
+import { useUserRaffleTickets } from './Raffles/useUserRaffleTickets';
 
 type Tab = 'HALL' | 'MARKET';
 
@@ -23,6 +24,8 @@ const Raffles: React.FC = () => {
   const { acolyte, updateBalanceWithReceipt, clearCelebration } = useBrain();
   const [activeTab, setActiveTab] = useState<Tab>('MARKET');
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [highlightRaffleId, setHighlightRaffleId] = useState<string | null>(null);
   
   const handleTicketTunnel = (drumId: string) => {
@@ -32,7 +35,7 @@ const Raffles: React.FC = () => {
   
   const [raffles, setRaffles] = useState<RaffleData[]>([]);
 
-  const [tickets, setTickets] = useState<TicketData[]>([]);
+  const tickets = useUserRaffleTickets(acolyte?.uid);
   // Store closed histories of user-attended raffle drums
   const [history, setHistory] = useState<RaffleData[]>([]);
 
@@ -95,59 +98,10 @@ const Raffles: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (!acolyte?.uid) return;
-    const ticketMap = new Map<string, TicketData[]>();
-    const unsubscribers: (() => void)[] = [];
-
-    const raffleQuery = query(
-      collection(db, 'raffles'),
-      where('status', '==', 'TURNING')
-    );
-
-    const unsubRaffles = onSnapshot(raffleQuery, (raffleSnap) => {
-      unsubscribers.forEach(u => u());
-      unsubscribers.length = 0;
-
-      const activeIds = new Set(raffleSnap.docs.map(d => d.id));
-      for (const key of ticketMap.keys()) {
-        if (!activeIds.has(key)) ticketMap.delete(key);
-      }
-
-      raffleSnap.docs.forEach((raffleDoc) => {
-        const rData = raffleDoc.data();
-        const isRoy = rData.type === 'PRIVATE_MONTHLY' || (typeof rData.type === 'string' && rData.type.toUpperCase().includes('ROYALTY'));
-        const ticketQuery = query(
-          collection(db, 'raffles', raffleDoc.id, 'tickets'),
-          where('uid', '==', acolyte.uid)
-        );
-        const unsubTicket = onSnapshot(ticketQuery, (ticketSnap) => {
-          ticketMap.set(raffleDoc.id, ticketSnap.docs.map((tDoc) => {
-            const t = tDoc.data();
-            return {
-              id: tDoc.id,
-              drumId: raffleDoc.id,
-              drumName: raffleDoc.data().name,
-              status: t.status || 'ACTIVE',
-              timestamp: t.timestamp?.toMillis?.() || Date.now(),
-              isRoyalty: !!isRoy,
-            };
-          }));
-          const liveTickets = Array.from(ticketMap.values()).flat();
-          if (liveTickets.length > 0) setTickets(liveTickets);
-        });
-        unsubscribers.push(unsubTicket);
-      });
-    });
-
-    return () => {
-      unsubRaffles();
-      unsubscribers.forEach(u => u());
-    };
-  }, [acolyte?.uid]);
-
   const handleJoin = async (id: string, qty: number) => {
     if (!acolyte) return;
+    setIsJoining(true);
+    setErrorMessage(null);
     try {
       const { getAuth } = await import('firebase/auth');
       const token = await getAuth().currentUser?.getIdToken();
@@ -164,18 +118,24 @@ const Raffles: React.FC = () => {
       );
       const result = await res.json();
       if (result.error) throw new Error(result.error.message);
+      setIsJoining(false);
     } catch (err: any) {
       console.error('JOIN_RAFFLE_ERROR:', err.message);
+      setIsJoining(false);
+      setErrorMessage(err.message || 'Failed to join raffle. Please try again.');
     }
   };
 
   const handleSeedExecute = async (name: string, price: number, type: RaffleType, stake: number) => {
     if (!acolyte) return;
+    setErrorMessage(null);
     try {
       await callFunction('seedRaffle', { name, price, type, stake });
       setIsSeeding(false);
     } catch (err: any) {
       console.error('SEED_RAFFLE_ERROR:', err.message);
+      setIsSeeding(false);
+      setErrorMessage(err.message || 'Failed to start drum. Please try again.');
     }
   };
 
@@ -202,23 +162,38 @@ const Raffles: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-4 pt-10 pb-8 custom-scrollbar">
           {/* Mobile-only layout optimization: removed legacy desktop max-width constraint to prevent horizontal clipping */}
           <div className="w-full">
+            {/* Visible failure feedback — was silent console.error only, no user-facing signal */}
+            {errorMessage && (
+              <div className="mb-6 bg-[#D32F2F]/20 border border-[#D32F2F]/40 rounded-[8px] p-4 flex justify-between items-center gap-4">
+                <p className="text-[11px] text-[#D32F2F] font-black uppercase tracking-wide">{errorMessage}</p>
+                <button
+                  onClick={() => setErrorMessage(null)}
+                  className="text-[9px] text-white/40 hover:text-white uppercase font-black tracking-widest shrink-0"
+                >
+                  DISMISS
+                </button>
+              </div>
+            )}
             {activeTab === 'MARKET' ? (
               <>
                 <div className="flex justify-between items-center mb-10">
                   <h2 className="text-2xl font-black text-white uppercase tracking-widest italic">ACTIVE RAFFLE DRUMS</h2>
-                  <button 
+                  <button
                     onClick={() => setIsSeeding(true)}
                     className="bg-[#FF5E00] text-white px-8 py-4 rounded-[12px] text-[10px] font-black uppercase tracking-widest shadow-2xl hover:bg-orange-600 transition-all border-b-4 border-orange-900"
                   >
                     START A NEW DRUM
                   </button>
                 </div>
-                <RaffleMarketplace 
-                  raffles={raffles} 
-                  onJoin={handleJoin} 
-                  highlightId={highlightRaffleId} 
-                  onHighlightConsumed={() => setHighlightRaffleId(null)} 
-                />
+                {/* isJoining blocks double-submission while a join request is in flight */}
+                <div className={isJoining ? 'opacity-50 pointer-events-none transition-opacity' : 'transition-opacity'}>
+                  <RaffleMarketplace
+                    raffles={raffles}
+                    onJoin={handleJoin}
+                    highlightId={highlightRaffleId}
+                    onHighlightConsumed={() => setHighlightRaffleId(null)}
+                  />
+                </div>
 
                 {/* GEMBOT INTEL CARD SOLDER - RENDER ENCAPSULATED ASSET */}
                 <GembotIntelCard />
