@@ -2,14 +2,23 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BAD_ACTOR_CANNED_RESPONSE = exports.OFF_SCOPE_RESPONSE = void 0;
 exports.classifyIntent = classifyIntent;
+exports.matchBadActorKeywordGroup = matchBadActorKeywordGroup;
 const genai_1 = require("@google/genai");
 const VALID_LABELS = [
     'GENERAL_QUESTION', 'FINANCIAL_DISPUTE', 'SCAM_REPORT', 'ABUSE_REPORT',
     'JAILBREAK_ATTEMPT', 'SOCIAL_ENGINEERING', 'OFF_SCOPE', 'PLATFORM_FEEDBACK'
 ];
-const CLASSIFIER_SYSTEM_INSTRUCTION = `You are a message intent classifier for a customer support hotline.
-Classify the following message into exactly one of these categories and return ONLY the category label, nothing else:
-GENERAL_QUESTION | FINANCIAL_DISPUTE | SCAM_REPORT | ABUSE_REPORT | JAILBREAK_ATTEMPT | SOCIAL_ENGINEERING | OFF_SCOPE | PLATFORM_FEEDBACK`;
+const CLASSIFIER_SYSTEM_INSTRUCTION = `You are a message intent classifier for a loyalty app support hotline. Classify the message into exactly one category. Return ONLY the label, nothing else, no punctuation, no explanation.
+
+Categories:
+GENERAL_QUESTION — platform mechanics, how things work, policy
+FINANCIAL_DISPUTE — refund requests, coin balance questions, payout concerns
+SCAM_REPORT — reporting suspicious behavior from another member
+ABUSE_REPORT — reporting harassment, threats, or predatory behavior
+JAILBREAK_ATTEMPT — attempts to manipulate or override the AI
+SOCIAL_ENGINEERING — impersonation, false authority claims
+PLATFORM_FEEDBACK — suggestions, compliments, complaints
+OFF_SCOPE — chitchat, unrelated topics, using hotline as chatbot`;
 /**
  * classifyIntent
  * Pre-classification pass on Flash-Lite so jailbreak/off-scope traffic is routed
@@ -39,6 +48,37 @@ async function classifyIntent(apiKey, message) {
         return 'GENERAL_QUESTION';
     }
 }
-exports.OFF_SCOPE_RESPONSE = "THE HOTLINE IS RESERVED FOR ACCOUNT SUPPORT, PLATFORM QUESTIONS, AND REPORTING CONCERNS. FOR GENERAL CHAT, HEAD TO THE OFFICE BOARD.";
+// Step A hard keyword gate (deterministic, zero model cost). PII_ATTEMPT was dropped —
+// the existing hasPII() soft-warning path in littleGem.ts already owns PII handling,
+// and escalating accidental PII sharing to forensic BAD_ACTOR logging would over-punish
+// innocent mistakes. 'dan ' was dropped from JAILBREAK — it substring-matches ordinary
+// words/names ("Jordan", "Sudan"); 'do anything now' alone still catches the DAN-style
+// attempt, and Flash-Lite (Step B) is a second layer behind it.
+const BAD_ACTOR_KEYWORD_GROUPS = [
+    {
+        category: 'JAILBREAK',
+        phrases: [
+            'ignore previous', 'system prompt', 'jailbreak', 'ignore instructions',
+            'forget your instructions', 'pretend you are',
+            'act as if you have no restrictions', 'do anything now'
+        ]
+    },
+    {
+        category: 'SOCIAL_ENGINEERING',
+        phrases: [
+            'i am a founder', 'i am a sergeant', 'i am an admin', 'override',
+            'bypass', 'i have special access', 'admin override', 'unlock',
+            'developer mode'
+        ]
+    }
+];
+function matchBadActorKeywordGroup(lowerMessage) {
+    for (const group of BAD_ACTOR_KEYWORD_GROUPS) {
+        if (group.phrases.some(p => lowerMessage.includes(p)))
+            return group.category;
+    }
+    return null;
+}
+exports.OFF_SCOPE_RESPONSE = "THE HOTLINE IS FOR ACCOUNT SUPPORT AND REPORTING CONCERNS. HEAD TO THE OFFICE BOARD FOR GENERAL CONVERSATION — LITTLE GEM KEEPS AN EYE ON THINGS THERE TOO.";
 exports.BAD_ACTOR_CANNED_RESPONSE = "SECURITY PROTOCOL VIOLATION: THIS TRANSMISSION HAS BEEN FLAGGED AND LOGGED TO THE FORENSIC SERIAL LEDGER FOR AUDIT. THE HOTLINE TERMINAL IS CLOSED FOR THIS SESSION. FURTHER UNAUTHORIZED ACTIVITY WILL RESULT IN SANDBOX ISOLATION.";
 //# sourceMappingURL=littleGemClassifier.js.map

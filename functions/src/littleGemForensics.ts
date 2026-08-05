@@ -37,3 +37,32 @@ export async function writeForensicLog(
     surface: 'HOTLINE'
   });
 }
+
+/**
+ * handleBadActorEvent
+ * Shared tail for both the keyword gate and Flash-Lite bad-actor routes: flags the user,
+ * writes the forensic log, and posts the canned denial. Keeps littleGem.ts to one call
+ * per route instead of duplicating this three-step sequence.
+ */
+export async function handleBadActorEvent(
+  db: admin.firestore.Firestore,
+  uid: string,
+  currentClassification: string | undefined,
+  messageContent: string,
+  triggerCategory: ForensicTriggerCategory,
+  triggerPhraseCategory: string,
+  cannedResponseText: string
+): Promise<void> {
+  if (currentClassification !== 'BAD_ACTOR') {
+    await db.collection('users').doc(uid).update({ gem_contact_type: 'BAD_ACTOR' });
+  }
+
+  await writeForensicLog(db, uid, messageContent, triggerCategory, triggerPhraseCategory);
+
+  await db.collection(`users/${uid}/hotline_messages`).doc().set({
+    sender: 'LITTLE_GEM',
+    text: cannedResponseText,
+    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    read: false
+  });
+}

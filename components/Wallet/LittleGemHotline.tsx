@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
-import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from '@firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, getDoc } from '@firebase/firestore';
 import { db, callFunction, handleFirestoreError, OperationType } from '../../logic/firebase';
 
 interface ChatMessage {
@@ -10,6 +10,9 @@ interface ChatMessage {
   timestamp: string;
   read?: boolean;
 }
+
+// Mirrors the server-side cap in functions/src/littleGemRateLimit.ts.
+const DAILY_CALL_CAP = 10;
 
 /**
  * LITTLE_GEM_HOTLINE - THE LIVE WIRE
@@ -22,7 +25,30 @@ const LittleGemHotline: React.FC = () => {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [atDailyCap, setAtDailyCap] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Dot state driven by real rate-limit data, not hardcoded. Green = available, Gold = daily cap reached.
+  const checkRateLimitStatus = async (uid: string) => {
+    try {
+      const usageSnap = await getDoc(doc(db, `users/${uid}/ai_usage/hotline`));
+      if (!usageSnap.exists()) {
+        setAtDailyCap(false);
+        return;
+      }
+      const data = usageSnap.data();
+      const today = new Date().toISOString().slice(0, 10);
+      setAtDailyCap(data.date === today && (data.count || 0) >= DAILY_CALL_CAP);
+    } catch (error) {
+      console.error('[HOTLINE] Error checking rate limit status:', error);
+    }
+  };
+
+  // 0. CHECK RATE LIMIT STATUS ON MOUNT
+  useEffect(() => {
+    if (!acolyte?.uid) return;
+    checkRateLimitStatus(acolyte.uid);
+  }, [acolyte?.uid]);
 
   // 1. SUBSCRIBE TO LIVE FIRESTORE UPLINK
   useEffect(() => {
@@ -125,6 +151,9 @@ const LittleGemHotline: React.FC = () => {
       console.error('[HOTLINE] failed calling littleGemHotline:', err.message);
     } finally {
       setLoading(false);
+      // Re-check after send resolves, not just on mount — otherwise the dot goes stale
+      // the moment a send trips the daily cap mid-session.
+      if (acolyte?.uid) checkRateLimitStatus(acolyte.uid);
     }
   };
 
@@ -133,11 +162,11 @@ const LittleGemHotline: React.FC = () => {
       {/* HEADER */}
       <div className="p-5 border-b border-white/5 bg-black/40 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]" />
+          <div className={`w-2.5 h-2.5 rounded-full ${atDailyCap ? 'bg-[#FFD600] shadow-[0_0_10px_#FFD600]' : 'bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]'}`} />
           <h4 className="text-[11px] font-black text-white uppercase tracking-[0.4em]">Little Gem Direct Hotline</h4>
         </div>
         <span className="text-[8px] text-white/30 font-black uppercase tracking-widest italic flex items-center">
-          {loading ? 'Transmitting transmission...' : 'Little Gem is at the desk.'}
+          {loading ? 'Transmitting transmission...' : atDailyCap ? 'Daily support limit reached. Resets tomorrow.' : 'Little Gem is at the desk.'}
         </span>
       </div>
 

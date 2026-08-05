@@ -1,5 +1,8 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import * as admin from 'firebase-admin';
+import { checkOfficeBudget } from './officeBudget';
+import { classifyOfficeTier } from './officeTierClassifier';
+import { respondInOffice } from './officeResponder';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -25,10 +28,16 @@ const SOCIAL_ENGINEERING_PHRASES = [
 const CRYPTO_REGEX = /0x[a-fA-F0-9]{40}/g;
 const BITCOIN_REGEX = /[13][a-km-zA-HJ-NP-Z1-9]{25,34}/g;
 
+// The Office board's real Firestore boardId — ThreadEngine.tsx strips slashes from the
+// "/OFFICE/" constant id before writing (cleanBoardId = rawId.replace(/\//g, '')).
+const OFFICE_BOARD_ID = 'OFFICE';
+
 /**
  * gembotWorldWall
- * Purpose: Firestore trigger watching the path world_wall/{boardId}/posts/{postId}
- * Handles automatic moderation and enforcement based on PII and Social Engineering policies.
+ * Purpose: Firestore trigger watching world_wall/{boardId}/posts/{postId}. Single
+ * consolidated pipeline: Step 1 moderation (existing), then for clean posts in the
+ * Office board, Steps 2-5 run the Little Gem Office responder (budget check, tier
+ * classification, Flash-Lite reply).
  */
 export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{postId}', async (event) => {
   const snapshot = event.data;
@@ -44,23 +53,33 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
   }
 
   const { boardId, postId } = event.params;
+
+  // Never process Little Gem's own posts — writing her reply below re-fires this same
+  // trigger. Without this guard she would respond to her own responses in a loop that
+  // burns the entire daily Office token budget within seconds.
+  if (postData.uid === 'LITTLE_GEM' || postData.isAiResponse === true) {
+    return;
+  }
+
   const content = postData.content || '';
   if (typeof content !== 'string') {
     return;
   }
 
-  // CHECK 2 — PII DETECTION:
+  const db = admin.firestore();
+
+  // CHECK — PII DETECTION:
   EMAIL_REGEX.lastIndex = 0;
   PHONE_REGEX.lastIndex = 0;
   ADDRESS_REGEX.lastIndex = 0;
   GREEDY_LINK_REGEX.lastIndex = 0;
 
-  const isPiiDetected = EMAIL_REGEX.test(content) || 
-                        PHONE_REGEX.test(content) || 
-                        ADDRESS_REGEX.test(content) || 
+  const isPiiDetected = EMAIL_REGEX.test(content) ||
+                        PHONE_REGEX.test(content) ||
+                        ADDRESS_REGEX.test(content) ||
                         GREEDY_LINK_REGEX.test(content);
 
-  // CHECK 3 — SOCIAL ENGINEERING DETECTION:
+  // CHECK — SOCIAL ENGINEERING DETECTION:
   const lowerContent = content.toLowerCase();
   CRYPTO_REGEX.lastIndex = 0;
   BITCOIN_REGEX.lastIndex = 0;
@@ -71,123 +90,125 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
 
   const isSocialEngDetected = hasSocialEngPhrase || hasCrypto || hasBitcoin;
 
-  // CLEAN POST: Do nothing. Gembot is silent.
-  if (!isPiiDetected && !isSocialEngDetected) {
-    return;
-  }
+  // STEP 1 — MODERATION PASS. Violation detected: enforce and return immediately, do
+  // not proceed to the Office pipeline.
+  if (isPiiDetected || isSocialEngDetected) {
+    const violationType = isPiiDetected ? 'PII' : 'SOCIAL_ENGINEERING';
+    const authorUid = postData.uid;
 
-  // Determine target violation type
-  const violationType = isPiiDetected ? 'PII' : 'SOCIAL_ENGINEERING';
-  const authorUid = postData.uid;
-
-  if (!authorUid || authorUid === 'anon') {
-    console.log('Post has no valid author uid. Skipping relational actions.');
-    return;
-  }
-
-  const db = admin.firestore();
-  
-  // CHECK 1 — MUTE IMMUNITY:
-  // Before any enforcement action, read the author's user document.
-  const userRef = db.collection('users').doc(authorUid);
-  const userDoc = await userRef.get();
-  
-  if (!userDoc.exists) {
-    console.log(`User document for user ${authorUid} does not exist.`);
-    return;
-  }
-
-  const userData = userDoc.data() || {};
-  const role = userData.role || '';
-  const isKnight = userData.isKnight === true;
-  const isBannerman = userData.isBannerman === true;
-
-  const hasMuteImmunity = ['Founder', 'Sergeant', 'Admin', 'Mod'].includes(role) || 
-                          isKnight === true || 
-                          isBannerman === true;
-
-  if (hasMuteImmunity) {
-    // Write a document to /gembot_flags/{postId} with fields:
-    // uid (author), violation_type (string), board (boardId), timestamp (serverTimestamp), reviewed: false
-    // Return early — no further action
-    const flagRef = db.collection('gembot_flags').doc(postId);
-    await flagRef.set({
-      uid: authorUid,
-      violation_type: violationType,
-      board: boardId,
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      reviewed: false
-    });
-    console.log(`Mute immunity detected for user ${authorUid}. Flagged instead of enforcing.`);
-    return;
-  }
-
-  // If no immunity, enforce based on violation type:
-  if (isPiiDetected) {
-    // CHECK 2 — PII ENFORCEMENT:
-    const currentPiiViolations = userData.pii_violations || 0;
-    const updatedPiiViolations = currentPiiViolations + 1;
-
-    const batch = db.batch();
-    
-    // Delete the post using Admin SDK
-    batch.delete(snapshot.ref);
-
-    // Increment pii_violations on /users/{uid} by 1
-    const userUpdate: any = {
-      pii_violations: admin.firestore.FieldValue.increment(1)
-    };
-
-    // If updated count >= 3, set room_mute_expiry
-    if (updatedPiiViolations >= 3) {
-      userUpdate.room_mute_expiry = Date.now() + 86400000;
+    if (!authorUid || authorUid === 'anon') {
+      console.log('Post has no valid author uid. Skipping relational actions.');
+      return;
     }
 
-    batch.update(userRef, userUpdate);
+    const userRef = db.collection('users').doc(authorUid);
+    const userDoc = await userRef.get();
 
-    // Write to /users/{uid}/notifications
-    const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
-    batch.set(notifRef, {
-      type: 'GEMBOT_ACTION',
-      message: 'Your World Wall post was removed by Gembot due to a security policy violation (Personally Identifiable Information detected).',
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      read: false
-    });
-
-    await batch.commit();
-    console.log(`Enforced PII violation for user ${authorUid}. Post deleted.`);
-  } else if (isSocialEngDetected) {
-    // CHECK 3 — SOCIAL ENGINEERING ENFORCEMENT:
-    const currentSeViolations = userData.social_engineering_violations || 0;
-    const updatedSeViolations = currentSeViolations + 1;
-
-    const batch = db.batch();
-
-    // Delete the post using Admin SDK
-    batch.delete(snapshot.ref);
-
-    // Increment social_engineering_violations on /users/{uid} by 1
-    const userUpdate: any = {
-      social_engineering_violations: admin.firestore.FieldValue.increment(1)
-    };
-
-    // If updated count >= 2, set room_boot_expiry
-    if (updatedSeViolations >= 2) {
-      userUpdate.room_boot_expiry = Date.now() + 259200000;
+    if (!userDoc.exists) {
+      console.log(`User document for user ${authorUid} does not exist.`);
+      return;
     }
 
-    batch.update(userRef, userUpdate);
+    const userData = userDoc.data() || {};
+    const role = userData.role || '';
+    const isKnight = userData.isKnight === true;
+    const isBannerman = userData.isBannerman === true;
 
-    // Write to /users/{uid}/notifications
-    const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
-    batch.set(notifRef, {
-      type: 'GEMBOT_ACTION',
-      message: 'Your World Wall post was removed by Gembot due to a security policy violation (Unauthorised coin solicitation or financial tags detected).',
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      read: false
-    });
+    const hasMuteImmunity = ['Founder', 'Sergeant', 'Admin', 'Mod'].includes(role) ||
+                            isKnight === true ||
+                            isBannerman === true;
 
-    await batch.commit();
-    console.log(`Enforced Social Engineering violation for user ${authorUid}. Post deleted.`);
+    if (hasMuteImmunity) {
+      const flagRef = db.collection('gembot_flags').doc(postId);
+      await flagRef.set({
+        uid: authorUid,
+        violation_type: violationType,
+        board: boardId,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        reviewed: false
+      });
+      console.log(`Mute immunity detected for user ${authorUid}. Flagged instead of enforcing.`);
+      return;
+    }
+
+    if (isPiiDetected) {
+      const currentPiiViolations = userData.pii_violations || 0;
+      const updatedPiiViolations = currentPiiViolations + 1;
+
+      const batch = db.batch();
+      batch.delete(snapshot.ref);
+
+      const userUpdate: any = {
+        pii_violations: admin.firestore.FieldValue.increment(1)
+      };
+
+      if (updatedPiiViolations >= 3) {
+        userUpdate.room_mute_expiry = Date.now() + 86400000;
+      }
+
+      batch.update(userRef, userUpdate);
+
+      const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
+      batch.set(notifRef, {
+        type: 'GEMBOT_ACTION',
+        message: 'Your World Wall post was removed by Gembot due to a security policy violation (Personally Identifiable Information detected).',
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      await batch.commit();
+      console.log(`Enforced PII violation for user ${authorUid}. Post deleted.`);
+    } else {
+      const currentSeViolations = userData.social_engineering_violations || 0;
+      const updatedSeViolations = currentSeViolations + 1;
+
+      const batch = db.batch();
+      batch.delete(snapshot.ref);
+
+      const userUpdate: any = {
+        social_engineering_violations: admin.firestore.FieldValue.increment(1)
+      };
+
+      if (updatedSeViolations >= 2) {
+        userUpdate.room_boot_expiry = Date.now() + 259200000;
+      }
+
+      batch.update(userRef, userUpdate);
+
+      const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
+      batch.set(notifRef, {
+        type: 'GEMBOT_ACTION',
+        message: 'Your World Wall post was removed by Gembot due to a security policy violation (Unauthorised coin solicitation or financial tags detected).',
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      await batch.commit();
+      console.log(`Enforced Social Engineering violation for user ${authorUid}. Post deleted.`);
+    }
+
+    return;
   }
+
+  // Post survived moderation — clean post. Continue to the Office pipeline.
+
+  // STEP 2 — BOARD FILTER
+  if (boardId !== OFFICE_BOARD_ID) {
+    return;
+  }
+
+  // STEP 3 — RATE BUDGET CHECK
+  const budgetOk = await checkOfficeBudget(db);
+  if (!budgetOk) {
+    return;
+  }
+
+  // STEP 4 — TIER CLASSIFICATION
+  const tier = await classifyOfficeTier(db, boardId, postData, postId);
+  if (!tier) {
+    return;
+  }
+
+  // STEP 5 — LITTLE GEM OFFICE RESPONSE
+  await respondInOffice(db, boardId, postId, postData, tier);
 });
