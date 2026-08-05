@@ -20,4 +20,5 @@ export * from './adgemPostback';  // adgemPostback
 export * from './gembotMigrateFlags'; // gembotMigrateFlags
 export * from './gembotCyberSentinel'; // gembotCyberSentinel
 export * from './gembotVarianceAudit'; // gembotVarianceAudit
+export * from './acceptCrewApplication'; // acceptCrewApplication
 

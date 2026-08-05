@@ -201,18 +201,10 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
     },
     acceptApplication: async (aid: string) => {
       if (!acolyte?.crew_id) return;
+      // Server-side — role and crew_id are locked fields, client batch writes to another
+      // user's doc are rejected by firestore.rules. See acceptCrewApplication Cloud Function.
       try {
-        const aRef = doc(db, "crews", acolyte.crew_id, "applications", aid), aD = (await getDoc(aRef)).data(), b = writeBatch(db);
-        if (aD) { 
-          b.update(doc(db, "users", aD.uid), { crew_id: acolyte.crew_id, role: 'Acolyte' }); 
-          b.update(doc(db, "crews", acolyte.crew_id), { 
-            members_count: increment(1), 
-            total_power: increment(aD.power || 0),
-            power_log: arrayUnion({ power: aD.power || 0, ts: Date.now() })
-          }); 
-          b.delete(aRef); 
-          await b.commit(); 
-        }
+        await callFunction('acceptCrewApplication', { crewId: acolyte.crew_id, applicationId: aid });
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, `crews/${acolyte.crew_id}/applications/${aid}-accept`);
       }
