@@ -2,7 +2,6 @@ import React from 'react';
 import { useBrain } from '../logic/brainfile';
 import { loginWithGoogle } from '../logic/firebase';
 import { ViewState } from '../types';
-import ArchitectOverride from './Login/organisms/ArchitectOverride';
 
 /**
  * LOGIN_TERMINAL
@@ -33,9 +32,6 @@ const Login: React.FC = () => {
       {/* CORE LOGIN PANEL */}
       <div className="login-panel w-full max-w-md p-10 flex flex-col items-center relative z-10 border-2 border-[#FF5E00]/60 mx-4 bg-[#16161E]/95 backdrop-blur-3xl shadow-[0_0_100px_rgba(0,0,0,1)] rounded-none">
         <div className="mb-10 text-center">
-          {/* SOVEREIGN BYPASS NODE */}
-          <ArchitectOverride />
-          
           <h1 className="text-5xl font-black text-[#FFD700] tracking-tighter uppercase leading-none italic">AdForge</h1>
         </div>
 

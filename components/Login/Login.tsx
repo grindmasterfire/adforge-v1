@@ -5,7 +5,6 @@ import { loginWithGoogle, auth } from '../../logic/firebase';
 import { ViewState } from '../../types';
 import LoginBackdrop from './molecules/LoginBackdrop';
 import LoginPanel from './organisms/LoginPanel';
-import ArchitectOverride from './organisms/ArchitectOverride';
 
 /**
  * LOGIN_SWITCHBOARD
@@ -38,7 +37,6 @@ const Login: React.FC = () => {
       {/* PRIMARY ORCHESTRATION */}
       <LoginPanel
         onLogin={handleLogin}
-        headerNode={<ArchitectOverride />}
       />
 
       {import.meta.env.DEV && (

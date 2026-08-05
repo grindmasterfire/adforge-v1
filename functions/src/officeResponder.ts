@@ -99,12 +99,18 @@ export async function respondInOffice(
     // author/hash added beyond Task 5's literal schema — ThreadEngine.tsx's Post
     // interface needs both to render the reply correctly (author for display name,
     // hash for the quote-link backlink system).
-    await db.collection(`world_wall/${boardId}/posts`).add({
+    // hash: pre-generate the post's own doc ref so its id is known before the write,
+    // then slice+uppercase it the same way ThreadEngine.tsx derives a post hash from
+    // acolyte.uid. A fixed 'LGEM' collided across every reply (duplicate DOM ids,
+    // and quoting one reply backlinked to all of them) — Little Gem has no per-instance
+    // uid to slice like a real author does, so the new post's own id fills that role.
+    const replyRef = db.collection(`world_wall/${boardId}/posts`).doc();
+    await replyRef.set({
       uid: 'LITTLE_GEM',
       alias: 'Little Gem',
       role: 'Office',
       author: 'Little Gem',
-      hash: 'LGEM',
+      hash: replyRef.id.slice(0, 8).toUpperCase(),
       replyToUid: authorUid || null,
       content: responseText,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),

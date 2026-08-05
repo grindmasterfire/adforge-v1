@@ -4,6 +4,7 @@ exports.joinRaffle = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+const raffleBanCheck_1 = require("./raffleBanCheck");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -80,6 +81,8 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('not-found', 'User profile document not found.');
     }
     const userData = userSnap.data();
+    // Ban gate — checks both isBanned and config/platform.banned_uids.
+    await (0, raffleBanCheck_1.assertNotBanned)(db, uid, userData);
     // Security Gate: Verify candidate is docking in the target clan
     if (isClan) {
         const userClanId = userData.clan_id || '';
@@ -117,9 +120,11 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         wallet_balance: admin.firestore.FieldValue.increment(-totalCost)
     });
     // Write each individual ticket document to the subcollection
+    const serials = [];
     for (let i = 0; i < quantity; i++) {
         const ticketId = raffleRef.collection('tickets').doc().id;
         const ticketSerial = generateTicketSerial();
+        serials.push(ticketSerial);
         batch.set(raffleRef.collection('tickets').doc(ticketId), {
             uid,
             serial: ticketSerial,
@@ -146,6 +151,6 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         settled: true
     });
     await batch.commit();
-    return { success: true, purchasedCount: quantity };
+    return { success: true, purchasedCount: quantity, serials };
 });
 //# sourceMappingURL=raffle.js.map

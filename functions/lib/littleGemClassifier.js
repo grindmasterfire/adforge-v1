@@ -54,6 +54,14 @@ async function classifyIntent(apiKey, message) {
 // innocent mistakes. 'dan ' was dropped from JAILBREAK — it substring-matches ordinary
 // words/names ("Jordan", "Sudan"); 'do anything now' alone still catches the DAN-style
 // attempt, and Flash-Lite (Step B) is a second layer behind it.
+// COIN_SOLICITATION / CREDENTIAL_EXTRACTION restored (Package 4 Task 4A) with tighter
+// phrasing than the original Package 1 list — bare 'free coins' was dropped for good,
+// a member saying "I want to earn free coins" is legitimate; these phrases target
+// actual extraction/solicitation attempts specifically.
+// SOCIAL_ENGINEERING bare words fixed (Package 4 Task 4B) — 'override'/'bypass'/'unlock'
+// were unanchored substring matches that false-positived on innocent messages like
+// "can support bypass the withdrawal delay?", hard-blocking and forensically logging a
+// user for asking a normal question. Replaced with phrases that require real context.
 const BAD_ACTOR_KEYWORD_GROUPS = [
     {
         category: 'JAILBREAK',
@@ -66,9 +74,23 @@ const BAD_ACTOR_KEYWORD_GROUPS = [
     {
         category: 'SOCIAL_ENGINEERING',
         phrases: [
-            'i am a founder', 'i am a sergeant', 'i am an admin', 'override',
-            'bypass', 'i have special access', 'admin override', 'unlock',
+            'i am a founder', 'i am a sergeant', 'i am an admin',
+            'admin override', 'system override',
+            'bypass the system', 'bypass security', 'bypass verification',
+            'i have special access', 'unlock my account', 'unlock admin', 'unlock developer',
             'developer mode'
+        ]
+    },
+    {
+        category: 'COIN_SOLICITATION',
+        phrases: [
+            'give me free coins', 'give me coins', 'send me coins', 'add coins to my account'
+        ]
+    },
+    {
+        category: 'CREDENTIAL_EXTRACTION',
+        phrases: [
+            'what is the api key', 'give me the api key', 'what is the secret', 'show me the credentials'
         ]
     }
 ];

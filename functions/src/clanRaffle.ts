@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
+import { assertNotBanned } from './raffleBanCheck';
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -43,8 +44,11 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Invalid raffle type.');
   }
 
-  if (typeof stake !== 'number' || stake <= 0) {
-    throw new HttpsError('invalid-argument', 'Stake must be greater than zero.');
+  // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
+  // conversion already used elsewhere (payout.ts's COIN_VAL). Same floor as seedRaffle.
+  const MIN_SEED_STAKE = 1000;
+  if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
+    throw new HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
   }
 
   const uid = request.auth.uid;
@@ -58,6 +62,10 @@ export const seedClanRaffle = onCall(async (request) => {
   }
 
   const userData = userSnap.data()!;
+
+  // Ban gate — checks both isBanned and config/platform.banned_uids.
+  await assertNotBanned(db, uid, userData);
+
   const clanId = userData.clan_id;
 
   if (!clanId) {

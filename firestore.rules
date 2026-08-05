@@ -14,12 +14,20 @@ service cloud.firestore {
     // MUST be assigned server-side by a governance flow — never self-claimed. Before
     // this lock, any authenticated user could set is_council=true on their own doc
     // and walk into the Modmin Enclave (clan AND crew). Now sealed on both.
+    // Package 4 Task 3: 'isArchitect' added to the lock list. isArchitect is a real
+    // superuser flag checked server-side by payout.ts, clanAlliance.ts, clanGovernance.ts,
+    // and social.ts (bypasses the payout construction-phase lock, grants Founder-weight
+    // clan/crew authority). Before this lock, any authenticated user could self-write
+    // isArchitect=true on their own document via a direct Firestore SDK call — a live
+    // privilege escalation to full admin authority, independent of and more serious than
+    // the removed client-side ArchitectOverride.tsx component (which only faked local
+    // React state and never touched Firestore).
     function noServerOnlyUserFields() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
         'role', 'wallet_balance', 'escrow_balance', 'power',
         'isBannerman', 'isKnight', 'sum_stakes', 'production_24h',
         'referral_count', 'referral_points', 'crews_forged_total',
-        'bounty_claimed', 'isTop500', 'is_council'
+        'bounty_claimed', 'isTop500', 'is_council', 'isArchitect'
       ]);
     }
 
@@ -444,6 +452,31 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create: if request.auth != null;
       allow update, delete: if false;
+    }
+
+    // Package 4 Task 4D: operator/moderation collections — not user-ownership data
+    // (no frontend reads any of these today), so gated to trust-tier roles rather
+    // than "any authenticated," matching the existing b_class_outposts/marks pattern.
+    // All server-written only (Admin SDK bypasses these rules).
+    match /gembot_cyber_flags/{flagId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in
+           ['Founder', 'Sergeant', 'Admin', 'Mod'];
+      allow write: if false;
+    }
+
+    match /gembot_forensic_log/{logId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in
+           ['Founder', 'Sergeant', 'Admin', 'Mod'];
+      allow write: if false;
+    }
+
+    match /audits_meta/{docId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in
+           ['Founder', 'Sergeant', 'Admin', 'Mod'];
+      allow write: if false;
     }
   }
 }

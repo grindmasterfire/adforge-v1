@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
+import { assertNotBanned } from './raffleBanCheck';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -94,6 +95,9 @@ export const joinRaffle = onCall(async (request) => {
 
   const userData = userSnap.data()!;
 
+  // Ban gate — checks both isBanned and config/platform.banned_uids.
+  await assertNotBanned(db, uid, userData);
+
   // Security Gate: Verify candidate is docking in the target clan
   if (isClan) {
     const userClanId = userData.clan_id || '';
@@ -140,9 +144,11 @@ export const joinRaffle = onCall(async (request) => {
   });
 
   // Write each individual ticket document to the subcollection
+  const serials: string[] = [];
   for (let i = 0; i < quantity; i++) {
     const ticketId = raffleRef.collection('tickets').doc().id;
     const ticketSerial = generateTicketSerial();
+    serials.push(ticketSerial);
     batch.set(raffleRef.collection('tickets').doc(ticketId), {
       uid,
       serial: ticketSerial,
@@ -173,5 +179,5 @@ export const joinRaffle = onCall(async (request) => {
 
   await batch.commit();
 
-  return { success: true, purchasedCount: quantity };
+  return { success: true, purchasedCount: quantity, serials };
 });

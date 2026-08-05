@@ -4,6 +4,7 @@ exports.seedRaffle = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+const raffleBanCheck_1 = require("./raffleBanCheck");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -64,8 +65,11 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     if (typeof type !== 'string' || !type) {
         throw new https_1.HttpsError('invalid-argument', 'Raffle type is required.');
     }
-    if (typeof stake !== 'number' || stake <= 0) {
-        throw new https_1.HttpsError('invalid-argument', 'Stake must be greater than zero.');
+    // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
+    // conversion already used elsewhere (payout.ts's COIN_VAL).
+    const MIN_SEED_STAKE = 1000;
+    if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
+        throw new https_1.HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
     }
     const uid = request.auth.uid;
     const db = admin.firestore();
@@ -76,6 +80,8 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('not-found', 'User profile document not found.');
     }
     const userData = userSnap.data();
+    // Ban gate — checks both isBanned and config/platform.banned_uids.
+    await (0, raffleBanCheck_1.assertNotBanned)(db, uid, userData);
     // Server-side rank weight validation using the canonical ROLE_WEIGHTS/RANK_WEIGHTS map
     const RANK_WEIGHTS = {
         'Founder': 100,
