@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { doc, onSnapshot, writeBatch, increment, serverTimestamp, collection, setDoc, getDoc, deleteDoc, Timestamp, updateDoc, arrayUnion, runTransaction } from '@firebase/firestore';
+import { doc, onSnapshot, writeBatch, increment, serverTimestamp, collection, setDoc, deleteDoc, Timestamp, updateDoc, arrayUnion, runTransaction } from '@firebase/firestore';
 import { db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, CrewData } from '../../types';
 import { gembotSentinel } from '../sentinel';
 
 // Canon (Bug #50 Correction): Offload constants and helpers to socialUtils to respect the strict 250-line file limit
-import { 
-  RANK_WEIGHTS, DISCIPLINE_DURATION, maskFinancials, buildForgeTransaction,
+import {
+  RANK_WEIGHTS, maskFinancials, buildForgeTransaction,
   declineApplicationAction, initiateTransferAction, acceptTransferAction, cancelHandshakeAction, forgeNewCrewAction,
   applyToCrewAction, flagPostAction, blockUserAction, seeLessUserAction
 } from './socialUtils';
@@ -86,8 +86,6 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
         return;
       }
 
-      const tRef = doc(db, "users", targetUid), b = writeBatch(db), tSnap = await getDoc(tRef);
-      
       if (act === 'BUMP_CALL') {
         try {
           await updateDoc(doc(db, "users", user.uid), { last_bump_at: Date.now() });
@@ -97,38 +95,12 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
         return;
       }
 
-      if (!tSnap.exists()) return;
-      const tD = tSnap.data();
       // Canon (Bug #50 Correction): Purged 'King' as it is a decommissioned legacy status
       const commissionedRoles = ['Mod', 'Admin', 'Founder'];
-      
-      if (act === 'MUTE_ROOM') b.update(tRef, { room_mute_expiry: Date.now() + DISCIPLINE_DURATION });
-      else if (act === 'BOOT_ROOM') b.update(tRef, { room_boot_expiry: Date.now() + DISCIPLINE_DURATION });
-      else if (act === 'SUMMONS') b.update(tRef, { summons_expiry: Date.now() + 3600000 });
-      else if (act === 'MUTE') b.update(tRef, { isMuted: true });
-      else if (act === 'UNMUTE') b.update(tRef, { isMuted: false });
-      else if (act === 'STRIP_RANK') {
-        // Canon (Bug #50): Stripping rank demotes user role and decrements modmin_count atomically if user was commissioned
-        const wasCommissioned = commissionedRoles.includes(tD?.role || '');
-        b.update(tRef, { role: 'Acolyte', isBannerman: false });
-        if (wasCommissioned && acolyte.crew_id) {
-          b.update(doc(db, "crews", acolyte.crew_id), { modmin_count: increment(-1) });
-        }
-      }
-      else if (act === 'BOOT' || act === 'BAN') {
-        b.update(tRef, { crew_id: null, role: 'Acolyte', isBooted: true, ...(act === 'BAN' ? { isBanned: true } : {}) });
-        if (acolyte.crew_id) {
-          // Canon (Bug #50): Decrement modmin_count atomically wherever a commissioned role is removed
-          const wasCommissioned = commissionedRoles.includes(tD?.role || '');
-          b.update(doc(db, "crews", acolyte.crew_id), { 
-            members_count: increment(-1), 
-            total_power: increment(-(tD?.power || 0)),
-            power_log: arrayUnion({ power: -(tD?.power || 0), ts: Date.now() }),
-            ...(wasCommissioned ? { modmin_count: increment(-1) } : {})
-          });
-        }
-      } else if (act === 'RESTORE') b.update(tRef, { isBooted: false });
-      else if ((act === 'BESTOW_RANK' || act === 'PROMOTE') && (acolyte.isArchitect || RANK_WEIGHTS[acolyte.role] >= 80)) {
+
+      if (act === 'BESTOW_RANK' || act === 'PROMOTE') {
+        if (!(acolyte.isArchitect || RANK_WEIGHTS[acolyte.role] >= 80)) return;
+
         // Canon: Retrieve the rank string to assign
         const rankToBestow = pld?.newRole || pld?.rank;
 
@@ -161,20 +133,23 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
             targetUid,
             newRole: rankToBestow
           });
-          return; // Skip batch commit since it's fully handled on server
         } else {
-          // Rule (Bug #50): Non-commissioned roles (Bannerman, Knight) continue through writeBatch path unchanged
-          const isBannerman = rankToBestow === 'Bannerman';
-          b.update(tRef, { role: rankToBestow, isBannerman });
-          
-          // Canon (Bug #50): Decrement modmin_count atomically if target was commissioned and gets set to a non-commissioned role
-          const wasCommissioned = commissionedRoles.includes(tD?.role || '');
-          if (wasCommissioned && acolyte.crew_id) {
-            b.update(doc(db, "crews", acolyte.crew_id), { modmin_count: increment(-1) });
-          }
+          // Non-commissioned (Bannerman/Knight) — server-side, see crewModAction below.
+          const crewAction = rankToBestow === 'Bannerman' ? 'BESTOW_BANNERMAN' : 'BESTOW_KNIGHT';
+          await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: crewAction });
         }
+        return;
       }
-      await b.commit();
+
+      // Server-side — role/crew_id/isBooted/etc. are locked fields or another user's
+      // doc entirely, rejected by firestore.rules for a client write. See crewModAction
+      // Cloud Function. MUTE_ROOM/BOOT_ROOM intentionally excluded — those are World
+      // Wall moderation (ControlDrawer.tsx), not a crew action, and remain unfixed
+      // pending a separate task.
+      const crewModActions = ['MUTE', 'UNMUTE', 'SUMMONS', 'RESTORE', 'STRIP_RANK', 'BOOT', 'BAN'];
+      if (crewModActions.includes(act)) {
+        await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: act });
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `matrix-action/${targetUid}/${act}`);
     }

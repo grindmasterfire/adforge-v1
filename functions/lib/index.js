@@ -37,4 +37,5 @@ __exportStar(require("./gembotMigrateFlags"), exports); // gembotMigrateFlags
 __exportStar(require("./gembotCyberSentinel"), exports); // gembotCyberSentinel
 __exportStar(require("./gembotVarianceAudit"), exports); // gembotVarianceAudit
 __exportStar(require("./acceptCrewApplication"), exports); // acceptCrewApplication
+__exportStar(require("./crewModAction"), exports); // crewModAction
 //# sourceMappingURL=index.js.map
