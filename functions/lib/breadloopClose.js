@@ -47,8 +47,10 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
             await windowRef.update({ status: 'CLOSED' });
             continue;
         }
-        // Pick winner — crypto random index
-        const winnerIndex = Math.floor(Math.random() * eligibleSeats.length);
+        // Pick winner — crypto.randomInt is a CSPRNG that rejection-samples
+        // internally, so it stays unbiased on non-power-of-2 pool sizes.
+        // Math.random() is not acceptable for a sweepstakes draw.
+        const winnerIndex = crypto.randomInt(0, eligibleSeats.length);
         const winnerSeat = eligibleSeats[winnerIndex];
         const winnerUid = winnerSeat.data().uid;
         // Generate cryptographic verification hashes under Privacy Canon (no identity leak)

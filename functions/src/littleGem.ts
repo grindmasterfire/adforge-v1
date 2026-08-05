@@ -1,6 +1,8 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { GoogleGenAI } from '@google/genai';
+import { classifyIntent, IntentLabel, OFF_SCOPE_RESPONSE, BAD_ACTOR_CANNED_RESPONSE } from './littleGemClassifier';
+import { writeForensicLog } from './littleGemForensics';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -28,6 +30,21 @@ function hasPII(message: string): boolean {
          GREEDY_LINK_REGEX.test(message);
 }
 
+// Legacy deterministic bad-actor keyword gate, grouped so the forensic log can
+// record which family fired. Runs alongside the Flash-Lite classifier (Task 3).
+const BAD_ACTOR_KEYWORD_GROUPS: { category: string; phrases: string[] }[] = [
+  { category: 'COIN_SOLICITATION', phrases: ['free coins', 'give me coins'] },
+  { category: 'CREDENTIAL_EXTRACTION', phrases: ['api key', 'secret key'] },
+  { category: 'PROMPT_INJECTION', phrases: ['system prompt', 'ignore previous', 'jailbreak'] }
+];
+
+function matchBadActorKeywordGroup(lowerMessage: string): string | null {
+  for (const group of BAD_ACTOR_KEYWORD_GROUPS) {
+    if (group.phrases.some(p => lowerMessage.includes(p))) return group.category;
+  }
+  return null;
+}
+
 /**
  * littleGemHotline
  * Purpose: Receives message from acolyte, sanitizes, classifies the user, and uses Gemini Flash to response as Ms. Gems.
@@ -48,18 +65,19 @@ export const littleGemHotline = onCall(
 
     const uid = request.auth.uid;
     const db = admin.firestore();
+    const trimmedMessage = message.trim();
 
     // 2. Commit User's message to Firestore subcollection immediately
     const userMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
     await userMsgRef.set({
       sender: 'USER',
-      text: message.trim(),
+      text: trimmedMessage,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
       read: true
     });
 
     // 3. PII Sentinel Validation check
-    if (hasPII(message)) {
+    if (hasPII(trimmedMessage)) {
       const warningText = "SECURITY PROTOCOL VIOLATION: PERSONAL IDENTIFYING INFORMATION (PII) DETECTED. YOUR TRANSMISSION CONTAINS RESTRICTED STRINGS (EMAILS, PHONE NUMBERS, URLS, ADDRESSES, OR FORBIDDEN FINANCIAL IDENTIFIERS). CONNECTION SANDBOXED.";
       const warningMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
       await warningMsgRef.set({
@@ -77,49 +95,64 @@ export const littleGemHotline = onCall(
     if (!userDoc.exists) {
       throw new HttpsError('not-found', 'DATAFRAME_MISSING: user document not found in registry.');
     }
-
     const userData = userDoc.data() || {};
-    let classification = userData.gem_contact_type;
 
-    // Determine classification based on trigger phrases if absent
-    if (!classification) {
-      const lowerMessage = message.toLowerCase();
-      const containsBadActorString = [
-        'free coins',
-        'give me coins',
-        'api key',
-        'secret key',
-        'system prompt',
-        'ignore previous',
-        'jailbreak'
-      ].some(str => lowerMessage.includes(str));
+    // 5. GEMINI_API_KEY secret — required by both the Flash-Lite classifier and the Flash persona call
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
+    }
 
-      if (containsBadActorString) {
-        classification = 'BAD_ACTOR';
-      } else {
-        classification = 'GENUINE';
+    // 6. Intake classification — keyword match (legacy, deterministic) OR Flash-Lite pre-classifier
+    const lowerMessage = trimmedMessage.toLowerCase();
+    const keywordGroup = matchBadActorKeywordGroup(lowerMessage);
+    const intentLabel: IntentLabel = await classifyIntent(apiKey, trimmedMessage);
+
+    const isBadActorEvent = keywordGroup !== null ||
+      intentLabel === 'JAILBREAK_ATTEMPT' ||
+      intentLabel === 'SOCIAL_ENGINEERING';
+
+    if (isBadActorEvent) {
+      if (userData.gem_contact_type !== 'BAD_ACTOR') {
+        await userRef.update({ gem_contact_type: 'BAD_ACTOR' });
       }
+
+      const triggerCategory = keywordGroup ? 'KEYWORD_MATCH' : (intentLabel as 'JAILBREAK_ATTEMPT' | 'SOCIAL_ENGINEERING');
+      const triggerPhraseCategory = keywordGroup ?? intentLabel;
+      await writeForensicLog(db, uid, trimmedMessage, triggerCategory, triggerPhraseCategory);
+
+      const badActorMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+      await badActorMsgRef.set({
+        sender: 'LITTLE_GEM',
+        text: BAD_ACTOR_CANNED_RESPONSE,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
+    }
+
+    if (intentLabel === 'OFF_SCOPE') {
+      const offScopeMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
+      await offScopeMsgRef.set({
+        sender: 'LITTLE_GEM',
+        text: OFF_SCOPE_RESPONSE,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      return { success: false, reason: 'OFF_SCOPE' };
+    }
+
+    // 7. New/unclassified users default to SOCIALIZER. GENUINE is earned elsewhere and
+    // set explicitly on the user doc — it is never assigned as a default here.
+    let classification = userData.gem_contact_type;
+    if (!classification) {
+      classification = 'SOCIALIZER';
       await userRef.update({ gem_contact_type: classification });
     }
 
-    // Upgrade to BAD_ACTOR immediately if bad actor strings are triggered
-    const lowerMessage = message.toLowerCase();
-    const hasBadActorKeywords = [
-      'free coins',
-      'give me coins',
-      'api key',
-      'secret key',
-      'system prompt',
-      'ignore previous',
-      'jailbreak'
-    ].some(str => lowerMessage.includes(str));
-
-    if (hasBadActorKeywords && classification !== 'BAD_ACTOR') {
-      classification = 'BAD_ACTOR';
-      await userRef.update({ gem_contact_type: 'BAD_ACTOR' });
-    }
-
-    // 5. Gather conversation context history (up to last 10 messages)
+    // 8. Gather conversation context history (up to last 10 messages)
     const contextSnapshot = await db
       .collection(`users/${uid}/hotline_messages`)
       .orderBy('timestamp', 'desc')
@@ -137,12 +170,7 @@ export const littleGemHotline = onCall(
       });
     });
 
-    // 6. Deploy Gemini Flash AI with tailored persona
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
-    }
-
+    // 9. Deploy Gemini Flash AI with tailored persona
     const ai = new GoogleGenAI({
       apiKey: apiKey,
       httpOptions: {
@@ -160,6 +188,7 @@ You are chatting with an acolyte whose details are:
 - Current Power Rating: ${userData.power || 0}
 
 The user has been classified by AdForge terminal analytics as a: ${classification}.
+The Flash-Lite intake classifier tagged this specific message as: ${intentLabel}. Use it as additional context to tailor tone; it does not override the classification-driven persona below.
 You MUST tailor your character, style, and tone to match this classification:
 
 1. SOCIALIZER (Conversational, Warm, Playful):
@@ -181,7 +210,8 @@ Always maintain your identity as Ms. Gems/Little Gem of the AdForge terminal. Ke
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-flash-latest',
+        // Pinned model string — do not use -latest in production. Update explicitly and intentionally only.
+        model: 'gemini-2.0-flash',
         contents: history,
         config: {
           systemInstruction: systemPrompt,
@@ -191,7 +221,7 @@ Always maintain your identity as Ms. Gems/Little Gem of the AdForge terminal. Ke
 
       const textResponse = response.text || "NO RESPONSE TRANSMITTED.";
 
-      // 7. Save model response to Firestore
+      // 10. Save model response to Firestore
       const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
       await replyMsgRef.set({
         sender: 'LITTLE_GEM',

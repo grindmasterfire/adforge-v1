@@ -23,8 +23,8 @@ interface ThreadComposeProps {
  * ThreadCompose Component
  * 
  * Provides a secure, validated modal form interface to compose and transmit new strategy threads.
- * Uses Gembot's AI-Powered Sentinel check before allowing any database insertions to prevent leakage of sensitive keys
- * or inappropriate content on the Enclave's secure back-channels.
+ * Runs gembotSentinel() — a synchronous client-side regex filter. No model call, no async
+ * operation. Fast, deterministic PII and social-engineering pattern matching only.
  */
 export const ThreadCompose: React.FC<ThreadComposeProps> = ({
   crewId,
@@ -43,7 +43,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
    * Validates inputs using the Gembot security sentinel and commits the validated thread structure to Firestore.
    * 
    * Business Logic & Security Actions:
-   * 1. Gembot Sentinel Verification: Both Title and Content undergo static and AI security scanning.
+   * 1. Gembot Sentinel Verification: Both Title and Content undergo synchronous regex-based pattern matching (no model call).
    * 2. Sanitization: Converts title to uppercase for uniform dashboard display.
    * 3. Anonymity hashing: Converts the last 7 characters of the author's uid to an uppercase hash to maintain secure identity markers.
    * 4. State tracking: Locks submission buttons to prevent accidental double-posting (race conditions in Firestore).
