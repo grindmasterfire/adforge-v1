@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { useBrain } from '../../../logic/brainfile';
 
 /**
@@ -10,9 +11,28 @@ const StickerForge: React.FC = () => {
   const { acolyte } = useBrain();
   const eternalId = acolyte?.referral_code || "-------";
   const adLink = `adforge.win/join?ref=${eternalId}`;
+  // Scheme prepended for the QR payload only — displayed adLink text stays scheme-less
+  // to match the format used elsewhere (RecruitmentHub.tsx's copy-link display).
+  const qrLink = `https://adforge.win/join?ref=${eternalId}`;
+
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  useEffect(() => {
+    QRCode.toDataURL(qrLink, { width: 512, margin: 1 })
+      .then(setQrDataUrl)
+      .catch((err) => console.error('[STICKER_FORGE] QR generation failed:', err));
+  }, [qrLink]);
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadQr = () => {
+    if (!qrDataUrl) return;
+    const a = document.createElement('a');
+    a.href = qrDataUrl;
+    a.download = `adforge-referral-${eternalId}.png`;
+    a.click();
   };
 
   return (
@@ -29,23 +49,13 @@ const StickerForge: React.FC = () => {
           "WE BOTH GET PAID: 1,000 COIN BONUS WHEN YOU EARN YOUR FIRST 5,000 COINS."
         </p>
 
-        {/* QR ENGINE BLOCK (SVG SOLDER) */}
+        {/* QR ENGINE BLOCK — real QR, encodes qrLink (https:// scheme) */}
         <div className="w-64 h-64 bg-white p-6 mb-8 rounded-[4px] shadow-[0_0_50px_rgba(255,255,255,0.1)] transition-transform group-hover:scale-105 duration-500 flex items-center justify-center print:border-4 print:border-black">
-          <svg viewBox="0 0 100 100" className="w-full h-full text-black">
-            <rect x="0" y="0" width="30" height="30" fill="currentColor" />
-            <rect x="5" y="5" width="20" height="20" fill="white" />
-            <rect x="10" y="10" width="10" height="10" fill="currentColor" />
-            
-            <rect x="70" y="0" width="30" height="30" fill="currentColor" />
-            <rect x="75" y="5" width="20" height="20" fill="white" />
-            <rect x="80" y="10" width="10" height="10" fill="currentColor" />
-            
-            <rect x="0" y="70" width="30" height="30" fill="currentColor" />
-            <rect x="5" y="75" width="20" height="20" fill="white" />
-            <rect x="10" y="80" width="10" height="10" fill="currentColor" />
-            
-            <path d="M40 0h5v5h-5zM55 0h10v5h-10zM40 15h5v10h-5zM55 20h5v5h-5zM35 35h5v5h-5zM45 40h10v5h-10zM60 35h5v5h-5zM35 50h5v5h-5zM50 55h15v5h-15zM75 50h5v10h-5zM90 40h5v5h-5zM40 70h5v5h-5zM55 75h10v5h-10zM80 80h5v5h-5zM90 90h10v10h-10z" fill="currentColor" />
-          </svg>
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt="AdForge referral QR code" className="w-full h-full" />
+          ) : (
+            <div className="w-full h-full animate-pulse bg-black/10" />
+          )}
         </div>
 
         <div className="flex flex-col gap-2 mb-10">
@@ -55,12 +65,21 @@ const StickerForge: React.FC = () => {
           </p>
         </div>
 
-        <button 
-          onClick={handlePrint}
-          className="no-print bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black uppercase text-xs tracking-[0.2em] py-3 px-6 transition-all active:scale-95 rounded-[8px] shadow-2xl border-b-8 border-red-900"
-        >
-          PRINT STICKER AD
-        </button>
+        <div className="no-print flex gap-4">
+          <button
+            onClick={handlePrint}
+            className="bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black uppercase text-xs tracking-[0.2em] py-3 px-6 transition-all active:scale-95 rounded-[8px] shadow-2xl border-b-8 border-red-900"
+          >
+            PRINT STICKER AD
+          </button>
+          <button
+            onClick={handleDownloadQr}
+            disabled={!qrDataUrl}
+            className="bg-[#FFD600] hover:bg-white text-black font-black uppercase text-xs tracking-[0.2em] py-3 px-6 transition-all active:scale-95 rounded-[8px] shadow-2xl border-b-8 border-[#B8860B] disabled:opacity-30"
+          >
+            DOWNLOAD QR (PNG)
+          </button>
+        </div>
       </div>
 
       {/* 2. THE GEMBOT INSTRUCTION CARD */}

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut } from '@firebase/auth';
 import { getAuth } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc, setDoc } from '@firebase/firestore';
-import { auth, db, OperationType, handleFirestoreError } from '../firebase';
+import { auth, db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, ViewState } from '../../types';
 import { calculateMaxBuff } from '../physics';
 
@@ -22,6 +22,17 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
   }, [currentView]);
 
   const currentUser = auth.currentUser || devUser;
+
+  // Capture ?ref= once on initial page load, before login fires. loginWithGoogle uses
+  // signInWithPopup (not a redirect), so the main page's URL never actually changes
+  // during auth — but localStorage is still the more robust store here since it
+  // survives a page reload between landing and the account-creation write below.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) {
+      localStorage.setItem('pending_referral_code', ref);
+    }
+  }, []);
 
   const forceIdentitySolder = useCallback(async (uid: string) => {
     try {
@@ -62,6 +73,19 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `users/${uid}`);
+      return;
+    }
+
+    // Register the referral, if a code was captured on landing. Never blocks account
+    // creation — an invalid code, self-referral, or any other rejection is swallowed.
+    const pendingCode = localStorage.getItem('pending_referral_code');
+    if (pendingCode) {
+      try {
+        await callFunction('registerReferral', { referrerCode: pendingCode });
+      } catch (error) {
+        console.error('[REFERRAL] registerReferral failed (non-blocking):', error);
+      }
+      localStorage.removeItem('pending_referral_code');
     }
   }, []);
 
