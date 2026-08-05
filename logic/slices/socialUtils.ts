@@ -136,7 +136,9 @@ export async function flagPostAction(
 ): Promise<void> {
   const postRef = doc(db, "world_wall", boardId, "posts", postId);
   const flagRecordId = `${postId}_${user.uid}`;
-  const flagRecordRef = doc(db, "gembot_flags", flagRecordId);
+  // Package 3 Task 2: gembot_flags split — client-written community flags now go to
+  // their own collection, separate from server-written gembot_auto_flags.
+  const flagRecordRef = doc(db, "gembot_community_flags", flagRecordId);
 
   await runTransaction(db, async (transaction) => {
     const postSnap = await transaction.get(postRef);
@@ -172,7 +174,7 @@ export async function flagPostAction(
       }
     }
 
-    // Repeat flags must no-op instead of erroring, since gembot_flags is a create-only collection.
+    // Repeat flags must no-op instead of erroring, since gembot_community_flags is a create-only collection.
     if (!alreadyFlagged) {
       transaction.set(flagRecordRef, {
         postId,

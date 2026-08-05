@@ -110,6 +110,27 @@ export const joinRaffle = onCall(async (request) => {
     throw new HttpsError('failed-precondition', 'Insufficient wallet balance for purchase.');
   }
 
+  // Idempotency guard — a rapid double-click or retried network call can submit the
+  // same purchase request twice, double-charging the wallet and over-issuing tickets.
+  // This is a short debounce lock, NOT a one-ticket-per-user cap: buying multiple
+  // tickets to improve raffle odds is intentional canon and remains fully allowed
+  // outside the debounce window. Placed after all validation (cap/user/membership/
+  // balance) so a legitimately failed purchase never consumes the debounce window —
+  // only an attempt that actually reaches the charge gets locked.
+  const PURCHASE_DEBOUNCE_MS = 5000;
+  const lockRef = raffleRef.collection('purchase_locks').doc(uid);
+  await db.runTransaction(async (txn) => {
+    const lockSnap = await txn.get(lockRef);
+    const lastAttempt = lockSnap.exists ? (lockSnap.data()?.last_attempt_at || 0) : 0;
+    if (Date.now() - lastAttempt < PURCHASE_DEBOUNCE_MS) {
+      throw new HttpsError(
+        'already-exists',
+        'DUPLICATE_SUBMISSION: A purchase for this raffle was just submitted. Please wait a moment and try again.'
+      );
+    }
+    txn.set(lockRef, { last_attempt_at: Date.now() });
+  });
+
   // 6. Commit atomic writeBatch
   const batch = db.batch();
 

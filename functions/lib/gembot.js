@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const officeBudget_1 = require("./officeBudget");
 const officeTierClassifier_1 = require("./officeTierClassifier");
 const officeResponder_1 = require("./officeResponder");
+const gembotStrikeLadder_1 = require("./gembotStrikeLadder");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -103,7 +104,9 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
             isKnight === true ||
             isBannerman === true;
         if (hasMuteImmunity) {
-            const flagRef = db.collection('gembot_flags').doc(postId);
+            // Package 3 Task 2: gembot_flags split — server-written auto-flags now go to
+            // their own collection, separate from client-written gembot_community_flags.
+            const flagRef = db.collection('gembot_auto_flags').doc(postId);
             await flagRef.set({
                 uid: authorUid,
                 violation_type: violationType,
@@ -115,17 +118,8 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
             return;
         }
         if (isPiiDetected) {
-            const currentPiiViolations = userData.pii_violations || 0;
-            const updatedPiiViolations = currentPiiViolations + 1;
             const batch = db.batch();
             batch.delete(snapshot.ref);
-            const userUpdate = {
-                pii_violations: admin.firestore.FieldValue.increment(1)
-            };
-            if (updatedPiiViolations >= 3) {
-                userUpdate.room_mute_expiry = Date.now() + 86400000;
-            }
-            batch.update(userRef, userUpdate);
             const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
             batch.set(notifRef, {
                 type: 'GEMBOT_ACTION',
@@ -134,20 +128,12 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
                 read: false
             });
             await batch.commit();
+            await (0, gembotStrikeLadder_1.applyStrikeLadder)(db, userRef, authorUid, postId, boardId, 'PII');
             console.log(`Enforced PII violation for user ${authorUid}. Post deleted.`);
         }
         else {
-            const currentSeViolations = userData.social_engineering_violations || 0;
-            const updatedSeViolations = currentSeViolations + 1;
             const batch = db.batch();
             batch.delete(snapshot.ref);
-            const userUpdate = {
-                social_engineering_violations: admin.firestore.FieldValue.increment(1)
-            };
-            if (updatedSeViolations >= 2) {
-                userUpdate.room_boot_expiry = Date.now() + 259200000;
-            }
-            batch.update(userRef, userUpdate);
             const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
             batch.set(notifRef, {
                 type: 'GEMBOT_ACTION',
@@ -156,6 +142,7 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
                 read: false
             });
             await batch.commit();
+            await (0, gembotStrikeLadder_1.applyStrikeLadder)(db, userRef, authorUid, postId, boardId, 'SOCIAL_ENGINEERING');
             console.log(`Enforced Social Engineering violation for user ${authorUid}. Post deleted.`);
         }
         return;

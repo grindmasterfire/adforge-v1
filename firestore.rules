@@ -425,7 +425,22 @@ service cloud.firestore {
     }
 
 
+    // Package 3 Task 2: gembot_flags split into two collections. The old collection
+    // stays readable as a historical archive (see gembot_flags/MIGRATION_NOTE) but is
+    // no longer written by either writer.
     match /gembot_flags/{flagId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Server-written only (gembotWorldWall mute-immunity path, Admin SDK bypasses rules).
+    match /gembot_auto_flags/{flagId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Client-written by flagPostAction() — mirrors the old gembot_flags create policy.
+    match /gembot_community_flags/{flagId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null;
       allow update, delete: if false;

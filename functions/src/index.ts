@@ -17,4 +17,7 @@ export * from './clanGovernance'; // clanBestowRank, clanBootMember, clanMuteMem
 export * from './clanAlliance';   // clanExecuteSeal, clanInitiateDissolution
 export * from './forgeNewCrew';   // forgeNewCrew
 export * from './adgemPostback';  // adgemPostback
+export * from './gembotMigrateFlags'; // gembotMigrateFlags
+export * from './gembotCyberSentinel'; // gembotCyberSentinel
+export * from './gembotVarianceAudit'; // gembotVarianceAudit
 

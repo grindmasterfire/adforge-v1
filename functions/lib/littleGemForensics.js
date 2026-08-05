@@ -19,7 +19,7 @@ function generateForensicSerial() {
  * writeForensicLog
  * Forensic log — message hashed for law enforcement audit trail. Raw content never stored per PII policy.
  */
-async function writeForensicLog(db, uid, messageContent, triggerCategory, triggerPhraseCategory) {
+async function writeForensicLog(db, uid, messageContent, triggerCategory, triggerPhraseCategory, surface = 'HOTLINE') {
     const messageHash = (0, crypto_1.createHash)('sha256').update(messageContent).digest('hex');
     await db.collection('gembot_forensic_log').add({
         uid,
@@ -28,7 +28,7 @@ async function writeForensicLog(db, uid, messageContent, triggerCategory, trigge
         trigger_category: triggerCategory,
         trigger_phrase_category: triggerPhraseCategory,
         message_hash: messageHash,
-        surface: 'HOTLINE'
+        surface
     });
 }
 /**

@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import { checkOfficeBudget } from './officeBudget';
 import { classifyOfficeTier } from './officeTierClassifier';
 import { respondInOffice } from './officeResponder';
+import { applyStrikeLadder } from './gembotStrikeLadder';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -122,7 +123,9 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
                             isBannerman === true;
 
     if (hasMuteImmunity) {
-      const flagRef = db.collection('gembot_flags').doc(postId);
+      // Package 3 Task 2: gembot_flags split — server-written auto-flags now go to
+      // their own collection, separate from client-written gembot_community_flags.
+      const flagRef = db.collection('gembot_auto_flags').doc(postId);
       await flagRef.set({
         uid: authorUid,
         violation_type: violationType,
@@ -135,21 +138,8 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
     }
 
     if (isPiiDetected) {
-      const currentPiiViolations = userData.pii_violations || 0;
-      const updatedPiiViolations = currentPiiViolations + 1;
-
       const batch = db.batch();
       batch.delete(snapshot.ref);
-
-      const userUpdate: any = {
-        pii_violations: admin.firestore.FieldValue.increment(1)
-      };
-
-      if (updatedPiiViolations >= 3) {
-        userUpdate.room_mute_expiry = Date.now() + 86400000;
-      }
-
-      batch.update(userRef, userUpdate);
 
       const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
       batch.set(notifRef, {
@@ -160,23 +150,11 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
       });
 
       await batch.commit();
+      await applyStrikeLadder(db, userRef, authorUid, postId, boardId, 'PII');
       console.log(`Enforced PII violation for user ${authorUid}. Post deleted.`);
     } else {
-      const currentSeViolations = userData.social_engineering_violations || 0;
-      const updatedSeViolations = currentSeViolations + 1;
-
       const batch = db.batch();
       batch.delete(snapshot.ref);
-
-      const userUpdate: any = {
-        social_engineering_violations: admin.firestore.FieldValue.increment(1)
-      };
-
-      if (updatedSeViolations >= 2) {
-        userUpdate.room_boot_expiry = Date.now() + 259200000;
-      }
-
-      batch.update(userRef, userUpdate);
 
       const notifRef = db.collection('users').doc(authorUid).collection('notifications').doc();
       batch.set(notifRef, {
@@ -187,6 +165,7 @@ export const gembotWorldWall = onDocumentCreated('world_wall/{boardId}/posts/{po
       });
 
       await batch.commit();
+      await applyStrikeLadder(db, userRef, authorUid, postId, boardId, 'SOCIAL_ENGINEERING');
       console.log(`Enforced Social Engineering violation for user ${authorUid}. Post deleted.`);
     }
 

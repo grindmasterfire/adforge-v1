@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeRaffle = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
-const crypto = require("crypto");
+const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -21,6 +21,10 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
 }, async () => {
     const db = admin.firestore();
     const nowMs = Date.now();
+    // Crash-recovery sweep — before processing new expired drums, flag any drum stuck
+    // in CLOSING from a prior run that started paying out but never finished.
+    await (0, raffleCloseEdgeCases_1.sweepStaleClosingDrums)(db, 'raffles');
+    await (0, raffleCloseEdgeCases_1.sweepStaleClosingDrums)(db, 'clan_raffles');
     // 1. Query for all active raffles whose time has expired
     const expiredRaffles = await db
         .collection('raffles')
@@ -37,31 +41,25 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
         const raffleRef = raffleDoc.ref;
         // Query all ticket entries inside the subcollection
         const ticketsSnap = await raffleRef.collection('tickets').get();
-        // If zero participants, close the drum silently and skip
+        // Zero entrants — void the drum and refund the seeder's stake (Canon: no drawing
+        // ever took place, so nothing was earned or lost).
         if (ticketsSnap.empty) {
-            await raffleRef.update({
-                status: 'CLOSED',
-                closed_at: Date.now(),
-                system_note: 'CLOSED: Zero tickets registered.'
-            });
+            await (0, raffleCloseEdgeCases_1.voidZeroEntrantDrum)(db, raffleRef, raffleData);
             continue;
         }
-        // 3. Draw a winner cryptographically using crypto.randomInt (Equal Dignity Law)
-        const ticketsCount = ticketsSnap.docs.length;
-        const winnerIndex = crypto.randomInt(0, ticketsCount);
-        const winningTicketDoc = ticketsSnap.docs[winnerIndex];
-        const winningTicketData = winningTicketDoc.data();
-        const winnerUid = winningTicketData.uid;
-        const winningTicketSerial = winningTicketData.serial;
-        // 4. Calculate pot value and split partitions (Math.floor only, no decimals)
+        // Two-phase status marker — CLOSING before any payout write begins, so a mid-run
+        // crash leaves a detectable trail instead of silently vanishing back into TURNING.
+        await raffleRef.update({ status: 'CLOSING', closing_started_at: Date.now() });
+        // 3. Draw a winner cryptographically (Equal Dignity Law) and split the pot 75/15/10
         const potCoins = Math.floor(raffleData.pool || raffleData.pot || 0);
-        const prizeCoins = Math.floor(potCoins * 0.75);
-        const vaultCoins = Math.floor(potCoins * 0.15);
-        const platformCoins = potCoins - prizeCoins - vaultCoins; // Assign balance to house
-        // Hash all ticket serials concatenated for forensic verification
-        const ticketSerials = ticketsSnap.docs.map((t) => t.data().serial || '').filter(Boolean);
-        const concatenatedSerials = ticketSerials.join('');
-        const drumHash = crypto.createHash('sha256').update(concatenatedSerials).digest('hex').toUpperCase();
+        const { winnerUid, winningTicketSerial, prizeCoins, vaultCoins, platformCoins, drumHash } = (0, raffleCloseEdgeCases_1.drawWinnerAndComputeShares)(ticketsSnap, potCoins);
+        // Winner UID deleted between ticket purchase and draw — the result stands, no
+        // re-roll. Jackpot absorbs into the vault since it can't be delivered.
+        const winnerSnap = await db.collection('users').doc(winnerUid).get();
+        if (!winnerSnap.exists) {
+            await (0, raffleCloseEdgeCases_1.handleUnclaimedWinner)(db, raffleRef, winnerUid, prizeCoins, drumHash, winningTicketSerial);
+            continue;
+        }
         const batch = db.batch();
         // A. Credit the winner's wallet balance
         const winnerUserRef = db.collection('users').doc(winnerUid);
@@ -132,26 +130,17 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
         const raffleRef = raffleDoc.ref;
         const ticketsSnap = await raffleRef.collection('tickets').get();
         if (ticketsSnap.empty) {
-            await raffleRef.update({
-                status: 'CLOSED',
-                closed_at: Date.now(),
-                system_note: 'CLOSED: Zero tickets registered.'
-            });
+            await (0, raffleCloseEdgeCases_1.voidZeroEntrantDrum)(db, raffleRef, raffleData);
             continue;
         }
-        const ticketsCount = ticketsSnap.docs.length;
-        const winnerIndex = crypto.randomInt(0, ticketsCount);
-        const winningTicketDoc = ticketsSnap.docs[winnerIndex];
-        const winningTicketData = winningTicketDoc.data();
-        const winnerUid = winningTicketData.uid;
-        const winningTicketSerial = winningTicketData.serial;
+        await raffleRef.update({ status: 'CLOSING', closing_started_at: Date.now() });
         const potCoins = Math.floor(raffleData.pool || raffleData.pot || 0);
-        const prizeCoins = Math.floor(potCoins * 0.75);
-        const vaultCoins = Math.floor(potCoins * 0.15);
-        const platformCoins = potCoins - prizeCoins - vaultCoins;
-        const ticketSerials = ticketsSnap.docs.map((t) => t.data().serial || '').filter(Boolean);
-        const concatenatedSerials = ticketSerials.join('');
-        const drumHash = crypto.createHash('sha256').update(concatenatedSerials).digest('hex').toUpperCase();
+        const { winnerUid, winningTicketSerial, prizeCoins, vaultCoins, platformCoins, drumHash } = (0, raffleCloseEdgeCases_1.drawWinnerAndComputeShares)(ticketsSnap, potCoins);
+        const winnerSnap = await db.collection('users').doc(winnerUid).get();
+        if (!winnerSnap.exists) {
+            await (0, raffleCloseEdgeCases_1.handleUnclaimedWinner)(db, raffleRef, winnerUid, prizeCoins, drumHash, winningTicketSerial);
+            continue;
+        }
         const batch = db.batch();
         const winnerUserRef = db.collection('users').doc(winnerUid);
         batch.update(winnerUserRef, {

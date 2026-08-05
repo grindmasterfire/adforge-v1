@@ -1,7 +1,14 @@
 import * as admin from 'firebase-admin';
 import { randomBytes, createHash } from 'crypto';
 
-export type ForensicTriggerCategory = 'KEYWORD_MATCH' | 'JAILBREAK_ATTEMPT' | 'SOCIAL_ENGINEERING';
+export type ForensicTriggerCategory =
+  | 'KEYWORD_MATCH'
+  | 'JAILBREAK_ATTEMPT'
+  | 'SOCIAL_ENGINEERING'
+  | 'PII_ESCALATION'
+  | 'SE_ESCALATION';
+
+export type ForensicSurface = 'HOTLINE' | 'WORLD_WALL';
 
 /**
  * generateForensicSerial
@@ -23,7 +30,8 @@ export async function writeForensicLog(
   uid: string,
   messageContent: string,
   triggerCategory: ForensicTriggerCategory,
-  triggerPhraseCategory: string
+  triggerPhraseCategory: string,
+  surface: ForensicSurface = 'HOTLINE'
 ): Promise<void> {
   const messageHash = createHash('sha256').update(messageContent).digest('hex');
 
@@ -34,7 +42,7 @@ export async function writeForensicLog(
     trigger_category: triggerCategory,
     trigger_phrase_category: triggerPhraseCategory,
     message_hash: messageHash,
-    surface: 'HOTLINE'
+    surface
   });
 }
 

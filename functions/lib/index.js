@@ -33,4 +33,7 @@ __exportStar(require("./clanGovernance"), exports); // clanBestowRank, clanBootM
 __exportStar(require("./clanAlliance"), exports); // clanExecuteSeal, clanInitiateDissolution
 __exportStar(require("./forgeNewCrew"), exports); // forgeNewCrew
 __exportStar(require("./adgemPostback"), exports); // adgemPostback
+__exportStar(require("./gembotMigrateFlags"), exports); // gembotMigrateFlags
+__exportStar(require("./gembotCyberSentinel"), exports); // gembotCyberSentinel
+__exportStar(require("./gembotVarianceAudit"), exports); // gembotVarianceAudit
 //# sourceMappingURL=index.js.map
