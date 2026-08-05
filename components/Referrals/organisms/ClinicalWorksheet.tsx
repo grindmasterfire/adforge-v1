@@ -108,9 +108,6 @@ const ClinicalWorksheet: React.FC = () => {
               <h4 className="text-[#FFD600] text-xl font-black uppercase tracking-[0.4em]">
                 {section.title}
               </h4>
-              {section.subtext && (
-                <span className="text-[8px] text-white/20 font-black uppercase tracking-[0.2em]">{section.subtext}</span>
-              )}
             </div>
             
             <div className="space-y-4">

@@ -85,7 +85,7 @@ const Raffles: React.FC = () => {
           expiry: d.expiry,
           type: d.type,
           tier: d.type === 'DAILY_CAPPED' || d.type === 'DAILY_UNCAPPED' ? 'ORANGE' : 
-                d.type === 'WEEKLY' ? 'BLUE' :
+                d.type === 'WEEKLY' ? 'WHITE' :
                 d.type === 'MEGA_21' ? 'RED' :
                 d.type === 'PRIVATE_MONTHLY' ? 'GOLD' : 'ORANGE',
           owned: 0,
