@@ -52,7 +52,10 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
     // Never process Little Gem's own posts — writing her reply below re-fires this same
     // trigger. Without this guard she would respond to her own responses in a loop that
     // burns the entire daily Office token budget within seconds.
-    if (postData.uid === 'LITTLE_GEM' || postData.isAiResponse === true) {
+    // Guard on uid only — isAiResponse is a client-submitted field on world_wall posts
+    // and cannot be trusted as a moderation bypass key (a user could spoof it to skip
+    // Step 1 moderation entirely). Server-written AI posts are already identified by uid.
+    if (postData.uid === 'LITTLE_GEM') {
         return;
     }
     const content = postData.content || '';

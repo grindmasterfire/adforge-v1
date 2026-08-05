@@ -87,6 +87,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Canon: Rate-limit usage counters are server-only writes (littleGemRateLimit.ts).
+    // Owner may read their own counter to drive the client-side rate-limit dot.
+    match /users/{uid}/ai_usage/{document=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false; // server-only writes
+    }
+
     // ── /crews ───────────────────────────────────────────────────────────────
 
     match /crews/{crewId} {

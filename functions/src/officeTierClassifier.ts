@@ -29,15 +29,24 @@ function looksLikeReactionOrOpinion(lowerContent: string): boolean {
  * call, per Task 5 Step 4.
  */
 async function isDuplicateOfRecentAnswer(db: admin.firestore.Firestore, boardId: string, content: string): Promise<boolean> {
-  const recentAnswers = await db
-    .collection(`world_wall/${boardId}/posts`)
-    .where('isAiResponse', '==', true)
-    .orderBy('timestamp', 'desc')
-    .limit(20)
-    .get();
-
   const questionWords = new Set(content.toLowerCase().split(/\s+/).filter(w => w.length > 3));
   if (questionWords.size === 0) return false;
+
+  // Requires the isAiResponse(asc)+timestamp(desc) composite index in firestore.indexes.json.
+  // Falls back to "not a duplicate" on any query failure (e.g. index not yet deployed) rather
+  // than throwing uncaught and silently killing FIRST_CLASS responses for the whole trigger.
+  let recentAnswers: admin.firestore.QuerySnapshot;
+  try {
+    recentAnswers = await db
+      .collection(`world_wall/${boardId}/posts`)
+      .where('isAiResponse', '==', true)
+      .orderBy('timestamp', 'desc')
+      .limit(20)
+      .get();
+  } catch (err: any) {
+    console.error('[OFFICE_TIER] isDuplicateOfRecentAnswer query failed:', err.message);
+    return false;
+  }
 
   return recentAnswers.docs.some(docSnap => {
     const answerContent = (docSnap.data().content || '').toLowerCase();

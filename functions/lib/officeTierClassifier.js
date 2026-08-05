@@ -24,15 +24,25 @@ function looksLikeReactionOrOpinion(lowerContent) {
  * call, per Task 5 Step 4.
  */
 async function isDuplicateOfRecentAnswer(db, boardId, content) {
-    const recentAnswers = await db
-        .collection(`world_wall/${boardId}/posts`)
-        .where('isAiResponse', '==', true)
-        .orderBy('timestamp', 'desc')
-        .limit(20)
-        .get();
     const questionWords = new Set(content.toLowerCase().split(/\s+/).filter(w => w.length > 3));
     if (questionWords.size === 0)
         return false;
+    // Requires the isAiResponse(asc)+timestamp(desc) composite index in firestore.indexes.json.
+    // Falls back to "not a duplicate" on any query failure (e.g. index not yet deployed) rather
+    // than throwing uncaught and silently killing FIRST_CLASS responses for the whole trigger.
+    let recentAnswers;
+    try {
+        recentAnswers = await db
+            .collection(`world_wall/${boardId}/posts`)
+            .where('isAiResponse', '==', true)
+            .orderBy('timestamp', 'desc')
+            .limit(20)
+            .get();
+    }
+    catch (err) {
+        console.error('[OFFICE_TIER] isDuplicateOfRecentAnswer query failed:', err.message);
+        return false;
+    }
     return recentAnswers.docs.some(docSnap => {
         const answerContent = (docSnap.data().content || '').toLowerCase();
         const overlap = Array.from(questionWords).filter(w => answerContent.includes(w));
