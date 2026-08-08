@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { doc, collection, query, where, onSnapshot } from '@firebase/firestore';
 import { ClanHero } from './ClanHero';
 import ClanSignal from './ClanSignal';
 import { ClanApply } from './ClanApply';
 import { ClanCharter } from './ClanCharter';
 import { ClanApplicationVoter } from './ClanApplicationVoter';
 import { useBrain } from '../../logic/brainfile';
-import { MOCK_CLAN_DATA, MOCK_SATELLITES } from './constants';
+import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
+import { ClanVitals, SatelliteCrew } from './constants';
 
 // Define the available sub-tabs within the Embassy view
 type EmbassyTab = 'SIGNAL' | 'APPLY' | 'VOTE';
@@ -34,10 +36,81 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
   // Local state to toggle showing the official rule book / charter modal
   const [showCharter, setShowCharter] = useState(false);
 
+  // Real-time scouted clan state (replaces MOCK_CLAN_DATA/MOCK_SATELLITES)
+  const [clanVitals, setClanVitals] = useState<ClanVitals | null>(null);
+  const [satellites, setSatellites] = useState<SatelliteCrew[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const isMemberOfThisClan = acolyte?.clan_id === selectedClanId || acolyte?.isArchitect;
 
+  useEffect(() => {
+    setLoading(true);
+
+    const clanRef = doc(db, 'clans', selectedClanId);
+    const unsubClan = onSnapshot(clanRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setClanVitals({
+          id: docSnap.id,
+          name: data.name || 'UNKNOWN_CLAN',
+          sigil: data.sigil || '🌐',
+          power: typeof data.power === 'number' ? data.power : 0,
+          activeCrews: typeof data.activeCrews === 'number' ? data.activeCrews : 0,
+          vanguardStrength: typeof data.vanguardStrength === 'number' ? data.vanguardStrength : 0,
+          status: (data.status as any) || 'ACTIVE'
+        });
+      } else {
+        setClanVitals(null);
+      }
+      setLoading(false);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, `clans/${selectedClanId}`);
+      setClanVitals(null);
+      setLoading(false);
+    });
+
+    // Docked crews live in the top-level crews collection (clan_id field),
+    // not a clans/{id}/crews subcollection — that path is rules-only and never written.
+    const crewsQuery = query(
+      collection(db, 'crews'),
+      where('clan_id', '==', selectedClanId),
+      where('status', '==', 'ACTIVE')
+    );
+
+    const unsubCrews = onSnapshot(crewsQuery, (snapshot) => {
+      const loaded: SatelliteCrew[] = snapshot.docs.map(docSnap => {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          name: data.name || 'UNKNOWN_CREW',
+          power: typeof data.total_power === 'number' ? data.total_power : (typeof data.power === 'number' ? data.power : 0),
+          members: typeof data.members_count === 'number' ? data.members_count : 0
+        };
+      });
+      setSatellites(loaded);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'crews');
+      setSatellites([]);
+    });
+
+    return () => {
+      unsubClan();
+      unsubCrews();
+    };
+  }, [selectedClanId]);
+
   // Redact actual metrics from non-member scouts to protect alliance intelligence
-  const embassyVitals = { ...MOCK_CLAN_DATA, power: 0 };
+  const embassyVitals = clanVitals ? { ...clanVitals, power: 0 } : null;
+
+  if (loading || !embassyVitals) {
+    return (
+      <div className="flex items-center justify-center py-20 w-full font-mono" id="clan-embassy-loading">
+        <span className="text-[10px] text-white/20 uppercase font-black tracking-[0.4em] animate-pulse">
+          Scouting Clan...
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col w-full font-mono relative space-y-8 animate-in fade-in duration-500" id="clan-embassy-scout">
@@ -57,7 +130,7 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
 
       {/* CLAN PUBLIC DOSSIER / INFORMATION ANCHOR */}
       <div className="rounded-[12px] overflow-hidden border border-white/5" id="embassy-hero-wrapper">
-        <ClanHero vitals={embassyVitals} satellites={MOCK_SATELLITES} clanId={selectedClanId} />
+        <ClanHero vitals={embassyVitals} satellites={satellites} clanId={selectedClanId} />
       </div>
 
       {/* SUB-TRAY SEGMENT SELECTOR */}
