@@ -1,4 +1,6 @@
 import { callFunction } from '../firebase';
+import { AcolyteData } from '../../types';
+import { calculateMaxBuff } from '../physics';
 
 /**
  * updateAliasAction
@@ -9,4 +11,44 @@ import { callFunction } from '../firebase';
  */
 export async function updateAliasAction(newAlias: string): Promise<void> {
   await callFunction('updateAlias', { alias: newAlias });
+}
+
+/**
+ * mapUserDocToAcolyte
+ * Purpose: Pure mapping from a users/{uid} Firestore doc to AcolyteData.
+ * Extracted from identitySlice.tsx's onSnapshot handler to keep that file
+ * under the line cap.
+ */
+export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): AcolyteData {
+  return {
+    uid,
+    alias: d.alias || 'Acolyte',
+    role: d.role || 'Acolyte',
+    power: d.power || 0,
+    multiplier: calculateMaxBuff(d.streak || 0, d.referral_points || 0, crewPower),
+    wallet_balance: Math.floor(d.wallet_balance || 0),
+    escrow_balance: Math.floor(d.escrow_balance || 0),
+    streak: d.streak || 0,
+    last_ritual: d.last_ritual || null,
+    last_chaos_post: d.last_chaos_post || null,
+    crew_id: d.crew_id || null,
+    clan_id: d.clan_id || null,
+    referral_count: d.referral_count || 0,
+    referral_points: d.referral_points || 0,
+    hasWinningCelebration: d.hasWinningCelebration || false,
+    crews_forged_total: d.crews_forged_total || 0,
+    isArchitect: d.isArchitect || false,
+    sum_stakes: d.sum_stakes || 0,
+    production_24h: d.production_24h || 0,
+    summons_expiry: d.summons_expiry || 0,
+    isBooted: d.isBooted || false,
+    isBanned: d.isBanned || false,
+    isMuted: d.isMuted || false,
+    isBannerman: d.isBannerman || false,
+    breadloop_today: d.breadloop_today || 0,
+    last_breadloop_at: d.last_breadloop_at || null,
+    world_wall_signed: d.world_wall_signed || false,
+    isKnight: d.isKnight || false,
+    is_council: d.is_council || false
+  };
 }

@@ -4,8 +4,7 @@ import { getAuth } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc, setDoc } from '@firebase/firestore';
 import { auth, db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, ViewState } from '../../types';
-import { calculateMaxBuff } from '../physics';
-import { updateAliasAction } from './identityUtils';
+import { updateAliasAction, mapUserDocToAcolyte } from './identityUtils';
 
 /**
  * IDENTITY_SOLDER_SLICE_V1.3
@@ -192,6 +191,12 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     } catch (err) { console.error("DISCONNECT_FAILURE:", err); }
   };
 
+  // Fix: previously only the onAuthStateChanged cleanup was returned — the
+  // Firestore onSnapshot on users/{uid} was never unsubscribed on effect
+  // re-run. Since crewPower is a dependency (needed fresh inside handleSession
+  // for the multiplier calc) and changes routinely as crew data streams in,
+  // this leaked a new duplicate listener on the same doc every time it did.
+  // Now both listeners are combined into one returned cleanup.
   useEffect(() => {
     let unsub = () => {};
     const handleSession = (user: { uid: string } | null) => {
@@ -199,40 +204,7 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
         unsub = onSnapshot(doc(db, "users", user.uid), async (snap) => {
           if (!snap.exists()) await forceIdentitySolder(user.uid);
           else {
-            const d = snap.data();
-            setAcolyte({
-              uid: user.uid, 
-              alias: d.alias || 'Acolyte', 
-              role: d.role || 'Acolyte', 
-              power: d.power || 0, 
-              multiplier: calculateMaxBuff(d.streak || 0, d.referral_points || 0, crewPower),
-              wallet_balance: Math.floor(d.wallet_balance || 0), 
-              escrow_balance: Math.floor(d.escrow_balance || 0), 
-              streak: d.streak || 0, 
-              last_ritual: d.last_ritual || null, 
-              last_chaos_post: d.last_chaos_post || null, 
-              crew_id: d.crew_id || null, 
-              clan_id: d.clan_id || null, 
-              referral_count: d.referral_count || 0, 
-              referral_points: d.referral_points || 0, 
-              hasWinningCelebration: d.hasWinningCelebration || false, 
-              crews_forged_total: d.crews_forged_total || 0, 
-              isArchitect: d.isArchitect || false, 
-              sum_stakes: d.sum_stakes || 0, 
-              production_24h: d.production_24h || 0, 
-              summons_expiry: d.summons_expiry || 0, 
-              isBooted: d.isBooted || false, 
-              isBanned: d.isBanned || false, 
-              isMuted: d.isMuted || false,
-              isBannerman: d.isBannerman || false,
-              breadloop_today: d.breadloop_today || 0,
-              last_breadloop_at: d.last_breadloop_at || null,
-              // Map the live World Wall signed boolean from user document
-              world_wall_signed: d.world_wall_signed || false,
-              isKnight: d.isKnight || false,
-              // Canon (Bug #51): Map the live is_council state from user document
-              is_council: d.is_council || false
-            });
+            setAcolyte(mapUserDocToAcolyte(user.uid, snap.data(), crewPower));
             setLoading(false);
             if (currentViewRef.current === ViewState.SPLASH || currentViewRef.current === ViewState.LOGIN) setView(ViewState.MAINNAV);
           }
@@ -244,7 +216,14 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
         if (currentViewRef.current !== ViewState.SPLASH && currentViewRef.current !== ViewState.LOGIN) setView(ViewState.LOGIN);
       }
     };
-    if (devUser) handleSession(devUser); else return onAuthStateChanged(auth, handleSession);
+
+    const authUnsub = devUser ? null : onAuthStateChanged(auth, handleSession);
+    if (devUser) handleSession(devUser);
+
+    return () => {
+      authUnsub?.();
+      unsub();
+    };
   }, [devUser, crewPower]);
 
   return { acolyte, loading, loginAsArchitect, logout, updateAlias, maintainStreak, recordChaosPost, clearCelebration, forceIdentitySolder };

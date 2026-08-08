@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --deep-black: #101014;
   --glass-bg: rgba(22, 22, 30, 0.8);
