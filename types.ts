@@ -13,7 +13,7 @@ export enum ViewState {
   INVENTORY = 'INVENTORY'
 }
 
-export type TransactionType = 'PRODUCTION' | 'SETTLEMENT' | 'RAFFLE' | 'PAYOUT' | 'SYSTEM';
+export type TransactionType = 'PRODUCTION' | 'SETTLEMENT' | 'RAFFLE' | 'PAYOUT' | 'SYSTEM' | 'AMOE_TICKET';
 export type LedgerImpact = 'WALLET' | 'ESCROW';
 export type HandshakeStatus = 'NULL' | 'OFFERED' | 'ACCEPTED';
 

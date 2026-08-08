@@ -1,11 +1,15 @@
+import * as admin from 'firebase-admin';
+
 /**
- * DEV_POT_PER_SEAT
- * Canon: QA stand-in for real AppLovin MAX CPM revenue per
- * confirmed seat. When S2S callbacks are wired in a future
- * sprint this constant is removed and pot_coins grows from
- * real revenue callbacks instead.
+ * getPotPerSeat
+ * Bootstrap placeholder — set config/platform.pot_per_seat to real CPM value when
+ * AppLovin MAX S2S callbacks are wired. No code deploy needed, just update Firestore.
  */
-export const DEV_POT_PER_SEAT = 100;
+export async function getPotPerSeat(db: admin.firestore.Firestore): Promise<number> {
+  const snap = await db.collection('config').doc('platform').get();
+  const val = snap.data()?.pot_per_seat;
+  return typeof val === 'number' ? val : 100;
+}
 
 /**
  * getWindowId

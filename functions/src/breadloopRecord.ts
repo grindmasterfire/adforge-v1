@@ -51,5 +51,22 @@ export const recordLivenessPassed = onCall(
   // Mark liveness as passed — required for raffle eligibility
   await seatRef.update({ liveness_passed: true });
 
+  // AMOE ticket receipt — delta: 0 because the ticket is free. The raffle pot is
+  // funded by ad revenue, not ticket purchase. This record is for the user's wallet
+  // history only. Shaped as AcolyteTransaction (delta/message/ledger_impact) rather
+  // than a bespoke schema, so it renders correctly in ForensicReceipts.tsx alongside
+  // every other transaction type — window_id kept as its own field to match the
+  // snake_case Firestore convention already used elsewhere (e.g. breadloop_sessions).
+  const transactionRef = db.collection('users').doc(uid).collection('transactions').doc();
+  await transactionRef.set({
+    type: 'AMOE_TICKET',
+    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    delta: 0,
+    message: 'Free AMOE ticket — Breadloop liveness confirmed',
+    ledger_impact: 'WALLET',
+    settled: true,
+    window_id: windowId
+  });
+
   return { ok: true };
 });

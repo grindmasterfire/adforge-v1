@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
-import { DEV_POT_PER_SEAT, getWindowId } from './breadloopUtils';
+import { getPotPerSeat, getWindowId } from './breadloopUtils';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -173,6 +173,8 @@ export const confirmBreadloopSeat = onCall(
   const sessionId = sessionRef.id;
   const sessionDate = now.toISOString().split('T')[0];
 
+  const potPerSeat = await getPotPerSeat(db);
+
   // Create or update window document atomically
   const windowSnap = await windowRef.get();
   if (!windowSnap.exists) {
@@ -183,7 +185,7 @@ export const confirmBreadloopSeat = onCall(
       window_end: admin.firestore.Timestamp.fromDate(windowEnd),
       status: 'OPEN',
       seat_count: 1,
-      pot_coins: DEV_POT_PER_SEAT,
+      pot_coins: potPerSeat,
       winner_uid: null,
       prize_coins: 0,
       vault_coins: 0,
@@ -194,9 +196,7 @@ export const confirmBreadloopSeat = onCall(
     // Subsequent seats increment counters
     batch.update(windowRef, {
       seat_count: admin.firestore.FieldValue.increment(1),
-      pot_coins: admin.firestore.FieldValue.increment(
-        DEV_POT_PER_SEAT
-      )
+      pot_coins: admin.firestore.FieldValue.increment(potPerSeat)
     });
   }
 
