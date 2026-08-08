@@ -7,6 +7,7 @@ interface AccountGridProps {
   onAliasChange: (val: string) => void;
   onAliasBlur: () => void;
   permanentHash: string;
+  aliasError?: string | null;
 }
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -24,12 +25,13 @@ const Label: React.FC<{ text: string }> = ({ text }) => (
  * Protocol: Identity identification only. Communication restricted to public walls.
  * Updated: Reconfigured layout to a strict mobile-first 2-column grid.
  */
-const AccountGrid: React.FC<AccountGridProps> = ({ 
-  acolyte, 
-  aliasInput, 
-  onAliasChange, 
-  onAliasBlur, 
-  permanentHash 
+const AccountGrid: React.FC<AccountGridProps> = ({
+  acolyte,
+  aliasInput,
+  onAliasChange,
+  onAliasBlur,
+  permanentHash,
+  aliasError
 }) => {
   return (
     <div className="grid grid-cols-1 gap-4 font-mono"> {/* Mobile-only layout optimization: single-column grid */}
@@ -49,6 +51,9 @@ const AccountGrid: React.FC<AccountGridProps> = ({
             placeholder="ENTER ALIAS"
             className="bg-black/60 border border-[#FFD600]/30 focus:border-[#FFD600] outline-none w-full font-mono text-base uppercase p-3 text-[#FAFAFA] rounded-[8px] shadow-inner"
           />
+          {aliasError && (
+            <span className="text-[10px] text-[#D32F2F] font-bold uppercase tracking-wide">{aliasError}</span>
+          )}
         </div>
       </Card>
 

@@ -59,7 +59,10 @@ export const getRefDelta = (networkPoints: number): number => {
 };
 
 export const getCrewDelta = (rollingPower: number): number => {
-  return Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000) * 0.2125);
+  // Fix: was `0.05 + (...)` — an unconditional floor that fired even at
+  // rollingPower === 0, producing a non-zero multiplier (~1.0184x) for users
+  // with zero streak, zero referrals, and zero/no crew power.
+  return Math.min(CREW_MAX_DELTA, (rollingPower / 16000000) * 0.2125);
 };
 
 export const calculateSummitMultiplier = (

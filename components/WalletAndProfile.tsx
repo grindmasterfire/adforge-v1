@@ -82,9 +82,29 @@ const WalletAndProfile: React.FC = () => {
     }
   }, [acolyte?.alias]);
 
-  const handleAliasBlur = () => {
-    if (acolyte && aliasInput.trim() && aliasInput !== acolyte.alias) {
-      updateAlias(aliasInput.trim());
+  // Surfaced alias errors (already-taken, cooldown) — not console.error, per
+  // the hardening requirement. window.confirm() used for V1 confirmation;
+  // no shared modal/dialog primitive exists elsewhere in this codebase to reuse.
+  const [aliasError, setAliasError] = useState<string | null>(null);
+
+  const handleAliasBlur = async () => {
+    if (!acolyte || !aliasInput.trim() || aliasInput.trim() === acolyte.alias) return;
+    const newAlias = aliasInput.trim();
+
+    const confirmed = window.confirm(
+      'This is your permanent AdForge identity. You can only change it once every 30 days. Are you sure?'
+    );
+    if (!confirmed) {
+      setAliasInput(acolyte.alias);
+      return;
+    }
+
+    setAliasError(null);
+    try {
+      await updateAlias(newAlias);
+    } catch (err: any) {
+      setAliasError(err?.message || 'Failed to update alias.');
+      setAliasInput(acolyte.alias);
     }
   };
 
@@ -94,12 +114,13 @@ const WalletAndProfile: React.FC = () => {
       <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4">
         
         {/* 1. IDENTITY MATRIX */}
-        <AccountGrid 
+        <AccountGrid
           acolyte={acolyte}
           aliasInput={aliasInput}
           onAliasChange={setAliasInput}
           onAliasBlur={handleAliasBlur}
           permanentHash={permanentHash}
+          aliasError={aliasError}
         />
 
         {/* 2. LEDGER NODE */}

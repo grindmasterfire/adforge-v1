@@ -23,4 +23,5 @@ export * from './gembotVarianceAudit'; // gembotVarianceAudit
 export * from './acceptCrewApplication'; // acceptCrewApplication
 export * from './crewModAction'; // crewModAction
 export * from './worldWallModAction'; // worldWallModAction
+export * from './updateAlias'; // updateAlias
 

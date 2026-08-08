@@ -5,6 +5,7 @@ import { doc, onSnapshot, serverTimestamp, updateDoc, setDoc } from '@firebase/f
 import { auth, db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, ViewState } from '../../types';
 import { calculateMaxBuff } from '../physics';
+import { updateAliasAction } from './identityUtils';
 
 /**
  * IDENTITY_SOLDER_SLICE_V1.3
@@ -35,10 +36,12 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
   }, []);
 
   const forceIdentitySolder = useCallback(async (uid: string) => {
+    const defaultAlias = `Acolyte_${uid.slice(0, 5)}`;
     try {
-      await setDoc(doc(db, "users", uid), { 
-        alias: `Acolyte_${uid.slice(0, 5)}`, 
-        role: 'Acolyte', 
+      await setDoc(doc(db, "users", uid), {
+        alias: defaultAlias,
+        alias_lower: defaultAlias.toLowerCase(),
+        role: 'Acolyte',
         power: 0, 
         wallet_balance: 0, 
         escrow_balance: 0, 
@@ -89,13 +92,12 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     }
   }, []);
 
+  // Deliberately no try/catch here (unlike this file's other update* methods) —
+  // updateAliasAction's rejection (already-taken, cooldown) must reach the
+  // caller so WalletAndProfile.tsx can show it, not just log it.
   const updateAlias = useCallback(async (newAlias: string) => {
     if (currentUser) {
-      try {
-        await updateDoc(doc(db, "users", currentUser.uid), { alias: newAlias });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, `users/${currentUser.uid}`);
-      }
+      await updateAliasAction(newAlias);
     }
   }, [currentUser]);
 
