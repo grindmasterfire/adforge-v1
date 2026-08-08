@@ -1,5 +1,6 @@
 import * as admin from 'firebase-admin';
 import { randomBytes, createHash } from 'crypto';
+import { writeSessionMessage } from './littleGemSession';
 
 export type ForensicTriggerCategory =
   | 'KEYWORD_MATCH'
@@ -55,6 +56,7 @@ export async function writeForensicLog(
 export async function handleBadActorEvent(
   db: admin.firestore.Firestore,
   uid: string,
+  sessionRef: admin.firestore.DocumentReference,
   currentClassification: string | undefined,
   messageContent: string,
   triggerCategory: ForensicTriggerCategory,
@@ -67,10 +69,5 @@ export async function handleBadActorEvent(
 
   await writeForensicLog(db, uid, messageContent, triggerCategory, triggerPhraseCategory);
 
-  await db.collection(`users/${uid}/hotline_messages`).doc().set({
-    sender: 'LITTLE_GEM',
-    text: cannedResponseText,
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
-    read: false
-  });
+  await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', cannedResponseText, false);
 }

@@ -24,4 +24,5 @@ export * from './acceptCrewApplication'; // acceptCrewApplication
 export * from './crewModAction'; // crewModAction
 export * from './worldWallModAction'; // worldWallModAction
 export * from './updateAlias'; // updateAlias
+export * from './littleGemSession'; // closeHotlineSession
 

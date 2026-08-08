@@ -4,6 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 import { classifyIntent, IntentLabel, matchBadActorKeywordGroup, OFF_SCOPE_RESPONSE, BAD_ACTOR_CANNED_RESPONSE } from './littleGemClassifier';
 import { handleBadActorEvent } from './littleGemForensics';
 import { consumeHotlineRateLimit, RATE_LIMIT_RESPONSE } from './littleGemRateLimit';
+import { getOrCreateActiveSession, writeSessionMessage } from './littleGemSession';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -58,25 +59,15 @@ export const littleGemHotline = onCall(
     const db = admin.firestore();
     const trimmedMessage = message.trim();
 
-    // 2. Commit User's message to Firestore subcollection immediately
-    const userMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-    await userMsgRef.set({
-      sender: 'USER',
-      text: trimmedMessage,
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      read: true
-    });
+    // 2. Resolve (or create) today's session, then commit the user's message into it.
+    // Session-scoped: reused across the full UTC calendar day, see littleGemSession.ts.
+    const { sessionRef, isNewSession } = await getOrCreateActiveSession(db, uid);
+    await writeSessionMessage(db, sessionRef, 'USER', trimmedMessage, true, isNewSession);
 
     // 3. PII Sentinel Validation check — soft warning only, see hasPII() comment above.
     if (hasPII(trimmedMessage)) {
       const warningText = "SECURITY PROTOCOL VIOLATION: PERSONAL IDENTIFYING INFORMATION (PII) DETECTED. YOUR TRANSMISSION CONTAINS RESTRICTED STRINGS (EMAILS, PHONE NUMBERS, URLS, ADDRESSES, OR FORBIDDEN FINANCIAL IDENTIFIERS). CONNECTION SANDBOXED.";
-      const warningMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-      await warningMsgRef.set({
-        sender: 'LITTLE_GEM',
-        text: warningText,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-      });
+      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', warningText, false);
       return { success: false, reason: 'PII_DETECTED' };
     }
 
@@ -99,7 +90,7 @@ export const littleGemHotline = onCall(
     const lowerMessage = trimmedMessage.toLowerCase();
     const keywordGroup = matchBadActorKeywordGroup(lowerMessage);
     if (keywordGroup) {
-      await handleBadActorEvent(db, uid, userData.gem_contact_type, trimmedMessage, 'KEYWORD_MATCH', keywordGroup, BAD_ACTOR_CANNED_RESPONSE);
+      await handleBadActorEvent(db, uid, sessionRef, userData.gem_contact_type, trimmedMessage, 'KEYWORD_MATCH', keywordGroup, BAD_ACTOR_CANNED_RESPONSE);
       return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
     }
 
@@ -107,13 +98,7 @@ export const littleGemHotline = onCall(
     // scales. Gates Step B and the Flash persona call, the only two model-calling steps.
     const rateLimitOk = await consumeHotlineRateLimit(db, uid);
     if (!rateLimitOk) {
-      const capMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-      await capMsgRef.set({
-        sender: 'LITTLE_GEM',
-        text: RATE_LIMIT_RESPONSE,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-      });
+      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', RATE_LIMIT_RESPONSE, false);
       return { success: false, reason: 'RATE_LIMIT_REACHED' };
     }
 
@@ -121,18 +106,12 @@ export const littleGemHotline = onCall(
     const intentLabel: IntentLabel = await classifyIntent(apiKey, trimmedMessage);
 
     if (intentLabel === 'JAILBREAK_ATTEMPT' || intentLabel === 'SOCIAL_ENGINEERING') {
-      await handleBadActorEvent(db, uid, userData.gem_contact_type, trimmedMessage, intentLabel, intentLabel, BAD_ACTOR_CANNED_RESPONSE);
+      await handleBadActorEvent(db, uid, sessionRef, userData.gem_contact_type, trimmedMessage, intentLabel, intentLabel, BAD_ACTOR_CANNED_RESPONSE);
       return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
     }
 
     if (intentLabel === 'OFF_SCOPE') {
-      const offScopeMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-      await offScopeMsgRef.set({
-        sender: 'LITTLE_GEM',
-        text: OFF_SCOPE_RESPONSE,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-      });
+      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', OFF_SCOPE_RESPONSE, false);
       return { success: false, reason: 'OFF_SCOPE' };
     }
 
@@ -144,9 +123,10 @@ export const littleGemHotline = onCall(
       await userRef.update({ gem_contact_type: classification });
     }
 
-    // 10. Gather conversation context history (up to last 10 messages)
-    const contextSnapshot = await db
-      .collection(`users/${uid}/hotline_messages`)
+    // 10. Gather conversation context history (up to last 10 messages) — scoped to this
+    // session only, not the user's full hotline history across all sessions.
+    const contextSnapshot = await sessionRef
+      .collection('messages')
       .orderBy('timestamp', 'desc')
       .limit(10)
       .get();
@@ -210,27 +190,15 @@ HARD RULES:
 
       const textResponse = response.text || "NO RESPONSE TRANSMITTED.";
 
-      // 12. Save model response to Firestore
-      const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-      await replyMsgRef.set({
-        sender: 'LITTLE_GEM',
-        text: textResponse.trim(),
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-      });
+      // 12. Save model response
+      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', textResponse.trim(), false);
 
       return { success: true };
     } catch (apiErr: any) {
       console.error('[GEMINI_API_ERROR]:', apiErr.message);
       // Fallback response in case AI API limit is triggered
       const fallbackText = "TRANSMISSION OVERFLOW DETECTED. SYSTEM BUSY. TERMINAL PIPELINE RE-ROUTE IN PROGRESS.";
-      const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-      await replyMsgRef.set({
-        sender: 'LITTLE_GEM',
-        text: fallbackText,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-      });
+      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', fallbackText, false);
       return { success: false, reason: 'AI_REJECTED' };
     }
   });
