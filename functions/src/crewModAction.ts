@@ -40,7 +40,7 @@ const VALID_ACTIONS = Object.keys(ACTION_MIN_WEIGHT);
  * firestore.rules. MUTE_ROOM/BOOT_ROOM are intentionally NOT handled here — those are
  * triggered exclusively by ControlDrawer.tsx for World Wall post-author moderation
  * (no crew relationship involved, often no shared crew at all), not by any crew-roster
- * surface. Fixing that path is a separate task.
+ * surface. See worldWallModAction Cloud Function for that path.
  * Params:
  *   - crewId (string), targetUid (string), action (string, one of ACTION_MIN_WEIGHT)
  */

@@ -143,12 +143,18 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
 
       // Server-side — role/crew_id/isBooted/etc. are locked fields or another user's
       // doc entirely, rejected by firestore.rules for a client write. See crewModAction
-      // Cloud Function. MUTE_ROOM/BOOT_ROOM intentionally excluded — those are World
-      // Wall moderation (ControlDrawer.tsx), not a crew action, and remain unfixed
-      // pending a separate task.
+      // Cloud Function.
       const crewModActions = ['MUTE', 'UNMUTE', 'SUMMONS', 'RESTORE', 'STRIP_RANK', 'BOOT', 'BAN'];
       if (crewModActions.includes(act)) {
         await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: act });
+        return;
+      }
+
+      // World Wall moderation (ControlDrawer.tsx) — user-level, no crew relationship.
+      // See worldWallModAction Cloud Function.
+      if (act === 'MUTE_ROOM' || act === 'BOOT_ROOM') {
+        await callFunction('worldWallModAction', { targetUid, action: act });
+        return;
       }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `matrix-action/${targetUid}/${act}`);
