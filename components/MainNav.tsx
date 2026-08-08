@@ -20,7 +20,6 @@ const MainNav: React.FC = () => {
   const [showMissedModal, setShowMissedModal] = useState(false);
   const [missedCount, setMissedCount] = useState(0);
   const [missedCoins, setMissedCoins] = useState(0);
-  const [hasQueried, setHasQueried] = useState(false);
 
   /**
    * Missed Breadloop query
@@ -29,12 +28,13 @@ const MainNav: React.FC = () => {
    * Canon Reference: Breadloop V2 — missed sessions FOMO pop-up on app open.
    */
   useEffect(() => {
-    // If the acolyte profile is not yet loaded, or if they have never done a breadloop, or if we have queried already
-    if (!acolyte?.last_breadloop_at || hasQueried) return;
+    // If the acolyte profile is not yet loaded, if they have never done a breadloop, or if
+    // the modal has already fired this browser session (sessionStorage — survives MainNav
+    // remounts on dashboard navigation, unlike component state, and clears on tab close).
+    if (!acolyte?.last_breadloop_at || sessionStorage.getItem('breadloop_fomo_shown')) return;
 
     // Direct fetch sequence to compute closed window states in the background since user's last presence
     const fetchMissed = async () => {
-      setHasQueried(true);
       try {
         const lastMs = acolyte.last_breadloop_at.toMillis
           ? acolyte.last_breadloop_at.toMillis()
@@ -54,14 +54,19 @@ const MainNav: React.FC = () => {
 
         const count = snap.size;
         const coins = snap.docs.reduce(
-          (sum, d) => sum + (d.data().prize_coins || 0), 
+          (sum, d) => sum + (d.data().prize_coins || 0),
           0
         );
 
-        // If at least one window has executed since they logged off, trigger the user-facing modal
+        // Windows can close with zero payout (empty window, no eligible seats) — don't
+        // FOMO the user with a "0 COINS" popup when nobody actually won anything.
+        if (coins === 0) return;
+
+        // At least one window paid out since they logged off — trigger the user-facing modal
         setMissedCount(count);
         setMissedCoins(coins);
         setShowMissedModal(true);
+        sessionStorage.setItem('breadloop_fomo_shown', '1');
       } catch (err) {
         // Non-critical — swallow silently, modal just won't show if ledger queries fail
         console.error('MISSED_BREADLOOP_QUERY_ERROR:', err);
@@ -69,7 +74,7 @@ const MainNav: React.FC = () => {
     };
 
     fetchMissed();
-  }, [acolyte?.last_breadloop_at, hasQueried]);
+  }, [acolyte?.last_breadloop_at]);
 
   /**
    * handleGoToBreadloop
