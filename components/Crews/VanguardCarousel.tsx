@@ -26,50 +26,30 @@ export interface ScoredMember {
  * Enforces strictly: Knight = 5%, Bannerman = 15% (Ceiling Law)
  */
 export const calculateThePyramid = (rawMembers: any[]): ScoredMember[] => {
-  const total = rawMembers.length;
-  // BARON ALGEBRA: Ceiling Law Enforced
-  const knightCount = Math.ceil(total * 0.05);
-  const bannermanCount = Math.ceil(total * 0.15);
-
-  const scored: ScoredMember[] = rawMembers.map(m => {
+  return rawMembers.map(m => {
     let weight = getRoleWeight(m.role);
-    
+
     // EROSION: 31-Day Law
     if (m.inactiveDays >= 31) weight = 0;
+
+    // Trust the server: dailyVanguardCalculation (functions/src/vanguard.ts) is the
+    // sole source of truth for Knight/Bannerman status — do not re-derive from hillScore.
+    const isKnight = m.isKnight === true;
+    const isBannerman = !isKnight && m.isBannerman === true;
+    // Rank Solder: Knights/Bannermen weighted at 60/50
+    if (isKnight && weight < ROLE_WEIGHTS.Knight) weight = ROLE_WEIGHTS.Knight;
+    if (isBannerman && weight < ROLE_WEIGHTS.Bannerman) weight = ROLE_WEIGHTS.Bannerman;
 
     return {
       ...m,
       weight,
-      hillScore: (m.sum_stakes || 0) + ((m.production_24h || 0) * 2),
-      isVanguard: false,
+      hillScore: (m.sum_stakes || 0) + ((m.production_24h || 0) * 2), // display stat only
+      isVanguard: isKnight || isBannerman,
+      vanguardType: isKnight ? 'KNIGHT' : (isBannerman ? 'BANNERMAN' : undefined),
       isBooted: !!m.isBooted,
       isMuted: !!m.isMuted
     };
   });
-
-  // Sort Acolytes by Hill Score for Vanguard assignment
-  const eligible = [...scored]
-    .filter(m => !['Founder', 'Co-Founder', 'Admin', 'Mod', 'Sergeant'].includes(m.role))
-    .sort((a, b) => b.hillScore - a.hillScore);
-  
-  eligible.forEach((m, idx) => {
-    const target = scored.find(s => s.uid === m.uid);
-    if (target) {
-      if (idx < knightCount) {
-        target.isVanguard = true;
-        target.vanguardType = 'KNIGHT';
-        // Rank Solder: Knights weighted at 60
-        if (target.weight < ROLE_WEIGHTS.Knight) target.weight = ROLE_WEIGHTS.Knight;
-      } else if (idx < bannermanCount) {
-        target.isVanguard = true;
-        target.vanguardType = 'BANNERMAN';
-        // Rank Solder: Bannermen weighted at 50
-        if (target.weight < ROLE_WEIGHTS.Bannerman) target.weight = ROLE_WEIGHTS.Bannerman;
-      }
-    }
-  });
-
-  return scored;
 };
 
 export const VanguardCarousel: React.FC<{ members: ScoredMember[] }> = ({ members }) => {
