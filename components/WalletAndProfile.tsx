@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 import AccountGrid from './Wallet/AccountGrid';
+import SignOutButton from './Wallet/SignOutButton';
 import LedgerNode from './Wallet/LedgerNode';
 import WalletHub from './Wallet/WalletHub';
 import PayoutGate from './Wallet/PayoutGate';
@@ -109,7 +110,7 @@ const WalletAndProfile: React.FC = () => {
   };
 
   return (
-    <RoomShell title="PROFILE & WALLET">
+    <RoomShell title="PROFILE & WALLET" headerAction={<SignOutButton />}>
       {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
       <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4">
         

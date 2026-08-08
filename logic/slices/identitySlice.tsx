@@ -187,7 +187,10 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
 
   const logout = async () => {
     try {
-      await signOut(auth); setDevUser(null); setView(ViewState.SPLASH);
+      await signOut(auth);
+      sessionStorage.clear();
+      setDevUser(null);
+      setView(ViewState.LOGIN);
     } catch (err) { console.error("DISCONNECT_FAILURE:", err); }
   };
 

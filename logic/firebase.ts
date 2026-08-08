@@ -1,5 +1,5 @@
 import { initializeApp, getApp, getApps } from '@firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup } from '@firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, inMemoryPersistence } from '@firebase/auth';
 import { getFirestore } from '@firebase/firestore';
 import { getFunctions } from 'firebase/functions';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -9,6 +9,10 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // Export service instances with proper modular initialization
 export const auth = getAuth(app);
+// In-memory only — a hard refresh or new tab always requires a fresh login.
+// Fire-and-forget: resolves near-instantly (no network call), long before a
+// user could reach the Login screen and click a sign-in button.
+setPersistence(auth, inMemoryPersistence).catch((err) => console.error('[AUTH] setPersistence failed:', err));
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const functions = getFunctions(app, 'us-central1');
 
