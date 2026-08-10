@@ -190,7 +190,7 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
       await signOut(auth);
       sessionStorage.clear();
       setDevUser(null);
-      setView(ViewState.LOGIN);
+      setView(ViewState.SPLASH);
     } catch (err) { console.error("DISCONNECT_FAILURE:", err); }
   };
 
