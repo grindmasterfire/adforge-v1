@@ -11,7 +11,7 @@ interface ChatMessage {
 interface HotlinePanelProps {
   messages: ChatMessage[];
   loading: boolean;
-  atDailyCap: boolean;
+  hasError: boolean;
   input: string;
   setInput: (val: string) => void;
   onSend: () => void;
@@ -26,7 +26,7 @@ interface HotlinePanelProps {
 export const HotlinePanel: React.FC<HotlinePanelProps> = ({
   messages,
   loading,
-  atDailyCap,
+  hasError,
   input,
   setInput,
   onSend,
@@ -37,11 +37,12 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
       {/* HEADER */}
       <div className="p-5 border-b border-white/5 bg-black/40 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <div className={`w-2.5 h-2.5 rounded-full ${atDailyCap ? 'bg-[#FFD600] shadow-[0_0_10px_#FFD600]' : 'bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]'}`} />
+          {/* Dot reflects function health only: green = available, red = last call errored. */}
+          <div className={`w-2.5 h-2.5 rounded-full ${hasError ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]'}`} />
           <h4 className="text-[11px] font-black text-white uppercase tracking-[0.4em]">Little Gem Direct Hotline</h4>
         </div>
         <span className="text-[8px] text-white/30 font-black uppercase tracking-widest italic flex items-center">
-          {loading ? 'Transmitting transmission...' : atDailyCap ? 'Daily support limit reached. Resets tomorrow.' : 'Little Gem is at the desk.'}
+          {loading ? 'Transmitting transmission...' : hasError ? 'Connection error. Please try again.' : 'Little Gem is at the desk.'}
         </span>
       </div>
 

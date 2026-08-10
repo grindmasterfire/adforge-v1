@@ -3,7 +3,6 @@ import * as admin from 'firebase-admin';
 import { GoogleGenAI } from '@google/genai';
 import { classifyIntent, IntentLabel, matchBadActorKeywordGroup, OFF_SCOPE_RESPONSE, BAD_ACTOR_CANNED_RESPONSE } from './littleGemClassifier';
 import { handleBadActorEvent } from './littleGemForensics';
-import { consumeHotlineRateLimit, RATE_LIMIT_RESPONSE } from './littleGemRateLimit';
 import { getOrCreateActiveSession, writeSessionMessage } from './littleGemSession';
 
 // Initialize admin SDK if not already initialized
@@ -38,7 +37,7 @@ function hasPII(message: string): boolean {
 
 /**
  * littleGemHotline
- * Purpose: Receives message from acolyte, sanitizes, rate-limits, classifies, and uses
+ * Purpose: Receives message from acolyte, sanitizes, classifies, and uses
  * Gemini Flash to respond as Ms. Gems.
  * Security: Restricted to verified authenticated acolytes. Secrets enabled: GEMINI_API_KEY.
  */
@@ -85,8 +84,7 @@ export const littleGemHotline = onCall(
       throw new HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
     }
 
-    // 6. Step A — hard keyword gate (JAILBREAK / SOCIAL_ENGINEERING). Zero cost, always
-    // runs regardless of rate limit — security checks aren't gated by quota.
+    // 6. Step A — hard keyword gate (JAILBREAK / SOCIAL_ENGINEERING). Zero cost.
     const lowerMessage = trimmedMessage.toLowerCase();
     const keywordGroup = matchBadActorKeywordGroup(lowerMessage);
     if (keywordGroup) {
@@ -94,15 +92,7 @@ export const littleGemHotline = onCall(
       return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
     }
 
-    // 7. Bootstrap rate cap — 10 calls/day per user. Increase this limit as token budget
-    // scales. Gates Step B and the Flash persona call, the only two model-calling steps.
-    const rateLimitOk = await consumeHotlineRateLimit(db, uid);
-    if (!rateLimitOk) {
-      await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', RATE_LIMIT_RESPONSE, false);
-      return { success: false, reason: 'RATE_LIMIT_REACHED' };
-    }
-
-    // 8. Step B — Flash-Lite intent classification
+    // 7. Step B — Flash-Lite intent classification
     const intentLabel: IntentLabel = await classifyIntent(apiKey, trimmedMessage);
 
     if (intentLabel === 'JAILBREAK_ATTEMPT' || intentLabel === 'SOCIAL_ENGINEERING') {
@@ -115,7 +105,7 @@ export const littleGemHotline = onCall(
       return { success: false, reason: 'OFF_SCOPE' };
     }
 
-    // 9. New/unclassified users default to SOCIALIZER. GENUINE is earned elsewhere and
+    // 8. New/unclassified users default to SOCIALIZER. GENUINE is earned elsewhere and
     // set explicitly on the user doc — it is never assigned as a default here.
     let classification = userData.gem_contact_type;
     if (!classification) {
@@ -123,7 +113,7 @@ export const littleGemHotline = onCall(
       await userRef.update({ gem_contact_type: classification });
     }
 
-    // 10. Gather conversation context history (up to last 10 messages) — scoped to this
+    // 9. Gather conversation context history (up to last 10 messages) — scoped to this
     // session only, not the user's full hotline history across all sessions.
     const contextSnapshot = await sessionRef
       .collection('messages')
@@ -142,7 +132,7 @@ export const littleGemHotline = onCall(
       });
     });
 
-    // 11. Deploy Gemini Flash AI with tailored persona
+    // 10. Deploy Gemini Flash AI with tailored persona
     const ai = new GoogleGenAI({
       apiKey: apiKey,
       httpOptions: {
@@ -190,7 +180,7 @@ HARD RULES:
 
       const textResponse = response.text || "NO RESPONSE TRANSMITTED.";
 
-      // 12. Save model response
+      // 11. Save model response
       await writeSessionMessage(db, sessionRef, 'LITTLE_GEM', textResponse.trim(), false);
 
       return { success: true };

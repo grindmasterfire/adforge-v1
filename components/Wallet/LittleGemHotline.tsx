@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
-import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc, getDoc } from '@firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc } from '@firebase/firestore';
 import { db, callFunction, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { HotlineSessionHistory } from './HotlineSessionHistory';
 import { HotlinePanel } from './HotlinePanel';
@@ -12,9 +12,6 @@ interface ChatMessage {
   timestamp: string;
   read?: boolean;
 }
-
-// Mirrors the server-side cap in functions/src/littleGemRateLimit.ts.
-const DAILY_CALL_CAP = 10;
 
 const todayStr = () => new Date().toISOString().split('T')[0];
 
@@ -40,27 +37,8 @@ const LittleGemHotline: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [atDailyCap, setAtDailyCap] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-
-  const checkRateLimitStatus = async (uid: string) => {
-    try {
-      const usageSnap = await getDoc(doc(db, `users/${uid}/ai_usage/hotline`));
-      if (!usageSnap.exists()) {
-        setAtDailyCap(false);
-        return;
-      }
-      const data = usageSnap.data();
-      setAtDailyCap(data.date === todayStr() && (data.count || 0) >= DAILY_CALL_CAP);
-    } catch (error) {
-      console.error('[HOTLINE] Error checking rate limit status:', error);
-    }
-  };
-
-  useEffect(() => {
-    if (!acolyte?.uid) return;
-    checkRateLimitStatus(acolyte.uid);
-  }, [acolyte?.uid]);
 
   // 1. Find today's ACTIVE session. No orderBy needed — the server guarantees
   // at most one ACTIVE session exists at a time, so no composite index required
@@ -190,13 +168,12 @@ const LittleGemHotline: React.FC = () => {
 
     try {
       await callFunction('littleGemHotline', { message: messageContent });
+      setHasError(false);
     } catch (err: any) {
       console.error('[HOTLINE] failed calling littleGemHotline:', err.message);
+      setHasError(true);
     } finally {
       setLoading(false);
-      // Re-check after send resolves, not just on mount — otherwise the dot goes stale
-      // the moment a send trips the daily cap mid-session.
-      if (acolyte?.uid) checkRateLimitStatus(acolyte.uid);
     }
   };
 
@@ -205,7 +182,7 @@ const LittleGemHotline: React.FC = () => {
       <HotlinePanel
         messages={messages}
         loading={loading}
-        atDailyCap={atDailyCap}
+        hasError={hasError}
         input={input}
         setInput={setInput}
         onSend={handleSend}
