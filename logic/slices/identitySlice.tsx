@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { onAuthStateChanged, signOut } from '@firebase/auth';
+import { onAuthStateChanged, signOut, getRedirectResult } from '@firebase/auth';
 import { getAuth } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc, setDoc } from '@firebase/firestore';
 import { auth, db, OperationType, handleFirestoreError, callFunction } from '../firebase';
@@ -24,14 +24,22 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
   const currentUser = auth.currentUser || devUser;
 
   // Capture ?ref= once on initial page load, before login fires. loginWithGoogle uses
-  // signInWithPopup (not a redirect), so the main page's URL never actually changes
-  // during auth — but localStorage is still the more robust store here since it
-  // survives a page reload between landing and the account-creation write below.
+  // signInWithRedirect, which navigates away and back — localStorage is required here
+  // (not sessionStorage) since it survives that full page reload between landing and
+  // the account-creation write below.
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('ref');
     if (ref) {
       localStorage.setItem('pending_referral_code', ref);
     }
+  }, []);
+
+  // Completes the signInWithRedirect flow from loginWithGoogle (logic/firebase.ts) after
+  // Google redirects back and the page reloads. onAuthStateChanged below still picks up
+  // the resulting signed-in user, but a failed redirect (e.g. account-exists-with-different-
+  // credential) only surfaces its error through this call.
+  useEffect(() => {
+    getRedirectResult(auth).catch((err) => console.error('[AUTH] getRedirectResult failed:', err));
   }, []);
 
   const forceIdentitySolder = useCallback(async (uid: string) => {

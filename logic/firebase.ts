@@ -1,5 +1,5 @@
 import { initializeApp, getApp, getApps } from '@firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, inMemoryPersistence } from '@firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithRedirect, setPersistence, inMemoryPersistence } from '@firebase/auth';
 import { getFirestore } from '@firebase/firestore';
 import { getFunctions } from 'firebase/functions';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -86,5 +86,5 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 
 export const loginWithGoogle = async () => {
   const provider = new GoogleAuthProvider();
-  return await signInWithPopup(auth, provider);
+  return await signInWithRedirect(auth, provider);
 };
