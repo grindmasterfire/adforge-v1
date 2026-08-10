@@ -170,7 +170,7 @@ HARD RULES:
     try {
       const response = await ai.models.generateContent({
         // Pinned model string — do not use -latest in production. Update explicitly and intentionally only.
-        model: 'gemini-2.0-flash',
+        model: 'gemini-3.6-flash',
         contents: history,
         config: {
           systemInstruction: systemPrompt,
