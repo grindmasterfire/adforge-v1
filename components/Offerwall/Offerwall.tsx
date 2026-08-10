@@ -42,7 +42,7 @@ const Offerwall: React.FC = () => {
         </div>
 
         {/* VIEWPORT SOLDER */}
-        <div className="flex flex-col gap-6 animate-in fade-in duration-500"> {/* Tightened gap under active tab content - Sprint 14 */}
+        <div className="flex flex-col gap-6 animate-in fade-in duration-500 flex-1"> {/* Tightened gap under active tab content - Sprint 14 */}
           {activeTab === 'S-CLASS' && <SClassExtraction />}
           {activeTab === 'A-CLASS' && <AClassWorkstations />}
           {activeTab === 'B-CLASS' && <BClassOutpost acolyte={acolyte} />}

@@ -27,7 +27,7 @@ const AClassWorkstations: React.FC = () => {
           <iframe
             src={wallUrl}
             title="AdGem Offerwall"
-            className="w-full h-full border-0"
+            className="w-full h-full min-h-[600px] border-0"
             allow="fullscreen"
           />
         ) : (
