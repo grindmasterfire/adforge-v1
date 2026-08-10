@@ -10,7 +10,8 @@ const ClinicalWorksheet: React.FC = () => {
   const SECTIONS = [
     {
       id: "I",
-      title: "THE POWER NODES (THE FORENSIC MASS)",
+      // Copy pass: internal "NODES" identifier replaced with user-facing "Power Players"
+      title: "The Power Players (The Forensic Mass)",
       content: [
         { label: "DEFINITION", text: "Power is the non-spendable, aggregate weight of an Acolyte. It represents 'Forensic Mass'—gravitational influence determining priority in the Concourse and Ledger. It accumulates as a testament to lifetime contribution." },
         { label: "1. PRODUCTION POWER (Pp)", text: "THE SWEAT EQUITY. The raw data of work. 1 Coin Earned = 1 Power Point. Recognized upon successful 'Banking'. Utilizes a 30-Day Rolling Window for Crew Multipliers; production stops result in gravitational decay over 720 hours." },
@@ -100,8 +101,9 @@ const ClinicalWorksheet: React.FC = () => {
         {SECTIONS.map((section) => (
           <div key={section.id} className="bg-[#21222C]/90 border border-white/5 p-4 rounded-[12px] shadow-2xl transition-all hover:bg-[#282935] group relative overflow-hidden">
             {/* SECTION ID WATERMARK */}
+            {/* Copy pass: internal "NODE_" prefix removed from user-facing watermark */}
             <div className="absolute top-4 right-6 text-7xl font-black text-white/[0.03] pointer-events-none select-none italic">
-              NODE_{section.id}
+              {section.id}
             </div>
 
             <div className="flex flex-col gap-2 mb-10 border-b border-white/5 pb-6">

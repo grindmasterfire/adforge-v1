@@ -46,7 +46,8 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
     { id: 1, sponsor: "Acolyte Telecom", desc: "QUANTUM FIREWALL BACKBONE INTEGRITY", theme: "from-cyan-900/30 to-slate-900" },
     { id: 2, sponsor: "AdForge Synthetics", desc: "COGNITIVE COG-LOOP SYSTEM DISTRIBUTION", theme: "from-orange-950/40 to-slate-900" },
     { id: 3, sponsor: "Vanguard Core", desc: "MATRIX SHIELD AND IMMUNITY CHANNELS", theme: "from-purple-900/30 to-slate-900" },
-    { id: 4, sponsor: "Silicon Frontier", desc: "STANDALONE COMPUTE DOME NODE LEASE", theme: "from-indigo-900/30 to-slate-900" },
+    // Copy pass: internal "NODE" identifier replaced with user-facing sponsor description
+    { id: 4, sponsor: "Silicon Frontier", desc: "Cloud Infrastructure Solutions", theme: "from-indigo-900/30 to-slate-900" },
     { id: 5, sponsor: "Sol-Clan Grid", desc: "SECURED COOPERATIVE EXHAUST COILS", theme: "from-amber-900/30 to-slate-900" },
   ];
 

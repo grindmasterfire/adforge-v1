@@ -29,7 +29,8 @@ export const MOCK_REGISTRY: RegistryCrew[] = [
     multiplier: 1.2125, 
     clan_id: 'CLAN_X', 
     clan_name: 'THE_VOID', 
-    manifesto: 'WE WALK THE BORDER OF THE DIGITAL ABYSS. ONLY THE STRONGEST PRODUCTION NODES SURVIVE. NO LAGGARDS. NO MERCY. 90/10 IS THE LAW.', 
+    // Copy pass: internal "PRODUCTION NODES" identifier replaced with user-facing phrasing
+    manifesto: 'WE WALK THE BORDER OF THE DIGITAL ABYSS. ONLY THE STRONGEST SURVIVE. NO LAGGARDS. NO MERCY. 90/10 IS THE LAW.',
     emblem: '🏴‍C' 
   },
   { 

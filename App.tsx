@@ -78,7 +78,8 @@ const App: React.FC = () => {
 
   const isDashboard = view === ViewState.MAINNAV;
   const winMarquee = "[ RECENT BREADLOOP WINS: ALIAS_01 +500 COINS ] [ ALIAS_42 +1200 COINS ] [ ALIAS_PROTOTYPE +2500 COINS ] ";
-  const intelMarquee = "[ GEMBOT INTEL: SECTOR 7 NODE STABLE ] [ RAFFLE_03 SEEDED ] [ OFFERWALL SYNC NOMINAL ] ";
+  // Copy pass: internal "GEMBOT INTEL"/"NODE" identifiers replaced with user-facing marquee text
+  const intelMarquee = "[ PLATFORM ONLINE ] [ RAFFLES ACTIVE ] [ OFFERWALL SYNC ] ";
   const offerwallMarquee = "[ OFFERWALL COMPLETION: CREW_EPSILON +250,000 COINS ] [ CLAN_VOID +100,000 COINS ] [ UNIT_ALPHA +450,000 COINS ] ";
 
   return (

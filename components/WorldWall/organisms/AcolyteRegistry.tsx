@@ -92,9 +92,10 @@ const AcolyteRegistry: React.FC = () => {
 
       {/* REGISTRY BODY */}
       <div className="flex flex-col divide-y divide-white/5">
+        {/* Copy pass: internal "NODE" identifier replaced with user-facing loading text */}
         {loading ? (
           <div className="p-8 text-center text-white/40 text-xs animate-pulse">
-            LOADING IDENTITY NODE INDEX...
+            Loading members...
           </div>
         ) : (
           acolytes.map((a) => (

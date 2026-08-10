@@ -6,6 +6,10 @@ interface ClanHeroProps {
   vitals: ClanVitals;
   satellites: SatelliteCrew[];
   clanId: string;
+  // Opens the top-level RosterOverlay's COUNCIL deck (see ClanBridge.tsx) —
+  // previously nothing ever called setSelectedSigil, so the overlay could
+  // never open. Optional so ClanHero still renders fine without a handler.
+  onOpenCouncil?: () => void;
 }
 
 /**
@@ -13,7 +17,7 @@ interface ClanHeroProps {
  * Centralizes alliance activity and constituent crew orbits using horizontal strips and rosters.
  * Optimized for mobile-first 375px screens with zero bracket or snake_case noise.
  */
-export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId }) => {
+export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId, onOpenCouncil }) => {
   // Setup selectedCrewId to monitor the active tap focus
   const [selectedCrewId, setSelectedCrewId] = useState<string | null>(null);
 
@@ -23,8 +27,12 @@ export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId }
   return (
     <div className="bg-[#101014]/60 backdrop-blur-3xl border border-[#D32F2F] rounded-[12px] pt-8 pb-4 px-4 flex flex-col gap-6 font-mono shadow-2xl relative overflow-hidden" id="clan-hero-container">
       
-      {/* CENTRAL SIGIL */}
-      <div className="z-20 w-24 h-24 bg-black border-2 border-[#FFD600] rounded-[12px] flex items-center justify-center shadow-[0_0_50px_rgba(255,214,0,0.2)] animate-pulse group cursor-pointer relative mx-auto" id="central-alliance-sigil">
+      {/* CENTRAL SIGIL — tapping opens the alliance's Council roster deck */}
+      <div
+        onClick={onOpenCouncil}
+        className="z-20 w-24 h-24 bg-black border-2 border-[#FFD600] rounded-[12px] flex items-center justify-center shadow-[0_0_50px_rgba(255,214,0,0.2)] animate-pulse group cursor-pointer relative mx-auto"
+        id="central-alliance-sigil"
+      >
         <span className="text-4xl group-hover:scale-110 transition-transform">{vitals.sigil}</span>
         <div className="absolute top-0 -translate-y-1/2 text-[8px] font-black text-[#FFD600] uppercase tracking-[0.2em] bg-black px-2 border border-[#FFD600]/20 whitespace-nowrap">
           CLAN CORE
@@ -62,8 +70,9 @@ export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId }
                     <span className="text-[9px] font-black text-white uppercase truncate w-full text-center">
                       {crew.name.replace(/_/g, ' ')}
                     </span>
+                    {/* Copy pass: internal "NODES" identifier replaced with user-facing "Members" */}
                     <span className="text-[10px] font-black text-[#FF5E00]">
-                      {crew.members} NODES
+                      {crew.members} Members
                     </span>
                   </>
                 ) : (

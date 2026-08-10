@@ -10,7 +10,8 @@ import { ThreadCompose } from './ThreadCompose';
 const DEFAULT_OFFLINE_THREADS: EnclaveThread[] = [
   { id: 'T1', category: 'ANNOUNCEMENT', title: 'NEW ENFORCEMENT LAW: 744H HARD-LOCK ACTIVE', author: 'FOUNDER PRIME', hash: '8F92A0284210', timestamp: '2026-03-01 09:00', replies: 5 },
   { id: 'T2', category: 'RAID_PLANNING', title: 'SECTOR 9 PENETRATION STRATEGY', author: 'SERGEANT STRIKE', hash: 'K92Z11183342', timestamp: '2026-03-02 14:22', replies: 12 },
-  { id: 'T3', category: 'INTEL_LOG', title: 'VISITOR ROSTER AUDIT V1.3', author: 'ADMIN NODE', hash: 'X0P492210012', timestamp: '2026-03-03 11:15', replies: 2 },
+  // Copy pass: internal "NODE" identifier replaced with user-facing author label
+  { id: 'T3', category: 'INTEL_LOG', title: 'VISITOR ROSTER AUDIT V1.3', author: 'Admin', hash: 'X0P492210012', timestamp: '2026-03-03 11:15', replies: 2 },
 ];
 
 /**

@@ -42,8 +42,9 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
       <div className="p-12 bg-black/40 border border-[#D32F2F] rounded-[12px] text-center font-mono">
         <span className="text-4xl mb-4 block">🚫</span>
         <h4 className="text-xl font-black text-[#D32F2F] uppercase tracking-widest mb-2">DIPLOMATIC_RESTRICTION</h4>
+        {/* Copy pass: internal "CONSTITUENT UNIT" identifier replaced with user-facing "member Crew" */}
         <p className="text-white/40 text-[10px] uppercase italic">
-          ONLY THE KING (FOUNDER) OF A CONSTITUENT UNIT MAY INITIATE AN ALLIANCE TREATY.
+          Only the King (Founder) of a member Crew may initiate an Alliance Treaty.
         </p>
       </div>
     );

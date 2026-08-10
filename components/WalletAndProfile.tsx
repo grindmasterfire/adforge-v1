@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 import AccountGrid from './Wallet/AccountGrid';
-import SignOutButton from './Wallet/SignOutButton';
 import LedgerNode from './Wallet/LedgerNode';
 import WalletHub from './Wallet/WalletHub';
 import PayoutGate from './Wallet/PayoutGate';
@@ -110,7 +109,7 @@ const WalletAndProfile: React.FC = () => {
   };
 
   return (
-    <RoomShell title="PROFILE & WALLET" headerAction={<SignOutButton />}>
+    <RoomShell title="PROFILE & WALLET">
       {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
       <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4">
         
@@ -179,7 +178,8 @@ const WalletAndProfile: React.FC = () => {
             <div className="text-right space-y-2">
               <p className="font-black text-lg mb-2 uppercase border-b border-black pb-1">Audit Protocol</p>
               <p><span className="font-black uppercase">Date:</span> {new Date().toLocaleString()}</p>
-              <p><span className="font-black uppercase">Terminal:</span> WALLET_NODE_1.5</p>
+              {/* Copy pass: internal "WALLET_NODE" identifier replaced with user-facing version label */}
+              <p><span className="font-black uppercase">Terminal:</span> Wallet v1.5</p>
               <p><span className="font-black uppercase">Status:</span> ASSET_VERIFIED</p>
             </div>
           </div>

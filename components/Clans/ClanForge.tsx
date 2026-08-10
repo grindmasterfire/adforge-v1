@@ -165,7 +165,8 @@ const ClanForge: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
                 <h2 className="text-xl font-black uppercase tracking-tight truncate italic" style={{ color: forgeData.hue1 }}>{forgeData.name || (isArchitect ? 'ARCHITECT AUDIT NAME' : 'CLAN NAME')}</h2>
-                <span className="text-[10px] font-black uppercase tracking-widest mt-1" style={{ color: forgeData.hue2 }}>DOCKED NODES: 450</span>
+                {/* Copy pass: internal "NODES" identifier replaced with user-facing "Crews" */}
+                <span className="text-[10px] font-black uppercase tracking-widest mt-1" style={{ color: forgeData.hue2 }}>Docked Crews: 450</span>
                 <p className="text-white/40 text-[9px] italic line-clamp-2 mt-1 leading-relaxed">"{forgeData.motto || (isArchitect ? 'AUDIT MOTTO PLACEHOLDER' : 'NO MOTTO DEFINED')}"</p>
               </div>
             </div>

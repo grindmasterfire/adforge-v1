@@ -102,7 +102,8 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
         </p>
 
         <p className="text-[11px] text-white/70 leading-relaxed uppercase mt-3">
-          Sponsor stream paused. Proactively intercepting automated scripts. Tap the blinking <span className="text-[#FF5E00] font-black">ORANGE NODE</span> to verify your presence. 
+          {/* Copy pass: internal "NODE" identifier replaced with user-facing "orange dot" */}
+          Sponsor stream paused. Proactively intercepting automated scripts. Tap the blinking <span className="text-[#FF5E00] font-black">orange dot</span> to verify your presence.
           ({verifiedHits} of {TARGET_HITS_NEEDED} validated)
         </p>
       </div>

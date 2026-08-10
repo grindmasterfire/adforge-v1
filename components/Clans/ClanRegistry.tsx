@@ -160,7 +160,8 @@ export const ClanRegistry: React.FC<ClanRegistryProps> = ({
                 )}
                 {isMyClan && (
                   <div className="text-center py-1">
-                    <span className="text-[9px] text-white/40 font-black uppercase tracking-widest">SCOUT NODE</span>
+                    {/* Copy pass: internal "NODE" identifier replaced with user-facing "Scout" */}
+                    <span className="text-[9px] text-white/40 font-black uppercase tracking-widest">Scout</span>
                   </div>
                 )}
               </div>

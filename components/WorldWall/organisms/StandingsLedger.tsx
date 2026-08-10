@@ -44,8 +44,9 @@ const StandingsLedger: React.FC = () => {
 
       {/* FORENSIC FOOTER */}
       <div className="p-8 border border-white/5 bg-black/20 rounded-[12px] text-center">
+        {/* Copy pass: internal "NODES" identifier replaced with user-facing wording */}
         <p className="text-[9px] text-white/20 font-mono uppercase tracking-[0.4em] italic">
-          "ALL DATA NODES ARE MIRRORED FROM THE LIVE LEDGER. POWER SHIELD REDACTION IS NON-NEGOTIABLE."
+          "All standings are mirrored from the live ledger. Privacy protection is non-negotiable."
         </p>
       </div>
     </div>

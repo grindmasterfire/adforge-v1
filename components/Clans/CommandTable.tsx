@@ -89,8 +89,9 @@ export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, docked
       <div className="flex flex-col items-start gap-2 px-2 border-l-4 border-[#FFD600]">
         <div className="flex flex-col">
           <h3 className="text-xl font-black text-[#FFD600] uppercase tracking-[0.6em] italic">Federation War Table</h3>
+          {/* Copy pass: internal "NODES" identifier replaced with user-facing "Articles" */}
           <span className="text-[8px] text-white/20 uppercase font-black tracking-widest mt-1">
-            "PROTOCOL 1.3: 13 NODES OF ABSOLUTE JURISDICTION"
+            "Protocol 1.3: 13 Articles of Absolute Jurisdiction"
           </span>
         </div>
         <div className="text-left flex flex-col items-start">

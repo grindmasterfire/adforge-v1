@@ -68,10 +68,11 @@ const AccountGrid: React.FC<AccountGridProps> = ({
       {/* 3. UNITS */}
       <Card>
         <Label text="Unit Placement" />
+        {/* Copy pass: internal "LONE_UNIT"/"NULL_CLAN" identifiers replaced with user-facing fallback labels */}
         <div className="text-sm font-black uppercase text-[#FF5E00] truncate pb-2">
-          {acolyte?.crew_id ? `@${acolyte.crew_id.slice(0, 8)}` : 'LONE_UNIT'} 
+          {acolyte?.crew_id ? `@${acolyte.crew_id.slice(0, 8)}` : 'No Crew'}
           <span className="mx-2 text-white/10">/</span>
-          {acolyte?.clan_id ? `@${acolyte.clan_id.slice(0, 8)}` : 'NULL_CLAN'}
+          {acolyte?.clan_id ? `@${acolyte.clan_id.slice(0, 8)}` : 'No Clan'}
         </div>
       </Card>
 

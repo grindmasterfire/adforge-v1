@@ -86,7 +86,8 @@ const StickerForge: React.FC = () => {
       <div className="p-6 border border-white/5 bg-[#21222C]/40 rounded-[12px] shadow-inner flex flex-col gap-6 no-print">
         <div className="flex items-center gap-4">
           <div className="w-2 h-2 rounded-full bg-[#FFD600] animate-pulse shadow-[0_0_10px_#FFD600]" />
-          <span className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic">GEMBOT INTEL: GUERRILLA DISTRIBUTION</span>
+          {/* Copy pass: internal "GEMBOT INTEL" identifier partially retained per approved copy (Gembot: Guerrilla Distribution) */}
+          <span className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic">Gembot: Guerrilla Distribution</span>
         </div>
         <p className="text-[11px] text-white/50 font-mono uppercase leading-loose tracking-[0.1em] italic text-center max-w-2xl mx-auto font-bold">
           "ADFORGE IS A HUMAN PRODUCTION CO-OP. YOUR RECRUITMENT AD IS YOUR CONTRIBUTION TO THE PLATFORM'S STABILITY. MAINTAIN THE INTEGRITY OF THE NETWORK. RECRUIT. REAP. REPEAT."

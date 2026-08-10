@@ -191,7 +191,8 @@ export const CrewIntelPanel: React.FC<CrewIntelPanelProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col border-l border-[#FFD600] pl-3">
               <span className="text-[8px] text-white/30 uppercase font-black tracking-widest italic mb-0.5">Personnel</span>
-              <span className="text-xs font-black text-[#FFD600]">{crewData.members} NODES</span>
+              {/* Copy pass: internal "NODES" identifier replaced with user-facing "Members" */}
+              <span className="text-xs font-black text-[#FFD600]">{crewData.members} Members</span>
             </div>
             <div className="flex flex-col border-l border-[#FAFAFA] pl-3 min-w-0">
               <span className="text-[8px] text-white/30 uppercase font-black tracking-widest italic mb-0.5">Power Rating</span>

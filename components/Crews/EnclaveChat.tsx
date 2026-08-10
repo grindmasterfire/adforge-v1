@@ -120,7 +120,8 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
         >
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">ENCLAVE NODES ({modminList.length})</span>
+            {/* Copy pass: internal "NODES" identifier replaced with user-facing "Staff" */}
+            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Enclave Staff ({modminList.length})</span>
           </div>
           <span className="text-[8px] font-black uppercase text-[#FFD700] tracking-wider">
             {showRoster ? '▼ CLOSE' : '▲ VIEW ROSTER'}

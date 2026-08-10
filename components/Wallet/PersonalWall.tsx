@@ -59,8 +59,9 @@ const PersonalWall: React.FC = () => {
 
         {/* COMPLIANCE FOOTER */}
         <div className="p-8 border border-white/5 bg-[#101014]/40 rounded-[12px] text-center">
+          {/* Copy pass: internal "PUBLIC SIGNALS" identifier replaced with user-facing "public posts" */}
           <p className="text-[9px] text-white/10 uppercase font-black tracking-[0.6em] italic leading-loose">
-            "THIS LEDGER TRACKS ALL PUBLIC SIGNALS TRANSMITTED BY THIS ACCOUNT. 
+            "This ledger tracks all public posts from this account.
             PII FILTRATION IS IRREVERSIBLE AND LOGGED FOR 50-YEAR CONTINUITY."
           </p>
         </div>

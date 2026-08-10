@@ -149,7 +149,8 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
       // Unique user identifier corresponding to the secure hardware/token override
       uid: uid, 
       // User alias for display across system layers
-      alias: 'ARCHITECT_NODE', 
+      // Copy pass: internal "NODE" identifier replaced with user-facing default alias
+      alias: 'Architect',
       // Security role classification (system operator baseline)
       role: 'Founder Prime', 
       // Abstract ledger power measurement score rating

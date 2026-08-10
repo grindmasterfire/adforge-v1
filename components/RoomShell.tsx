@@ -10,13 +10,9 @@ import { useBrain } from '../logic/brainfile';
 interface RoomShellProps {
   title: string;
   children?: React.ReactNode;
-  // Optional right-side header slot — replaces the blank symmetry spacer when
-  // provided. Only Profile passes this today (SignOutButton); every other
-  // room is unaffected.
-  headerAction?: React.ReactNode;
 }
 
-const RoomShell: React.FC<RoomShellProps> = ({ title, children, headerAction }) => {
+const RoomShell: React.FC<RoomShellProps> = ({ title, children }) => {
   const { setView } = useBrain();
 
   return (
@@ -33,7 +29,7 @@ const RoomShell: React.FC<RoomShellProps> = ({ title, children, headerAction }) 
           {title}
         </h2>
 
-        {headerAction || <div className="w-12"></div>}
+        <div className="w-12"></div>
       </header>
 
       {/* Mobile-only layout optimization: removed md:px-4 responsive padding block to enforce mobile-first standard padding spacing */}
@@ -46,8 +42,9 @@ const RoomShell: React.FC<RoomShellProps> = ({ title, children, headerAction }) 
         ) : (
           <div className="flex flex-col items-center justify-center min-h-[50vh]">
             <div className="w-10 h-10 border-4 border-[#FFD700] border-t-transparent animate-spin mb-6"></div>
+            {/* Copy pass: internal "NODE" identifier replaced with user-facing loading text */}
             <p className="text-[#FFD700] font-bold uppercase tracking-[0.5em] text-[10px] animate-pulse italic">
-              CONNECTING TO {title} NODE...
+              Loading {title}...
             </p>
           </div>
         )}
