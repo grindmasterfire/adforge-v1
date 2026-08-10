@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
-import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc } from '@firebase/firestore';
+import { collection, query, where, orderBy, limit, limitToLast, onSnapshot, doc, updateDoc } from '@firebase/firestore';
 import { db, callFunction, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { HotlineSessionHistory } from './HotlineSessionHistory';
 import { HotlinePanel } from './HotlinePanel';
@@ -39,6 +39,8 @@ const LittleGemHotline: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Cutoff for "current visit" — messages from before this mount are hidden from the active view (still visible via PAST SESSIONS history).
+  const viewStartRef = useRef<Date>(new Date());
 
   // 1. Find today's ACTIVE session. No orderBy needed — the server guarantees
   // at most one ACTIVE session exists at a time, so no composite index required
@@ -95,21 +97,26 @@ const LittleGemHotline: React.FC = () => {
     }
 
     const path = `users/${acolyte.uid}/hotline_sessions/${activeSessionId}/messages`;
-    const q = query(collection(db, path), orderBy('timestamp', 'asc'), limit(50));
+    // limitToLast (not limit) — fetches the most recent 50 messages, not the oldest 50.
+    const q = query(collection(db, path), orderBy('timestamp', 'asc'), limitToLast(50));
 
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        const loaded: ChatMessage[] = snapshot.docs.map((docSnap) => {
+        // Only surface messages sent during this visit — pre-mount history stays out of the active view.
+        const loaded: ChatMessage[] = snapshot.docs.reduce<ChatMessage[]>((acc, docSnap) => {
           const data = docSnap.data();
-          return {
+          const tsDate = data.timestamp?.toDate ? data.timestamp.toDate() : new Date(data.timestamp);
+          if (tsDate < viewStartRef.current) return acc;
+          acc.push({
             id: docSnap.id,
             sender: data.sender || 'LITTLE_GEM',
             text: data.text || '',
             timestamp: formatTime(data.timestamp),
             read: typeof data.read === 'boolean' ? data.read : true
-          };
-        });
+          });
+          return acc;
+        }, []);
 
         // Fallback welcoming message if this session has no messages yet
         if (loaded.length === 0) {
@@ -177,6 +184,20 @@ const LittleGemHotline: React.FC = () => {
     }
   };
 
+  // 6. CLOSE THE ACTIVE SESSION AND RESET THE VIEW ON DEMAND
+  const handleNewSession = async () => {
+    if (!activeSessionId) return;
+    const sessionToClose = activeSessionId;
+    // Clear optimistically so the UI resets instantly even if the close call fails server-side.
+    setMessages([]);
+    setActiveSessionId(null);
+    try {
+      await callFunction('closeHotlineSession', { sessionId: sessionToClose });
+    } catch (error) {
+      console.error('[HOTLINE] Error closing session via New Session button:', error);
+    }
+  };
+
   return (
     <>
       <HotlinePanel
@@ -187,6 +208,8 @@ const LittleGemHotline: React.FC = () => {
         setInput={setInput}
         onSend={handleSend}
         scrollRef={scrollRef}
+        activeSessionId={activeSessionId}
+        onNewSession={handleNewSession}
       />
       {acolyte?.uid && <HotlineSessionHistory uid={acolyte.uid} />}
     </>

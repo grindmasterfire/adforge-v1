@@ -16,6 +16,8 @@ interface HotlinePanelProps {
   setInput: (val: string) => void;
   onSend: () => void;
   scrollRef: React.RefObject<HTMLDivElement>;
+  activeSessionId: string | null;
+  onNewSession: () => void;
 }
 
 /**
@@ -30,7 +32,9 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
   input,
   setInput,
   onSend,
-  scrollRef
+  scrollRef,
+  activeSessionId,
+  onNewSession
 }) => {
   return (
     <div id="hotline-panel" className="flex flex-col h-[500px] bg-[#21222C]/70 backdrop-blur-md border border-[#D32F2F] rounded-[12px] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-500">
@@ -41,9 +45,19 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
           <div className={`w-2.5 h-2.5 rounded-full ${hasError ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]'}`} />
           <h4 className="text-[11px] font-black text-white uppercase tracking-[0.4em]">Little Gem Direct Hotline</h4>
         </div>
-        <span className="text-[8px] text-white/30 font-black uppercase tracking-widest italic flex items-center">
-          {loading ? 'Transmitting transmission...' : hasError ? 'Connection error. Please try again.' : 'Little Gem is at the desk.'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[8px] text-white/30 font-black uppercase tracking-widest italic flex items-center">
+            {loading ? 'Transmitting transmission...' : hasError ? 'Connection error. Please try again.' : 'Little Gem is at the desk.'}
+          </span>
+          <button
+            id="new-session-btn"
+            onClick={onNewSession}
+            disabled={!activeSessionId}
+            className="text-[8px] text-white/40 font-black uppercase tracking-widest border border-white/10 rounded-[6px] px-2 py-1 hover:bg-white/5 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            New Session
+          </button>
+        </div>
       </div>
 
       {/* CHAT AREA */}
@@ -91,6 +105,10 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), onSend())}
+            onPaste={(e) => {
+              // Paste disabled — prevents prompt injection via clipboard.
+              e.preventDefault();
+            }}
             placeholder={loading ? "Uplink is busy..." : "Type your message for the Office..."}
             disabled={loading}
             className="flex-1 bg-black border border-[#D32F2F]/40 rounded-[8px] p-4 text-sm text-[#FFF200] outline-none focus:border-[#D32F2F] shadow-inner min-h-[48px] max-h-[120px] overflow-y-auto resize-none uppercase font-mono placeholder:text-white/10 disabled:opacity-50"
