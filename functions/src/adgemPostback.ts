@@ -137,7 +137,7 @@ export const adgemPostback = onRequest(
 
       const userRef = db.collection('users').doc(playerId);
       batch.update(userRef, {
-        wallet_balance: admin.firestore.FieldValue.increment(amount)
+        escrow_balance: admin.firestore.FieldValue.increment(amount)
       });
 
       const userTxRef = userRef.collection('transactions').doc();
@@ -145,7 +145,7 @@ export const adgemPostback = onRequest(
         timestamp: admin.firestore.FieldValue.serverTimestamp(),
         type: 'ADGEM_OFFERWALL',
         delta: amount,
-        ledger_impact: 'WALLET',
+        ledger_impact: 'ESCROW',
         message: `ADGEM CREDIT: request ${requestId}`,
         settled: true
       });
