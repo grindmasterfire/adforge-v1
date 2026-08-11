@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import ReactDOM from 'react-dom';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 import AccountGrid from './Wallet/AccountGrid';
@@ -121,8 +120,7 @@ const WalletAndProfile: React.FC = () => {
   };
 
   return (
-    <>
-      <RoomShell title="PROFILE & WALLET">
+    <RoomShell title="PROFILE & WALLET">
         {showAliasConfirm && (
           <AliasConfirmModal
             newAlias={pendingAliasRef.current ?? ''}
@@ -187,33 +185,7 @@ const WalletAndProfile: React.FC = () => {
             </button>
           </div>
         </div>
-      </RoomShell>
-
-      {ReactDOM.createPortal(
-        <div className="hidden print:block bg-white text-black p-0 z-[99999] font-mono">
-          <div className="p-12 border-[12px] border-black m-6">
-            <div className="mb-12">
-              <h2 className="text-3xl font-black border-b-[4px] border-black mb-6 uppercase italic">Active Raffle Tickets</h2>
-              <div className="space-y-4">
-                {raffleTickets.map((t, idx) => (
-                  <div key={idx} className="border border-black p-4 flex flex-col gap-1 text-[10px]">
-                    <div className="font-black">DRUM: {t.drumId}</div>
-                    <div className="font-black">TICKET: {t.id}</div>
-                    <div className="italic">EVENT: {t.event} | OWNER: {permanentHash}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Restored — removal was not approved */}
-              <p className="text-[10px] uppercase font-bold italic text-center mt-auto mt-8">
-                "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
-              </p>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
+    </RoomShell>
   );
 };
 
