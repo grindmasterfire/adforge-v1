@@ -55,7 +55,75 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
   const [activeTab, setActiveTab] = useState<'FINANCIAL' | 'RAFFLE'>('FINANCIAL');
 
   const handlePrint = () => {
-    window.print();
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Raffle Tickets</title>
+        <style>
+          body {
+            font-family: monospace;
+            background: white;
+            color: black;
+            margin: 20px;
+            line-height: 1.6;
+          }
+          .ticket {
+            border: 2px solid black;
+            padding: 12px;
+            margin-bottom: 16px;
+            page-break-inside: avoid;
+          }
+          .ticket-header {
+            font-weight: bold;
+            margin-bottom: 8px;
+          }
+          .ticket-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 4px;
+            font-size: 14px;
+          }
+          .ticket-label {
+            font-weight: bold;
+            min-width: 60px;
+          }
+          h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid black;
+            padding-bottom: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <h2>Active Raffle Tickets</h2>
+        <div>
+          ${raffleTickets.map(t => `
+            <div class="ticket">
+              <div class="ticket-header">DRUM: ${t.drumId}</div>
+              <div class="ticket-row">
+                <span class="ticket-label">TICKET:</span>
+                <span>${t.id}</span>
+              </div>
+              <div class="ticket-row">
+                <span class="ticket-label">EVENT:</span>
+                <span>${t.event} | OWNER: ${permanentHash}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '', 'height=800,width=900');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   return (
