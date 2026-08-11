@@ -154,7 +154,8 @@ export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        printWinnerPlaque(item, permanentHash);
+                        e.preventDefault();
+                        setTimeout(() => printWinnerPlaque(item, permanentHash), 100);
                       }}
                       className="bg-[#FFD600] text-black text-[8px] font-black px-3 py-1.5 uppercase rounded hover:bg-white transition-all active:scale-95"
                     >
