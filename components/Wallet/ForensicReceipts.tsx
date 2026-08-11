@@ -89,7 +89,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
       <div className="bg-[#21222C]/70 backdrop-blur-md border border-white/5 rounded-b-[12px] p-6 shadow-2xl min-h-0">
         <div className="flex justify-between items-center mb-6 px-2">
           <h4 className="text-[11px] text-white/50 uppercase tracking-[0.4em] font-black italic">
-            {activeTab === 'FINANCIAL' ? 'Sovereign Ledger' : 'Raffle Wallet'}
+            {activeTab === 'FINANCIAL' ? 'Transaction History' : 'Raffle Wallet'}
           </h4>
           <button 
             onClick={handlePrint} 
