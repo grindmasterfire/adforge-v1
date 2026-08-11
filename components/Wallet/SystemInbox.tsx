@@ -20,7 +20,35 @@ const SystemInbox: React.FC = () => {
   const [messages, setMessages] = useState<SystemMessage[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Firestore collection event subscriber
+  // Format timestamp helper for both notification streams
+  const formatTimestamp = (data: any): string => {
+    let formattedTime = '00:00:00';
+    if (data.timestamp) {
+      if (typeof data.timestamp.toDate === 'function') {
+        const date = data.timestamp.toDate();
+        formattedTime = date.toLocaleTimeString('en-US', { hour12: false });
+      } else if (data.timestamp instanceof Date) {
+        formattedTime = data.timestamp.toLocaleTimeString('en-US', { hour12: false });
+      } else if (typeof data.timestamp === 'number') {
+        formattedTime = new Date(data.timestamp).toLocaleTimeString('en-US', { hour12: false });
+      } else if (typeof data.timestamp === 'string') {
+        formattedTime = data.timestamp;
+      }
+    }
+    return formattedTime;
+  };
+
+  const mapToSystemMessage = (docSnap: any): SystemMessage => {
+    const data = docSnap.data();
+    return {
+      timestamp: formatTimestamp(data),
+      hash: data.hash || docSnap.id.slice(0, 10).toUpperCase(),
+      text: data.text || data.message || '',
+      isNew: typeof data.isNew === 'boolean' ? data.isNew : (typeof data.is_new === 'boolean' ? data.is_new : false),
+    };
+  };
+
+  // Firestore collection event subscriber — merges user notifications and platform broadcasts
   useEffect(() => {
     if (!acolyte?.uid) {
       setMessages([]);
@@ -30,52 +58,56 @@ const SystemInbox: React.FC = () => {
 
     setLoading(true);
 
-    const path = `users/${acolyte.uid}/notifications`;
-    const q = query(
-      collection(db, path),
-      orderBy('timestamp', 'desc'),
-      limit(20)
-    );
+    let userNotifications: SystemMessage[] = [];
+    let broadcasts: SystemMessage[] = [];
 
-    // Real-time listener setup with granular error diagnostic wrappers
-    const unsub = onSnapshot(
-      q,
+    const mergeAndSort = () => {
+      const merged = [...userNotifications, ...broadcasts];
+      merged.sort((a, b) => {
+        const timeA = a.timestamp.split(':').map(Number);
+        const timeB = b.timestamp.split(':').map(Number);
+        const msA = timeA[0] * 3600000 + timeA[1] * 60000 + timeA[2] * 1000;
+        const msB = timeB[0] * 3600000 + timeB[1] * 60000 + timeB[2] * 1000;
+        return msB - msA;
+      });
+      setMessages(merged);
+      setLoading(false);
+    };
+
+    // Listener 1: User-specific notifications
+    const notifPath = `users/${acolyte.uid}/notifications`;
+    const notifQuery = query(collection(db, notifPath), orderBy('timestamp', 'desc'), limit(20));
+
+    const unsub1 = onSnapshot(
+      notifQuery,
       (snapshot) => {
-        const loaded: SystemMessage[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          let formattedTime = '00:00:00';
-          // Convert firebase Timestamp/Date/microsecond representations to clean text string
-          if (data.timestamp) {
-            if (typeof data.timestamp.toDate === 'function') {
-              const date = data.timestamp.toDate();
-              formattedTime = date.toLocaleTimeString('en-US', { hour12: false });
-            } else if (data.timestamp instanceof Date) {
-              formattedTime = data.timestamp.toLocaleTimeString('en-US', { hour12: false });
-            } else if (typeof data.timestamp === 'number') {
-              formattedTime = new Date(data.timestamp).toLocaleTimeString('en-US', { hour12: false });
-            } else if (typeof data.timestamp === 'string') {
-              formattedTime = data.timestamp;
-            }
-          }
-          return {
-            timestamp: formattedTime,
-            hash: data.hash || docSnap.id.slice(0, 10).toUpperCase(),
-            text: data.text || data.message || '',
-            isNew: typeof data.isNew === 'boolean' ? data.isNew : (typeof data.is_new === 'boolean' ? data.is_new : false),
-          };
-        });
-
-        setMessages(loaded);
-        setLoading(false);
+        userNotifications = snapshot.docs.map(mapToSystemMessage);
+        mergeAndSort();
       },
       (error) => {
-        handleFirestoreError(error, OperationType.GET, path);
+        handleFirestoreError(error, OperationType.GET, notifPath);
+        setLoading(false);
+      }
+    );
+
+    // Listener 2: Platform-wide broadcasts
+    const broadcastQuery = query(collection(db, 'broadcasts'), orderBy('timestamp', 'desc'), limit(20));
+
+    const unsub2 = onSnapshot(
+      broadcastQuery,
+      (snapshot) => {
+        broadcasts = snapshot.docs.map(mapToSystemMessage);
+        mergeAndSort();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'broadcasts');
         setLoading(false);
       }
     );
 
     return () => {
-      unsub();
+      unsub1();
+      unsub2();
     };
   }, [acolyte?.uid]);
 

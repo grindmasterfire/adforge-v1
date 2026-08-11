@@ -515,5 +515,13 @@ service cloud.firestore {
            ['Founder', 'Sergeant', 'Admin', 'Mod'];
       allow write: if false;
     }
+
+    // ── /broadcasts ──────────────────────────────────────────────────────────
+    // Canon: Platform-wide system messages from Gembot (Admin SDK writes only).
+    // All authenticated users may read for Office Notices display.
+    match /broadcasts/{msgId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
   }
 }
