@@ -8,6 +8,8 @@ interface AccountGridProps {
   onAliasBlur: () => void;
   permanentHash: string;
   aliasError?: string | null;
+  isEditing: boolean;
+  onEditRequest: () => void;
 }
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -31,7 +33,9 @@ const AccountGrid: React.FC<AccountGridProps> = ({
   onAliasChange,
   onAliasBlur,
   permanentHash,
-  aliasError
+  aliasError,
+  isEditing,
+  onEditRequest
 }) => {
   return (
     <div className="grid grid-cols-1 gap-4 font-mono"> {/* Mobile-only layout optimization: single-column grid */}
@@ -42,15 +46,36 @@ const AccountGrid: React.FC<AccountGridProps> = ({
           <span className="text-[8px] text-[#FFD600] font-mono font-bold bg-black/60 px-2 py-0.5 border border-[#FFD600]/20 rounded">{permanentHash}</span>
         </div>
         <div className="flex flex-col gap-3">
-          {/* Underscore placeholder removed — plain text per standing rule */}
-          <input 
-            value={aliasInput} 
-            onChange={(e) => onAliasChange(e.target.value)} 
-            onBlur={onAliasBlur}
-            onFocus={(e) => e.target.select()}
-            placeholder="ENTER ALIAS"
-            className="bg-black/60 border border-[#FFD600]/30 focus:border-[#FFD600] outline-none w-full font-mono text-base uppercase p-3 text-[#FAFAFA] rounded-[8px] shadow-inner"
-          />
+          {isEditing ? (
+            <div className="flex items-center gap-2">
+              <input
+                value={aliasInput}
+                onChange={(e) => onAliasChange(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                placeholder="ENTER ALIAS"
+                autoFocus
+                className="bg-black/60 border border-[#FFD600]/30 focus:border-[#FFD600] outline-none flex-1 min-w-0 font-mono text-base uppercase p-3 text-[#FAFAFA] rounded-[8px] shadow-inner"
+              />
+              <button
+                onClick={onAliasBlur}
+                className="bg-[#FFD600] hover:bg-[#FFB300] text-black font-black uppercase text-[10px] tracking-widest px-3 py-3 rounded-[8px] shrink-0"
+              >
+                Confirm
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="flex-1 min-w-0 truncate font-mono text-base uppercase p-3 text-[#FAFAFA]">
+                {aliasInput || 'ENTER ALIAS'}
+              </span>
+              <button
+                onClick={onEditRequest}
+                className="text-white/40 hover:text-[#FFD600] font-black uppercase text-[10px] tracking-widest px-3 py-3 shrink-0"
+              >
+                ✎ Change
+              </button>
+            </div>
+          )}
           {aliasError && (
             <span className="text-[10px] text-[#D32F2F] font-bold uppercase tracking-wide">{aliasError}</span>
           )}

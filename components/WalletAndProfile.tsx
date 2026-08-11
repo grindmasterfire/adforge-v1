@@ -89,6 +89,7 @@ const WalletAndProfile: React.FC = () => {
   // Holds the alias awaiting confirmation; a ref since it's write-once-read-once and shouldn't trigger a render.
   const pendingAliasRef = useRef<string | null>(null);
   const [showAliasConfirm, setShowAliasConfirm] = useState(false);
+  const [isEditingAlias, setIsEditingAlias] = useState(false);
 
   const handleAliasBlur = () => {
     if (!acolyte || !aliasInput.trim() || aliasInput.trim() === acolyte.alias) return;
@@ -99,12 +100,14 @@ const WalletAndProfile: React.FC = () => {
   const handleAliasCancel = () => {
     pendingAliasRef.current = null;
     setShowAliasConfirm(false);
+    setIsEditingAlias(false);
     if (acolyte) setAliasInput(acolyte.alias);
   };
 
   const handleAliasConfirm = async () => {
     const newAlias = pendingAliasRef.current;
     setShowAliasConfirm(false);
+    setIsEditingAlias(false);
     if (!acolyte || !newAlias) return;
 
     setAliasError(null);
@@ -137,6 +140,8 @@ const WalletAndProfile: React.FC = () => {
           onAliasBlur={handleAliasBlur}
           permanentHash={permanentHash}
           aliasError={aliasError}
+          isEditing={isEditingAlias}
+          onEditRequest={() => setIsEditingAlias(true)}
         />
 
         {/* 2. LEDGER NODE */}
