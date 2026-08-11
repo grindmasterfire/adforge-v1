@@ -138,8 +138,6 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
         </div>
 
         <div class="divider"></div>
-
-        {/* Footer text removed to prevent page 2 overflow — divider retained for visual separation */}
       </div>
     </body>
     </html>
