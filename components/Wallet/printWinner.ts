@@ -139,9 +139,7 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
 
         <div class="divider"></div>
 
-        <div class="footer">
-          ADFORGE WINNER CERTIFICATE | VERIFIED AND SEALED
-        </div>
+        {/* Footer text removed to prevent page 2 overflow — divider retained for visual separation */}
       </div>
     </body>
     </html>
