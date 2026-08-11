@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ReactDOM from 'react-dom';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 import AccountGrid from './Wallet/AccountGrid';
@@ -120,95 +121,99 @@ const WalletAndProfile: React.FC = () => {
   };
 
   return (
-    <RoomShell title="PROFILE & WALLET">
-      {showAliasConfirm && (
-        <AliasConfirmModal
-          newAlias={pendingAliasRef.current ?? ''}
-          onConfirm={handleAliasConfirm}
-          onCancel={handleAliasCancel}
-        />
-      )}
+    <>
+      <RoomShell title="PROFILE & WALLET">
+        {showAliasConfirm && (
+          <AliasConfirmModal
+            newAlias={pendingAliasRef.current ?? ''}
+            onConfirm={handleAliasConfirm}
+            onCancel={handleAliasCancel}
+          />
+        )}
 
-      {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
-      {/* print:hidden hides app UI on print so only the print template renders */}
-      <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4 print:hidden">
-        
-        {/* 1. IDENTITY MATRIX */}
-        <AccountGrid
-          acolyte={acolyte}
-          aliasInput={aliasInput}
-          onAliasChange={setAliasInput}
-          onAliasBlur={handleAliasBlur}
-          permanentHash={permanentHash}
-          aliasError={aliasError}
-          isEditing={isEditingAlias}
-          onEditRequest={() => setIsEditingAlias(true)}
-        />
+        {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
+        {/* print:hidden hides app UI on print so only the print template renders */}
+        <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4 print:hidden">
 
-        {/* 2. LEDGER NODE */}
-        <LedgerNode 
-          balance={acolyte?.wallet_balance || 0}
-          isArchitect={!!acolyte?.isArchitect}
-        />
+          {/* 1. IDENTITY MATRIX */}
+          <AccountGrid
+            acolyte={acolyte}
+            aliasInput={aliasInput}
+            onAliasChange={setAliasInput}
+            onAliasBlur={handleAliasBlur}
+            permanentHash={permanentHash}
+            aliasError={aliasError}
+            isEditing={isEditingAlias}
+            onEditRequest={() => setIsEditingAlias(true)}
+          />
 
-        {/* 3. EXTRACTION TERMINAL */}
-        <PayoutGate 
-          balance={acolyte?.wallet_balance || 0}
-          isArchitect={!!acolyte?.isArchitect}
-          isAuthReady={!loading}
-        />
+          {/* 2. LEDGER NODE */}
+          <LedgerNode
+            balance={acolyte?.wallet_balance || 0}
+            isArchitect={!!acolyte?.isArchitect}
+          />
 
-        {/* 4. OFFICE COMMUNICATIONS */}
-        <WalletHub />
+          {/* 3. EXTRACTION TERMINAL */}
+          <PayoutGate
+            balance={acolyte?.wallet_balance || 0}
+            isArchitect={!!acolyte?.isArchitect}
+            isAuthReady={!loading}
+          />
 
-        {/* 5. FORENSIC ARCHIVES */}
-        <ForensicReceipts
-          transactions={transactions}
-          raffleTickets={raffleTickets}
-          permanentHash={permanentHash}
-        />
+          {/* 4. OFFICE COMMUNICATIONS */}
+          <WalletHub />
 
-        {/* 6. WINNER RECEIPTS */}
-        <InboxReceipts 
-          inboxItems={inboxItems}
-          markInboxRead={markInboxRead}
-        />
+          {/* 5. FORENSIC ARCHIVES */}
+          <ForensicReceipts
+            transactions={transactions}
+            raffleTickets={raffleTickets}
+            permanentHash={permanentHash}
+          />
 
-        {/* 7. LOGOUT (TERMINATION) */}
-        <div className="pt-6">
-          {/* Mobile-only layout optimization: removed desktop-specific padding and text-scaling breakpoints */}
-          <button 
-            onClick={logout}
-            className="w-full bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black py-8 rounded-[12px] uppercase text-xl tracking-[1em] transition-all shadow-[0_15px_40px_rgba(211,47,47,0.3)] active:scale-[0.98] border-b-8 border-red-900 shadow-inner"
-          >
-            LOGOUT
-          </button>
-        </div>
-      </div>
+          {/* 6. WINNER RECEIPTS */}
+          <InboxReceipts
+            inboxItems={inboxItems}
+            markInboxRead={markInboxRead}
+          />
 
-      {/* FORENSIC PRINT TEMPLATE - TICKETS ONLY */}
-      <div className="hidden print:block bg-white text-black p-0 z-[99999] font-mono">
-        <div className="p-12 border-[12px] border-black m-6">
-          <div className="mb-12">
-            <h2 className="text-3xl font-black border-b-[4px] border-black mb-6 uppercase italic">Active Raffle Tickets</h2>
-            <div className="space-y-4">
-              {raffleTickets.map((t, idx) => (
-                <div key={idx} className="border border-black p-4 flex flex-col gap-1 text-[10px]">
-                  <div className="font-black">DRUM: {t.drumId}</div>
-                  <div className="font-black">TICKET: {t.id}</div>
-                  <div className="italic">EVENT: {t.event} | OWNER: {permanentHash}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Restored — removal was not approved */}
-            <p className="text-[10px] uppercase font-bold italic text-center mt-auto mt-8">
-              "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
-            </p>
+          {/* 7. LOGOUT (TERMINATION) */}
+          <div className="pt-6">
+            {/* Mobile-only layout optimization: removed desktop-specific padding and text-scaling breakpoints */}
+            <button
+              onClick={logout}
+              className="w-full bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black py-8 rounded-[12px] uppercase text-xl tracking-[1em] transition-all shadow-[0_15px_40px_rgba(211,47,47,0.3)] active:scale-[0.98] border-b-8 border-red-900 shadow-inner"
+            >
+              LOGOUT
+            </button>
           </div>
         </div>
-      </div>
-    </RoomShell>
+      </RoomShell>
+
+      {ReactDOM.createPortal(
+        <div className="hidden print:block bg-white text-black p-0 z-[99999] font-mono">
+          <div className="p-12 border-[12px] border-black m-6">
+            <div className="mb-12">
+              <h2 className="text-3xl font-black border-b-[4px] border-black mb-6 uppercase italic">Active Raffle Tickets</h2>
+              <div className="space-y-4">
+                {raffleTickets.map((t, idx) => (
+                  <div key={idx} className="border border-black p-4 flex flex-col gap-1 text-[10px]">
+                    <div className="font-black">DRUM: {t.drumId}</div>
+                    <div className="font-black">TICKET: {t.id}</div>
+                    <div className="italic">EVENT: {t.event} | OWNER: {permanentHash}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Restored — removal was not approved */}
+              <p className="text-[10px] uppercase font-bold italic text-center mt-auto mt-8">
+                "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
+              </p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 };
 
