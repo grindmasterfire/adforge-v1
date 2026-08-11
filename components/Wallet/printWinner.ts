@@ -40,7 +40,7 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
           max-width: 600px;
           margin: 0 auto;
           border: 8px solid black;
-          padding: 40px;
+          padding: 32px; /* Reduced from 40px for one-page fit */
           text-align: center;
           background: linear-gradient(135deg, #f5f5f5 0%, white 100%);
         }
@@ -51,9 +51,9 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
           font-weight: bold;
         }
         .headline {
-          font-size: 32px;
+          font-size: 24px; /* Reduced from 32px for page height */
           font-weight: bold;
-          margin: 30px 0;
+          margin: 16px 0; /* Reduced from 30px for one-page fit */
           color: #000;
           text-transform: uppercase;
           letter-spacing: 1px;
@@ -65,7 +65,7 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
           padding: 15px 0;
         }
         .field {
-          margin: 20px 0;
+          margin: 12px 0; /* Reduced from 20px for compact layout */
         }
         .label {
           font-size: 12px;
@@ -93,10 +93,10 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
         }
         .footer {
           font-size: 11px;
-          margin-top: 40px;
+          margin-top: 16px; /* Reduced from 40px to prevent page 2 overflow */
           color: #999;
           border-top: 1px solid #ccc;
-          padding-top: 20px;
+          padding-top: 12px; /* Reduced from 20px for consistent spacing */
         }
       </style>
     </head>

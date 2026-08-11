@@ -120,6 +120,30 @@ export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
                         {truncatedHash}
                       </span>
                     </div>
+
+                    {/* FORENSIC DATASET FIELDS — Rendered only if computed fields exist on receipt. These fields populate during raffle close from raffleForensics computation. */}
+                    {item.total_tickets !== undefined && (
+                      <div className="flex flex-col">
+                        <span className="text-white/30 uppercase text-[8px]">TOTAL TICKETS</span>
+                        <span className="text-white/90 font-black mt-0.5">{item.total_tickets}</span>
+                      </div>
+                    )}
+
+                    {item.unique_participants !== undefined && (
+                      <div className="flex flex-col">
+                        <span className="text-white/30 uppercase text-[8px]">PARTICIPANTS</span>
+                        <span className="text-white/90 font-black mt-0.5">{item.unique_participants}</span>
+                      </div>
+                    )}
+
+                    {item.winner_odds !== undefined && (
+                      <div className="flex flex-col col-span-2">
+                        <span className="text-white/30 uppercase text-[8px]">YOUR ODDS</span>
+                        <span className="text-[#FFD600] font-bold mt-0.5 text-[9px]">
+                          {(item.winner_odds * 100).toFixed(2)}% {/* Convert decimal odds to percentage display */}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* THIRD LINE: TIMESTAMP & PRINT BUTTON */}
