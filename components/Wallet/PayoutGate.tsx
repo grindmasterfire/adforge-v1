@@ -40,6 +40,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
 
   const [initiatedMethod, setInitiatedMethod] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
 
   const getMethodString = (id: string): string => {
     switch (id) {
@@ -55,6 +56,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
   const handlePayoutClick = async (id: string) => {
     if (isLocked || isProcessing) return;
     const methodStr = getMethodString(id);
+    setSelectedMethod(methodStr);
     setIsProcessing(true);
     try {
       // Call Cloud Function to perform full balance verification and writeBatch updates
@@ -163,10 +165,12 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
               <span className="text-white/50 uppercase tracking-[0.2em]">USD</span>
               <span className="font-black text-white">${usdAmount.toFixed(2)}</span>
             </div>
-            <div className="flex flex-col gap-1 text-right">
-              <span className="text-white/50 uppercase tracking-[0.2em]">Google Play Bonus</span>
-              <span className="font-black text-[#4285F4]">${googlePlayBonus.toFixed(2)}</span>
-            </div>
+            {selectedMethod === 'GOOGLE_PLAY' && (
+              <div className="flex flex-col gap-1 text-right">
+                <span className="text-white/50 uppercase tracking-[0.2em]">Google Play Bonus</span>
+                <span className="font-black text-[#4285F4]">${googlePlayBonus.toFixed(2)}</span>
+              </div>
+            )}
           </div>
         </div>
       ) : null}
