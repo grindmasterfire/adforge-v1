@@ -102,7 +102,6 @@ export const printWinnerPlaque = (item: InboxItem, permanentHash: string) => {
     </head>
     <body>
       <div class="plaque">
-        <h1>🎰</h1>
         <div class="headline">YOU WON</div>
 
         <div class="divider"></div>
