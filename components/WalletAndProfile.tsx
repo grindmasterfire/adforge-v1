@@ -172,6 +172,7 @@ const WalletAndProfile: React.FC = () => {
           <InboxReceipts
             inboxItems={inboxItems}
             markInboxRead={markInboxRead}
+            permanentHash={permanentHash}
           />
 
           {/* 7. LOGOUT (TERMINATION) */}

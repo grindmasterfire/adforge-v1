@@ -1,9 +1,11 @@
 import React from 'react';
 import { InboxItem } from '../../types';
+import { printWinnerPlaque } from './printWinner';
 
 interface InboxReceiptsProps {
   inboxItems: InboxItem[];
   markInboxRead: (id: string) => Promise<void>;
+  permanentHash: string;
 }
 
 /**
@@ -35,14 +37,15 @@ const formatDateHelper = (timestamp: any): string => {
  */
 export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
   inboxItems = [],
-  markInboxRead
+  markInboxRead,
+  permanentHash
 }) => {
   return (
     <div className="flex flex-col gap-6 font-mono animate-in fade-in duration-500" id="inbox-receipts-viewport">
       {/* SECTION HEADER */}
       <div className="flex justify-between items-center px-2">
         <h4 className="text-[11px] text-white/50 uppercase tracking-[0.4em] font-black italic">
-          SOVEREIGN WINNER RECEIPTS
+          Winning Jackpot Receipts
         </h4>
         <span className="text-[9px] text-[#FFD600] border border-[#FFD600]/20 bg-[#FFD600]/5 px-3 py-1 uppercase rounded font-black">
           {inboxItems.filter(item => !item.read).length} UNREAD
@@ -119,14 +122,20 @@ export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
                     </div>
                   </div>
 
-                  {/* THIRD LINE: TIMESTAMP & TRIPLE HASH LABEL */}
+                  {/* THIRD LINE: TIMESTAMP & PRINT BUTTON */}
                   <div className="flex justify-between items-center border-t border-white/5 pt-2 text-[9px]">
                     <span className="text-white/40">
                       {formatDateHelper(item.created_at)}
                     </span>
-                    <span className="text-white/20 italic font-bold">
-                      {item.type || 'RECEIPT_VERIFIED'}
-                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        printWinnerPlaque(item, permanentHash);
+                      }}
+                      className="bg-[#FFD600] text-black text-[8px] font-black px-3 py-1.5 uppercase rounded hover:bg-white transition-all active:scale-95"
+                    >
+                      Print Plaque
+                    </button>
                   </div>
                 </div>
               );
