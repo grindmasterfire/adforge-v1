@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AcolyteTransaction } from '../../types';
-import { printRaffleTickets, printFinancialStatement } from './printForensics';
+import { printRaffleTickets, printFinancialStatement, TYPE_LABELS } from './printForensics';
 
 interface RaffleTicket {
   id: string;
@@ -105,7 +105,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
               transactions.map((t, idx) => (
                 <div key={idx} className="bg-black/40 p-4 border-l-4 border-[#FFD600] flex justify-between items-center text-[11px] rounded-r-[8px] hover:bg-black/60 transition-colors">
                   <div className="flex flex-col">
-                    <span className="font-black uppercase tracking-widest text-white/90">{t.type}</span>
+                    <span className="font-black uppercase tracking-widest text-white/90">{TYPE_LABELS[t.type] ?? t.type}</span>
                     <span className="text-[9px] text-[#FF6D00] font-mono mt-1 opacity-60">
                       {t.id.slice(0, 12).toUpperCase()}
                     </span>

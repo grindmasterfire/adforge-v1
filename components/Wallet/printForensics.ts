@@ -6,6 +6,16 @@ interface RaffleTicket {
   event: string;
 }
 
+export const TYPE_LABELS: Record<string, string> = {
+  RAFFLE_JOIN: 'Raffle Entry',
+  RAFFLE_SEED: 'Raffle Seeded',
+  SETTLEMENT: 'Coins Banked',
+  PAYOUT: 'Cashout',
+  SYSTEM: 'Platform Credit',
+  OFFERWALL: 'Offer Completed',
+  BREADLOOP: 'Breadloop Session',
+};
+
 export const printRaffleTickets = (raffleTickets: RaffleTicket[], permanentHash: string) => {
   const htmlContent = `
     <!DOCTYPE html>
@@ -201,7 +211,7 @@ export const printFinancialStatement = (transactions: AcolyteTransaction[]) => {
         <tbody>
           ${transactions.map(t => `
             <tr>
-              <td>${t.type}</td>
+              <td>${TYPE_LABELS[t.type] ?? t.type}</td>
               <td>${t.id.slice(0, 12).toUpperCase()}</td>
               <td>${formatTimestamp(t.timestamp)}</td>
               <td class="${t.delta >= 0 ? 'amount-positive' : 'amount-negative'}">
