@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 import AccountGrid from './Wallet/AccountGrid';
+import { AliasConfirmModal } from './Wallet/AliasConfirmModal';
 import LedgerNode from './Wallet/LedgerNode';
 import WalletHub from './Wallet/WalletHub';
 import PayoutGate from './Wallet/PayoutGate';
@@ -82,22 +83,29 @@ const WalletAndProfile: React.FC = () => {
     }
   }, [acolyte?.alias]);
 
-  // Surfaced alias errors (already-taken, cooldown) — not console.error, per
-  // the hardening requirement. window.confirm() used for V1 confirmation;
-  // no shared modal/dialog primitive exists elsewhere in this codebase to reuse.
+  // Surfaced alias errors (already-taken, cooldown) — not console.error, per the hardening requirement.
   const [aliasError, setAliasError] = useState<string | null>(null);
 
-  const handleAliasBlur = async () => {
-    if (!acolyte || !aliasInput.trim() || aliasInput.trim() === acolyte.alias) return;
-    const newAlias = aliasInput.trim();
+  // Holds the alias awaiting confirmation; a ref since it's write-once-read-once and shouldn't trigger a render.
+  const pendingAliasRef = useRef<string | null>(null);
+  const [showAliasConfirm, setShowAliasConfirm] = useState(false);
 
-    const confirmed = window.confirm(
-      'This is your permanent AdForge identity. You can only change it once every 30 days. Are you sure?'
-    );
-    if (!confirmed) {
-      setAliasInput(acolyte.alias);
-      return;
-    }
+  const handleAliasBlur = () => {
+    if (!acolyte || !aliasInput.trim() || aliasInput.trim() === acolyte.alias) return;
+    pendingAliasRef.current = aliasInput.trim();
+    setShowAliasConfirm(true);
+  };
+
+  const handleAliasCancel = () => {
+    pendingAliasRef.current = null;
+    setShowAliasConfirm(false);
+    if (acolyte) setAliasInput(acolyte.alias);
+  };
+
+  const handleAliasConfirm = async () => {
+    const newAlias = pendingAliasRef.current;
+    setShowAliasConfirm(false);
+    if (!acolyte || !newAlias) return;
 
     setAliasError(null);
     try {
@@ -110,6 +118,14 @@ const WalletAndProfile: React.FC = () => {
 
   return (
     <RoomShell title="PROFILE & WALLET">
+      {showAliasConfirm && (
+        <AliasConfirmModal
+          newAlias={pendingAliasRef.current ?? ''}
+          onConfirm={handleAliasConfirm}
+          onCancel={handleAliasCancel}
+        />
+      )}
+
       {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
       <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4">
         
