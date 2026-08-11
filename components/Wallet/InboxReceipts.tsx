@@ -40,6 +40,15 @@ export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
   markInboxRead,
   permanentHash
 }) => {
+  // Helper to convert milliseconds to human-readable duration (e.g., "2h 30m" or "45m")
+  const formatDuration = (ms: number): string => {
+    const minutes = Math.floor(ms / 60000);
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  };
+
   return (
     <div className="flex flex-col gap-6 font-mono animate-in fade-in duration-500" id="inbox-receipts-viewport">
       {/* SECTION HEADER */}
@@ -141,6 +150,32 @@ export const InboxReceipts: React.FC<InboxReceiptsProps> = ({
                         <span className="text-white/30 uppercase text-[8px]">YOUR ODDS</span>
                         <span className="text-[#FFD600] font-bold mt-0.5 text-[9px]">
                           {(item.winner_odds * 100).toFixed(2)}% {/* Convert decimal odds to percentage display */}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* YOUR TICKETS — Count of tickets owned by winner in this raffle. Populated from raffleForensics computation. */}
+                    {item.winner_ticket_count !== undefined && (
+                      <div className="flex flex-col">
+                        <span className="text-white/30 uppercase text-[8px]">YOUR TICKETS</span>
+                        <span className="text-white/90 font-black mt-0.5">{item.winner_ticket_count}</span>
+                      </div>
+                    )}
+
+                    {/* DRUM DURATION — Total time raffle was active, from creation to close. Formatted to human-readable (h/m). */}
+                    {item.drum_duration_ms !== undefined && (
+                      <div className="flex flex-col">
+                        <span className="text-white/30 uppercase text-[8px]">DURATION</span>
+                        <span className="text-white/90 font-black mt-0.5">{formatDuration(item.drum_duration_ms)}</span>
+                      </div>
+                    )}
+
+                    {/* FILL RATE — Percentage of ticket cap reached at close time. Conditional: only renders if cap was set. */}
+                    {item.fill_rate !== undefined && item.cap !== null && (
+                      <div className="flex flex-col col-span-2">
+                        <span className="text-white/30 uppercase text-[8px]">FILL RATE</span>
+                        <span className="text-white/90 font-black mt-0.5 text-[9px]">
+                          {(item.fill_rate * 100).toFixed(0)}% of {item.cap?.toLocaleString()} cap
                         </span>
                       </div>
                     )}
