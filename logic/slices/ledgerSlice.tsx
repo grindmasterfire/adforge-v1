@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { collection, doc, writeBatch, increment, serverTimestamp, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
 import { db, auth, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteTransaction, TransactionType, LedgerImpact, AcolyteData, InboxItem } from '../../types';
-import { applyArrears, COIN_VAL, PAYOUT_MIN } from '../physics';
+import { COIN_VAL, PAYOUT_MIN } from '../physics';
 
 /**
  * LEDGER_SLICE_V1.4 - MILESTONE ARBITRAGE ENABLED
@@ -112,49 +112,19 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
   }, [currentUser, acolyte]);
 
   const settleArrears = useCallback(async () => {
-    if (!currentUser || !acolyte || settlementInProgress.current || settlementExecuted.current) return;
-    const threshold = Date.now() - 86400000;
-    const eligible = transactions.filter(t => 
-      t.ledger_impact === 'ESCROW' && !t.settled && t.timestamp?.toMillis() < threshold
-    );
-
-    if (!eligible.length) {
-      settlementExecuted.current = true;
-      return;
-    }
+    if (!currentUser || settlementInProgress.current || settlementExecuted.current) return;
 
     settlementInProgress.current = true;
-    const batch = writeBatch(db);
-    const userRef = doc(db, "users", currentUser.uid);
-
-    eligible.forEach(trans => {
-      const base = trans.delta;
-      const finalTotal = applyArrears(base, acolyte.multiplier);
-      batch.update(userRef, {
-        escrow_balance: increment(-base),
-        wallet_balance: increment(finalTotal)
-      });
-      batch.update(doc(db, "users", currentUser.uid, "transactions", trans.id), { settled: true });
-      batch.set(doc(collection(userRef, "transactions")), {
-        timestamp: serverTimestamp(),
-        type: 'SETTLEMENT',
-        delta: finalTotal,
-        message: `ARREARS SETTLED: ${base} + ${finalTotal - base} BUFF APPLIED.`,
-        ledger_impact: 'WALLET',
-        settled: true
-      });
-    });
-
     try {
-      await batch.commit();
+      await callFunction('settleArrears', {});
       settlementExecuted.current = true;
     } catch (e) {
       console.error("ARREARS_ENGINE_FAULT", e);
-      handleFirestoreError(e, OperationType.WRITE, `users/${currentUser.uid}/transactions-settle`);
+      handleFirestoreError(e, OperationType.WRITE, `users/${currentUser.uid}/settleArrears`);
     } finally {
       settlementInProgress.current = false;
     }
-  }, [currentUser, acolyte, transactions]);
+  }, [currentUser]);
 
   return {
     transactions,
