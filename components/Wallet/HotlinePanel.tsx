@@ -52,7 +52,7 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
             id="new-session-btn"
             onClick={onNewSession}
             disabled={!activeSessionId}
-            className="text-[8px] text-white/40 font-black uppercase tracking-widest border border-white/10 rounded-[6px] px-2 py-1 hover:bg-white/5 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="text-[8px] font-black uppercase tracking-[0.3em] text-[#FF5E00] border border-[#FF5E00]/40 hover:border-[#FF5E00] hover:bg-[#FF5E00]/10 px-2 py-1 transition-all cursor-pointer rounded-sm"
           >
             New Session
           </button>
