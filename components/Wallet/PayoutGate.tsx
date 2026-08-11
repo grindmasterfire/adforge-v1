@@ -16,6 +16,7 @@ interface PayoutGateProps {
  */
 const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthReady }) => {
   const [isConstructionPhase, setIsConstructionPhase] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState(PAYOUT_MIN);
 
   // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
   useEffect(() => {
@@ -32,8 +33,10 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
     return () => unsubscribe();
   }, [isAuthReady]);
 
-  const isLocked = !isArchitect && (isConstructionPhase || balance < PAYOUT_MIN);
+  const isLocked = !isArchitect && (isConstructionPhase || balance < PAYOUT_MIN || withdrawAmount < PAYOUT_MIN || withdrawAmount > balance);
   const remaining = Math.max(0, PAYOUT_MIN - balance);
+  const usdAmount = Math.floor(withdrawAmount / 1000);
+  const googlePlayBonus = Math.floor(usdAmount * 1.10);
 
   const [initiatedMethod, setInitiatedMethod] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -55,7 +58,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
     setIsProcessing(true);
     try {
       // Call Cloud Function to perform full balance verification and writeBatch updates
-      await callFunction<{ success: boolean }>('executePayout', { method: methodStr, coinAmount: balance });
+      await callFunction<{ success: boolean }>('executePayout', { method: methodStr, coinAmount: withdrawAmount });
       setInitiatedMethod(methodStr);
     } catch (err) {
       console.error("Extraction terminal failure:", err);
@@ -139,6 +142,34 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
           </div>
         )
       )}
+
+      {/* AMOUNT SELECTOR */}
+      {!isLocked || (isArchitect && !isConstructionPhase) ? (
+        <div className="w-full bg-[#21222C]/70 backdrop-blur-md p-5 border border-[#D32F2F] shadow-[0_0_20px_rgba(0,0,0,0.4)] rounded-[12px] flex flex-col gap-4">
+          <div className="flex justify-between items-start">
+            <span className="text-[10px] text-white/30 uppercase tracking-[0.3em] font-black">Withdrawal Amount</span>
+            <span className="text-sm font-black text-[#FAFAFA]">{withdrawAmount.toLocaleString()} coins</span>
+          </div>
+          <input
+            type="range"
+            min={PAYOUT_MIN}
+            max={balance}
+            value={withdrawAmount}
+            onChange={(e) => setWithdrawAmount(Number(e.target.value))}
+            className="w-full h-2 bg-black/60 rounded-lg appearance-none cursor-pointer accent-[#FFD600]"
+          />
+          <div className="flex justify-between items-end gap-2 text-[11px]">
+            <div className="flex flex-col gap-1">
+              <span className="text-white/50 uppercase tracking-[0.2em]">USD</span>
+              <span className="font-black text-white">${usdAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex flex-col gap-1 text-right">
+              <span className="text-white/50 uppercase tracking-[0.2em]">Google Play Bonus</span>
+              <span className="font-black text-[#4285F4]">${googlePlayBonus.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* EXTRACTION GRID */}
       <div className="grid grid-cols-2 gap-4"> {/* Mobile-only layout optimization: strict 2-column layout without responsive breakpoints */}
