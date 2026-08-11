@@ -10,7 +10,7 @@ interface RaffleTicket {
 interface ForensicReceiptsProps {
   transactions: AcolyteTransaction[];
   raffleTickets: RaffleTicket[];
-  acolyteAlias: string;
+  permanentHash: string;
 }
 
 /**
@@ -47,10 +47,10 @@ const formatTimestamp = (ts: any): string => {
   }
 };
 
-const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({ 
-  transactions, 
-  raffleTickets, 
-  acolyteAlias 
+const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
+  transactions,
+  raffleTickets,
+  permanentHash
 }) => {
   const [activeTab, setActiveTab] = useState<'FINANCIAL' | 'RAFFLE'>('FINANCIAL');
 
@@ -139,7 +139,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
                     {/* SECONDARY LINE: EVENT | OWNER */}
                     <div className="flex justify-between items-center border-t border-white/5 pt-2">
                       <span className="text-[9px] text-white/40 uppercase font-black tracking-widest">
-                        EVENT: {ticket.event} | OWNER: @{acolyteAlias.toUpperCase()}
+                        EVENT: {ticket.event} | OWNER: {permanentHash}
                       </span>
                       <span className="text-[7px] text-white/10 uppercase font-bold italic font-mono">
                         TRIPLE_HASH_LAW_ENFORCED
