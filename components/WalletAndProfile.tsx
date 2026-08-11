@@ -130,7 +130,8 @@ const WalletAndProfile: React.FC = () => {
       )}
 
       {/* Mobile-only layout optimization: removes competing max-width and md/sm breakpoints to prevent horizontal clipping, and scales bottom padding to pb-8 to eliminate excess empty spacing */}
-      <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4">
+      {/* print:hidden hides app UI on print so only the print template renders */}
+      <div className="font-mono text-white flex flex-col w-full space-y-8 pb-8 pt-4 px-4 print:hidden">
         
         {/* 1. IDENTITY MATRIX */}
         <AccountGrid
