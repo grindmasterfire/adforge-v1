@@ -223,6 +223,11 @@ const WalletAndProfile: React.FC = () => {
                   ))}
                 </div>
               </div>
+
+              {/* Restored — removal was not approved */}
+              <p className="text-[10px] uppercase font-bold italic text-center mt-auto">
+                "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
+              </p>
             </div>
           </div>
         </div>
