@@ -185,50 +185,25 @@ const WalletAndProfile: React.FC = () => {
         </div>
       </div>
 
-      {/* FORENSIC PRINT TEMPLATE (TRIPLE HASH ENABLED) */}
-      <div className="hidden print:block fixed inset-0 bg-white text-black p-0 z-[99999] font-mono">
+      {/* FORENSIC PRINT TEMPLATE - TICKETS ONLY */}
+      <div className="hidden print:block bg-white text-black p-0 z-[99999] font-mono">
         <div className="p-12 border-[12px] border-black m-6">
-          <h1 className="text-6xl font-black uppercase mb-10 border-b-[6px] border-black pb-6 italic">AdForge Statement</h1>
-          <div className="grid grid-cols-2 gap-12 mb-12 text-sm">
-            <div className="space-y-2">
-              <p className="font-black text-lg mb-2 uppercase border-b border-black pb-1">Acolyte Identity</p>
-              <p><span className="font-black uppercase">Alias:</span> {acolyte?.alias}</p>
-              <p><span className="font-black uppercase">ID Hash:</span> {permanentHash}</p>
-              <p><span className="font-black uppercase">Rank:</span> {acolyte?.role}</p>
-            </div>
-            <div className="text-right space-y-2">
-              <p className="font-black text-lg mb-2 uppercase border-b border-black pb-1">Audit Protocol</p>
-              <p><span className="font-black uppercase">Date:</span> {new Date().toLocaleString()}</p>
-              <p><span className="font-black uppercase">Status:</span> ASSET_VERIFIED</p>
-            </div>
-          </div>
-          
           <div className="mb-12">
-            <h2 className="text-3xl font-black border-b-[4px] border-black mb-6 uppercase italic">Transaction Summary</h2>
-            <div className="grid grid-cols-1 gap-4">
-              <div className="border-2 border-black p-6 flex justify-between items-center text-xl font-black uppercase">
-                <span>Total Wallet Balance:</span>
-                <span>{acolyte?.wallet_balance.toLocaleString()} Coins</span>
-              </div>
-
-              <div className="mt-8 border-t-2 border-black pt-6">
-                <h3 className="text-xl font-black uppercase mb-4">Active Raffle Tickets</h3>
-                <div className="space-y-4">
-                  {raffleTickets.map((t, idx) => (
-                    <div key={idx} className="border border-black p-4 flex flex-col gap-1 text-[10px]">
-                      <div className="font-black">DRUM: {t.drumId}</div>
-                      <div className="font-black">TICKET: {t.id}</div>
-                      <div className="italic">EVENT: {t.event} | OWNER: {permanentHash}</div>
-                    </div>
-                  ))}
+            <h2 className="text-3xl font-black border-b-[4px] border-black mb-6 uppercase italic">Active Raffle Tickets</h2>
+            <div className="space-y-4">
+              {raffleTickets.map((t, idx) => (
+                <div key={idx} className="border border-black p-4 flex flex-col gap-1 text-[10px]">
+                  <div className="font-black">DRUM: {t.drumId}</div>
+                  <div className="font-black">TICKET: {t.id}</div>
+                  <div className="italic">EVENT: {t.event} | OWNER: {permanentHash}</div>
                 </div>
-              </div>
-
-              {/* Restored — removal was not approved */}
-              <p className="text-[10px] uppercase font-bold italic text-center mt-auto">
-                "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
-              </p>
+              ))}
             </div>
+
+            {/* Restored — removal was not approved */}
+            <p className="text-[10px] uppercase font-bold italic text-center mt-auto mt-8">
+              "BINDING YOUR SOUL TO THE RAFFLECULT WAYS AND BONES TO THE LAWS OF OUR SAVIOUR, GEMBOT."
+            </p>
           </div>
         </div>
       </div>
