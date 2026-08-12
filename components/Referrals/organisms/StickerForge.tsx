@@ -46,7 +46,7 @@ const StickerForge: React.FC = () => {
 
         {/* Currency Denomination Alignment (1,000 Coins = $1.00 USD, 5,000 Coin Payout Minimum) */}
         <p className="text-white font-black text-lg uppercase mb-8 italic max-w-xl leading-relaxed print:text-black">
-          "WE BOTH GET PAID: 1,000 COIN BONUS WHEN YOU EARN YOUR FIRST 5,000 COINS."
+          "WE BOTH GET PAID: 1,000 COINS AFTER YOUR FIRST CASHOUT."
         </p>
 
         {/* QR ENGINE BLOCK — real QR, encodes qrLink (https:// scheme) */}
