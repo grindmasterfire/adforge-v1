@@ -93,7 +93,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
           {/* SMS button: opens native SMS with pre-written pitch */}
           <button
             onClick={handleSMS}
-            className="bg-[#FFD600] hover:bg-[#FFF200] text-black font-black uppercase text-xs tracking-[0.3em] px-8 py-4 transition-all active:scale-95 w-full rounded-[4px]"
+            className="bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black uppercase text-xs tracking-[0.3em] px-8 py-4 transition-all active:scale-95 w-full rounded-[4px]"
           >
             SMS
           </button>
@@ -101,7 +101,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
           {/* EMAIL button: opens default mail client with pre-filled fields */}
           <button
             onClick={handleEmail}
-            className="bg-[#FF5E00] hover:bg-[#FF8C42] text-black font-black uppercase text-xs tracking-[0.3em] px-8 py-4 transition-all active:scale-95 w-full rounded-[4px]"
+            className="bg-[#B71C1C] hover:bg-[#D32F2F] text-white font-black uppercase text-xs tracking-[0.3em] px-8 py-4 transition-all active:scale-95 w-full rounded-[4px]"
           >
             EMAIL
           </button>
