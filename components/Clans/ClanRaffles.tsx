@@ -3,26 +3,28 @@ import { MirroredPool } from './constants';
 import { ClanRaffleCard } from './ClanRaffleCard';
 import { ClanRaffleStarterModal } from './ClanRaffleStarterModal';
 // Static clan raffle pool and filter data — extracted to ClanRafflesData.ts to enforce 250-line cap
-import { CLAN_MIRRORED_POOLS, CLAN_RAFFLE_FILTERS } from './ClanRafflesData';
+import { CLAN_RAFFLE_FILTERS } from './ClanRafflesData';
+import { useClanRaffles } from './ClanRafflesData';
 
 interface ClanRafflesProps {
   viewerWeight: number;
   onJoinRaffle: (id: string, qty: number) => void;
+  clanId: string | undefined;
 }
 
 /**
  * ClanRaffles Component
- * 
+ *
  * Replicates the visual structure and interface of RaffleMarketplace.tsx for the
  * exclusive alliance raffle environment. Includes swipeable tab navigation,
- * real-time drum feeds, empty state feedback, and seeder modals.
- * 
+ * real-time drum feeds (fed by live Firestore listener), empty state feedback, and seeder modals.
+ *
  * Sizing Decisions for 375px:
  * - Swipeable tab containers prevent line truncation or layout wrapping on small screens.
  * - Single-column `grid-cols-1` ensures visual density is balanced.
  * - Min-height interactive touch targets of 44px.
  */
-const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle }) => {
+const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle, clanId }) => {
   const [showStarter, setShowStarter] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
   const [currentTime, setCurrentTime] = useState(Date.now());
@@ -31,6 +33,9 @@ const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle })
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+
+  // Live Firestore listener for clan raffles — replaces the static CLAN_MIRRORED_POOLS array
+  const clanRaffles = useClanRaffles(clanId);
 
   // Real-time tick synchronizer (1Hz)
   useEffect(() => {
@@ -55,7 +60,7 @@ const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle })
     scrollRef.current.scrollLeft = scrollLeft - walk;
   };
 
-  const filteredRaffles = CLAN_MIRRORED_POOLS.filter(r => 
+  const filteredRaffles = clanRaffles.filter(r =>
     activeFilter === 'ALL' ? true : r.mirror_type === activeFilter
   );
 
