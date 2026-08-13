@@ -97,7 +97,7 @@ const StickerForge: React.FC = () => {
             onClick={handlePrint}
             className="bg-[#D32F2F] hover:bg-[#FF0000] text-white font-black uppercase text-xs tracking-[0.2em] py-3 px-6 transition-all active:scale-95 rounded-[8px] shadow-2xl border-b-8 border-red-900"
           >
-            PRINT STICKER AD
+            PRINT STICKER
           </button>
           <button
             onClick={handleDownloadQr}
