@@ -1,9 +1,11 @@
 import React from 'react';
-import { AcolyteData } from '../../../types';
-import { useReferralRoster } from '../referralFirestore';
 
 interface BountyRosterProps {
-  acolyte: AcolyteData | null;
+  tier1Recruits: any[];
+  networkRecruits: any[];
+  tier3Count: number;
+  tier4Count: number;
+  loading: boolean;
 }
 
 /**
@@ -12,9 +14,7 @@ interface BountyRosterProps {
  * Human-centric recruitment ledger.
  * Purged: DIRECT CONNECTION STATUS, MEMBER_ALIAS, PROGRESS_NODE labels.
  */
-const BountyRoster: React.FC<BountyRosterProps> = ({ acolyte }) => {
-  // Query live firestore data using the custom hook
-  const { tier1Recruits, networkRecruits, loading } = useReferralRoster(acolyte?.uid);
+const BountyRoster: React.FC<BountyRosterProps> = ({ tier1Recruits, networkRecruits, tier3Count, tier4Count, loading }) => {
 
   if (loading) {
     return (
@@ -33,17 +33,12 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ acolyte }) => {
           <div className="flex flex-col gap-1">
             <h4 className="text-[14px] font-black uppercase tracking-[0.5em] text-[#FAFAFA] italic font-sans">REFERRAL TREE BRANCHES</h4>
           </div>
-          <div className="bg-[#101014] border-2 border-[#FFD600] px-6 py-2.5 rounded-[4px] shadow-[0_0_20px_rgba(255,214,0,0.1)]">
-            <span className="text-[11px] font-black text-[#FFD600] uppercase tracking-widest font-mono">
-              BOUNTY: 1,000 COINS
-            </span>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-2">
           {tier1Recruits.length === 0 ? (
             <div className="bg-[#101014] border border-[#D32F2F]/20 p-6 rounded-[12px] text-center text-xs text-white/30 uppercase tracking-widest font-bold font-mono">
-              [ NO DIRECT ACOLYTES RECRUITED YET ]
+              No direct acolytes recruited yet
             </div>
           ) : (
             tier1Recruits.map((recruit, idx) => {
@@ -60,7 +55,7 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ acolyte }) => {
                     <div className="flex justify-end items-end h-4">
                       {recruit.secured && (
                         <div className="bg-[#FFD600] text-black px-2 py-0.5 rounded-[4px] shadow-[0_0_15px_#FFD600] animate-pulse">
-                          <span className="text-[8px] font-black uppercase tracking-tighter font-mono">[ BOUNTY SECURED ]</span>
+                          <span className="text-[8px] font-black uppercase tracking-tighter font-mono">BOUNTY SECURED</span>
                         </div>
                       )}
                     </div>
@@ -91,7 +86,7 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ acolyte }) => {
         <div className="grid grid-cols-2 gap-3"> {/* Mobile-only layout optimization: forced static 2-column grid layout for extended recruits without breakpoints */}
           {networkRecruits.length === 0 ? (
             <div className="col-span-2 bg-[#101014] border border-white/5 p-6 rounded-[12px] text-center text-xs text-white/20 uppercase tracking-widest font-mono">
-              [ SECONDARY NETWORK LEVEL-2 OFFLINE ]
+              No extended network yet
             </div>
           ) : (
             networkRecruits.map((n, i) => (
@@ -120,6 +115,26 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ acolyte }) => {
           )}
         </div>
       </section>
+
+        {/* TIER 3 + 4 DEEP NETWORK — count only, no aliases (social engineering protection) */}
+        {(tier3Count > 0 || tier4Count > 0) && (
+          <section className="flex flex-col gap-3 font-mono">
+            <div className="flex items-center gap-4 px-2">
+              <h4 className="text-[11px] font-black uppercase tracking-[0.5em] text-white/20 italic font-sans">Deep Network</h4>
+              <div className="h-px flex-1 bg-white/5" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-[#101014] border border-white/5 p-4 rounded-[12px] text-center">
+                <span className="text-[9px] text-white/20 uppercase tracking-widest font-black block mb-2 font-mono">Tier 3</span>
+                <span className="text-2xl font-black text-white/30 font-mono">{tier3Count}</span>
+              </div>
+              <div className="bg-[#101014] border border-white/5 p-4 rounded-[12px] text-center">
+                <span className="text-[9px] text-white/20 uppercase tracking-widest font-black block mb-2 font-mono">Tier 4</span>
+                <span className="text-2xl font-black text-white/30 font-mono">{tier4Count}</span>
+              </div>
+            </div>
+          </section>
+        )}
     </div>
   );
 };

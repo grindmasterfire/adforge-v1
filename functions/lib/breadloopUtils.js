@@ -1,14 +1,17 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getWindowId = exports.DEV_POT_PER_SEAT = void 0;
+exports.getWindowId = void 0;
+exports.getPotPerSeat = getPotPerSeat;
 /**
- * DEV_POT_PER_SEAT
- * Canon: QA stand-in for real AppLovin MAX CPM revenue per
- * confirmed seat. When S2S callbacks are wired in a future
- * sprint this constant is removed and pot_coins grows from
- * real revenue callbacks instead.
+ * getPotPerSeat
+ * Bootstrap placeholder — set config/platform.pot_per_seat to real CPM value when
+ * AppLovin MAX S2S callbacks are wired. No code deploy needed, just update Firestore.
  */
-exports.DEV_POT_PER_SEAT = 100;
+async function getPotPerSeat(db) {
+    const snap = await db.collection('config').doc('platform').get();
+    const val = snap.data()?.pot_per_seat;
+    return typeof val === 'number' ? val : 100;
+}
 /**
  * getWindowId
  * Purpose: Derives the canonical window document ID from any

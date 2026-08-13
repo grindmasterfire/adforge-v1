@@ -33,7 +33,7 @@ async function classifyIntent(apiKey, message) {
     });
     try {
         const response = await ai.models.generateContent({
-            model: 'gemini-2.0-flash-lite',
+            model: 'gemini-3.5-flash-lite',
             contents: [{ role: 'user', parts: [{ text: message }] }],
             config: {
                 systemInstruction: CLASSIFIER_SYSTEM_INSTRUCTION,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import RoomShell from '../RoomShell';
 import { useBrain } from '../../logic/brainfile';
+import { useReferralRoster } from './referralFirestore';
 import RecruitmentHub from './organisms/RecruitmentHub';
 import BountyRoster from './organisms/BountyRoster';
 import StickerForge from './organisms/StickerForge';
@@ -16,6 +17,7 @@ type ReferralsTab = 'HUB' | 'WORKSHEET';
 const Referrals: React.FC = () => {
   const { acolyte } = useBrain();
   const [activeTab, setActiveTab] = useState<ReferralsTab>('HUB');
+  const { tier1Recruits, networkRecruits, tier3Count, tier4Count, loading } = useReferralRoster(acolyte?.uid);
 
   return (
     <RoomShell title="REFERRALS">
@@ -46,8 +48,8 @@ const Referrals: React.FC = () => {
         <div className="animate-in fade-in duration-500">
           {activeTab === 'HUB' ? (
             <div className="flex flex-col space-y-8">
-              <RecruitmentHub acolyte={acolyte} />
-              <BountyRoster acolyte={acolyte} />
+              <RecruitmentHub acolyte={acolyte} tier1Recruits={tier1Recruits} networkRecruits={networkRecruits} tier3Count={tier3Count} tier4Count={tier4Count} loading={loading} />
+              <BountyRoster tier1Recruits={tier1Recruits} networkRecruits={networkRecruits} tier3Count={tier3Count} tier4Count={tier4Count} loading={loading} />
               <StickerForge />
               {/* GEMBOT BRIEFING CARD — bottom of recruitment tab */}
               <div className="bg-[#21222C]/70 backdrop-blur-md p-6 border border-white/10 shadow-[0_0_20px_rgba(255,214,0,0.05)] rounded-[12px]">

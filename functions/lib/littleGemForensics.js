@@ -5,6 +5,7 @@ exports.writeForensicLog = writeForensicLog;
 exports.handleBadActorEvent = handleBadActorEvent;
 const admin = require("firebase-admin");
 const crypto_1 = require("crypto");
+const littleGemSession_1 = require("./littleGemSession");
 /**
  * generateForensicSerial
  * No prior serial-generation logic existed for gembot forensic events;
@@ -37,16 +38,11 @@ async function writeForensicLog(db, uid, messageContent, triggerCategory, trigge
  * writes the forensic log, and posts the canned denial. Keeps littleGem.ts to one call
  * per route instead of duplicating this three-step sequence.
  */
-async function handleBadActorEvent(db, uid, currentClassification, messageContent, triggerCategory, triggerPhraseCategory, cannedResponseText) {
+async function handleBadActorEvent(db, uid, sessionRef, currentClassification, messageContent, triggerCategory, triggerPhraseCategory, cannedResponseText) {
     if (currentClassification !== 'BAD_ACTOR') {
         await db.collection('users').doc(uid).update({ gem_contact_type: 'BAD_ACTOR' });
     }
     await writeForensicLog(db, uid, messageContent, triggerCategory, triggerPhraseCategory);
-    await db.collection(`users/${uid}/hotline_messages`).doc().set({
-        sender: 'LITTLE_GEM',
-        text: cannedResponseText,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: false
-    });
+    await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'LITTLE_GEM', cannedResponseText, false);
 }
 //# sourceMappingURL=littleGemForensics.js.map

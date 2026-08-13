@@ -23,7 +23,7 @@ const getRefDelta = (networkPoints: number): number => {
 };
 
 const getCrewDelta = (rollingPower: number): number => {
-  return Math.min(CREW_MAX_DELTA, (rollingPower / 16000000) * 0.2125);
+  return Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000)); // Canon: base 0.05 fires on crew dock + scales to 0.2625 at 16M rolling power
 };
 
 const calculateSummitMultiplier = (days: number, refPoints: number, crewPower: number): number => {

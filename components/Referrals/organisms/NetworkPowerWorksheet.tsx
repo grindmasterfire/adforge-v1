@@ -1,15 +1,23 @@
 import React from 'react';
+import { AcolyteData } from '../../../types';
+
+interface NetworkPowerWorksheetProps {
+  acolyte: AcolyteData | null;
+  tier2Count?: number;
+  tier3Count?: number;
+  tier4Count?: number;
+}
 
 /**
  * NETWORK_POWER_WORKSHEET
  * Solder: Industrial math list with recruit density counters.
  */
-const NetworkPowerWorksheet: React.FC = () => {
+const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, tier2Count = 0, tier3Count = 0, tier4Count = 0 }) => {
   const tiers = [
-    { label: "TIER 1 (DIRECT)", points: "+10 POWER POINTS", count: 12 },
-    { id: "2", label: "TIER 2 (SECONDARY)", points: "+5 POWER POINTS", count: 8 },
-    { id: "3", label: "TIER 3 (TERTIARY)", points: "+3 POWER POINTS", count: 4 },
-    { id: "4", label: "TIER 4 (QUATERNARY)", points: "+2 POWER POINTS", count: 1 },
+    { label: "TIER 1 (DIRECT)", points: "+10 POWER POINTS", count: acolyte?.referral_count || 0 },
+    { label: "TIER 2 (SECONDARY)", points: "+5 POWER POINTS", count: tier2Count },
+    { label: "TIER 3 (TERTIARY)", points: "+3 POWER POINTS", count: tier3Count },
+    { label: "TIER 4 (QUATERNARY)", points: "+2 POWER POINTS", count: tier4Count },
   ];
 
   return (

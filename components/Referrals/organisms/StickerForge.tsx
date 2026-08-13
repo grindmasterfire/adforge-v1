@@ -24,7 +24,37 @@ const StickerForge: React.FC = () => {
   }, [qrLink]);
 
   const handlePrint = () => {
-    window.print();
+    if (!qrDataUrl) return;
+    // Open isolated print window — avoids React app shell CSS interference
+    const printWindow = window.open('', '', 'height=800,width=600');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>AdForge Referral Sticker</title>
+        <style>
+          body { font-family: monospace; background: white; color: black; margin: 40px; text-align: center; }
+          p { font-size: 16px; font-weight: 900; text-transform: uppercase; font-style: italic; margin-bottom: 24px; }
+          img { width: 200px; height: 200px; display: block; margin: 0 auto 24px; }
+          .link { font-size: 12px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px; }
+          .tagline { font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+          .border { border: 8px solid black; padding: 32px; display: inline-block; width: 80%; }
+        </style>
+      </head>
+      <body>
+        <div class="border">
+          <p>EARN FREE COINS WATCHING ADS. CASH OUT AT $5. WE EACH GET 1,000 COINS WHEN YOU DO.</p>
+          <img src="${qrDataUrl}" alt="AdForge referral QR code" />
+          <div class="link">${adLink}</div>
+          <div class="tagline">EARN, RAFFLE, WIN, REPEAT</div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
   };
 
   const handleDownloadQr = () => {
@@ -40,9 +70,6 @@ const StickerForge: React.FC = () => {
       {/* 1. THE PRINTABLE STICKER CARD */}
       <div id="guerrilla-sticker" className="bg-black border-[4px] border-[#D32F2F] p-6 flex flex-col items-center text-center shadow-2xl relative rounded-[4px] overflow-hidden group print:m-0 print:border-black print:shadow-none print:w-full">
         
-        <h2 className="text-base font-black text-[#FFD600] uppercase tracking-normal mb-6 mt-4 print:text-black italic">
-          ADFORGE RECRUITMENT AD
-        </h2>
 
         {/* Currency Denomination Alignment (1,000 Coins = $1.00 USD, 5,000 Coin Payout Minimum) */}
         <p className="text-white font-black text-lg uppercase mb-8 italic max-w-xl leading-relaxed print:text-black">
@@ -93,17 +120,17 @@ const StickerForge: React.FC = () => {
           }
           #root { background: #FFF !important; }
           .no-print, header, nav, .room-header { display: none !important; }
-          #guerrilla-sticker { 
-            border: 10px solid #000 !important; 
-            background: #FFF !important; 
+          #guerrilla-sticker {
+            border: 10px solid #000 !important;
+            background: #FFF !important;
             color: #000 !important;
             box-shadow: none !important;
-            position: absolute !important;
-            top: 50% !important;
-            left: 50% !important;
-            transform: translate(-50%, -50%) scale(1.1) !important;
-            width: 85% !important;
-            margin: auto !important;
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            transform: none !important;
+            width: 100% !important;
+            margin: 0 !important;
           }
           #guerrilla-sticker * { color: #000 !important; border-color: #000 !important; }
         }

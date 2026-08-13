@@ -36,6 +36,10 @@ export interface NetworkRecruit {
 export function useReferralRoster(uid: string | undefined) {
   const [tier1Recruits, setTier1Recruits] = useState<Tier1Recruit[]>([]);
   const [networkRecruits, setNetworkRecruits] = useState<NetworkRecruit[]>([]);
+  const [tier3Count, setTier3Count] = useState<number>(0);
+  const [tier4Count, setTier4Count] = useState<number>(0);
+  const [tier2Uids, setTier2Uids] = useState<string[]>([]);
+  const [tier3Uids, setTier3Uids] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // 1. Subscribe to Tier 1 Recruits in real time
@@ -110,15 +114,14 @@ export function useReferralRoster(uid: string | undefined) {
           const data = doc.data();
           return {
             tier: 2,
-            alias: data.alias 
-              ? redactAlias(data.alias) 
-              : `AC***_${doc.id.substring(0, 2).toUpperCase()}`,
+            alias: data.alias || `ACOLYTE_0x${doc.id.substring(0, 4).toUpperCase()}`,
             points: 0, // Safe default as instructed
             coins: data.power || 0 // Power mapped to coins
           };
         });
 
         setNetworkRecruits(recruits);
+        setTier2Uids(snapshot.docs.map(d => d.id));
         setLoading(false);
       },
       (error) => {
@@ -130,20 +133,32 @@ export function useReferralRoster(uid: string | undefined) {
     return () => unsubscribe2();
   }, [uid, tier1Recruits]);
 
+  // 3. Subscribe to Tier 3 count (referred_by IN tier2Uids) — count only, no aliases
+  useEffect(() => {
+    if (!uid || tier2Uids.length === 0) { setTier3Count(0); setTier3Uids([]); return; }
+    const q3 = query(collection(db, 'users'), where('referred_by', 'in', tier2Uids.slice(0, 10)), limit(100));
+    const unsub3 = onSnapshot(q3, (snap) => {
+      setTier3Count(snap.docs.length);
+      setTier3Uids(snap.docs.map(d => d.id));
+    }, (error) => { handleFirestoreError(error, OperationType.GET, 'tier3_count'); });
+    return () => unsub3();
+  }, [uid, tier2Uids]);
+
+  // 4. Subscribe to Tier 4 count (referred_by IN tier3Uids) — count only, no aliases
+  useEffect(() => {
+    if (!uid || tier3Uids.length === 0) { setTier4Count(0); return; }
+    const q4 = query(collection(db, 'users'), where('referred_by', 'in', tier3Uids.slice(0, 10)), limit(100));
+    const unsub4 = onSnapshot(q4, (snap) => {
+      setTier4Count(snap.docs.length);
+    }, (error) => { handleFirestoreError(error, OperationType.GET, 'tier4_count'); });
+    return () => unsub4();
+  }, [uid, tier3Uids]);
+
   return {
     tier1Recruits,
     networkRecruits,
+    tier3Count,
+    tier4Count,
     loading
   };
-}
-
-/**
- * Redacts a human alias for the privacy-safe extended network layout.
- * Example: 'Acolyte_Prime' -> 'AC***_ME'
- */
-function redactAlias(alias: string): string {
-  if (alias.length <= 4) return `${alias}***`;
-  const first = alias.substring(0, 2);
-  const last = alias.substring(alias.length - 2);
-  return `${first}***_${last}`;
 }

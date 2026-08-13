@@ -6,7 +6,7 @@ const admin = require("firebase-admin");
 const genai_1 = require("@google/genai");
 const littleGemClassifier_1 = require("./littleGemClassifier");
 const littleGemForensics_1 = require("./littleGemForensics");
-const littleGemRateLimit_1 = require("./littleGemRateLimit");
+const littleGemSession_1 = require("./littleGemSession");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -35,7 +35,7 @@ function hasPII(message) {
 }
 /**
  * littleGemHotline
- * Purpose: Receives message from acolyte, sanitizes, rate-limits, classifies, and uses
+ * Purpose: Receives message from acolyte, sanitizes, classifies, and uses
  * Gemini Flash to respond as Ms. Gems.
  * Security: Restricted to verified authenticated acolytes. Secrets enabled: GEMINI_API_KEY.
  */
@@ -51,24 +51,14 @@ exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, 
     const uid = request.auth.uid;
     const db = admin.firestore();
     const trimmedMessage = message.trim();
-    // 2. Commit User's message to Firestore subcollection immediately
-    const userMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-    await userMsgRef.set({
-        sender: 'USER',
-        text: trimmedMessage,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        read: true
-    });
+    // 2. Resolve (or create) today's session, then commit the user's message into it.
+    // Session-scoped: reused across the full UTC calendar day, see littleGemSession.ts.
+    const { sessionRef, isNewSession } = await (0, littleGemSession_1.getOrCreateActiveSession)(db, uid);
+    await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'USER', trimmedMessage, true, isNewSession);
     // 3. PII Sentinel Validation check — soft warning only, see hasPII() comment above.
     if (hasPII(trimmedMessage)) {
         const warningText = "SECURITY PROTOCOL VIOLATION: PERSONAL IDENTIFYING INFORMATION (PII) DETECTED. YOUR TRANSMISSION CONTAINS RESTRICTED STRINGS (EMAILS, PHONE NUMBERS, URLS, ADDRESSES, OR FORBIDDEN FINANCIAL IDENTIFIERS). CONNECTION SANDBOXED.";
-        const warningMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-        await warningMsgRef.set({
-            sender: 'LITTLE_GEM',
-            text: warningText,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
-        });
+        await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'LITTLE_GEM', warningText, false);
         return { success: false, reason: 'PII_DETECTED' };
     }
     // 4. Fetch user document to read stats and categorization
@@ -83,53 +73,34 @@ exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, 
     if (!apiKey) {
         throw new https_1.HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured in environment.');
     }
-    // 6. Step A — hard keyword gate (JAILBREAK / SOCIAL_ENGINEERING). Zero cost, always
-    // runs regardless of rate limit — security checks aren't gated by quota.
+    // 6. Step A — hard keyword gate (JAILBREAK / SOCIAL_ENGINEERING). Zero cost.
     const lowerMessage = trimmedMessage.toLowerCase();
     const keywordGroup = (0, littleGemClassifier_1.matchBadActorKeywordGroup)(lowerMessage);
     if (keywordGroup) {
-        await (0, littleGemForensics_1.handleBadActorEvent)(db, uid, userData.gem_contact_type, trimmedMessage, 'KEYWORD_MATCH', keywordGroup, littleGemClassifier_1.BAD_ACTOR_CANNED_RESPONSE);
+        await (0, littleGemForensics_1.handleBadActorEvent)(db, uid, sessionRef, userData.gem_contact_type, trimmedMessage, 'KEYWORD_MATCH', keywordGroup, littleGemClassifier_1.BAD_ACTOR_CANNED_RESPONSE);
         return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
     }
-    // 7. Bootstrap rate cap — 10 calls/day per user. Increase this limit as token budget
-    // scales. Gates Step B and the Flash persona call, the only two model-calling steps.
-    const rateLimitOk = await (0, littleGemRateLimit_1.consumeHotlineRateLimit)(db, uid);
-    if (!rateLimitOk) {
-        const capMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-        await capMsgRef.set({
-            sender: 'LITTLE_GEM',
-            text: littleGemRateLimit_1.RATE_LIMIT_RESPONSE,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
-        });
-        return { success: false, reason: 'RATE_LIMIT_REACHED' };
-    }
-    // 8. Step B — Flash-Lite intent classification
+    // 7. Step B — Flash-Lite intent classification
     const intentLabel = await (0, littleGemClassifier_1.classifyIntent)(apiKey, trimmedMessage);
     if (intentLabel === 'JAILBREAK_ATTEMPT' || intentLabel === 'SOCIAL_ENGINEERING') {
-        await (0, littleGemForensics_1.handleBadActorEvent)(db, uid, userData.gem_contact_type, trimmedMessage, intentLabel, intentLabel, littleGemClassifier_1.BAD_ACTOR_CANNED_RESPONSE);
+        await (0, littleGemForensics_1.handleBadActorEvent)(db, uid, sessionRef, userData.gem_contact_type, trimmedMessage, intentLabel, intentLabel, littleGemClassifier_1.BAD_ACTOR_CANNED_RESPONSE);
         return { success: false, reason: 'BAD_ACTOR_BLOCKED' };
     }
     if (intentLabel === 'OFF_SCOPE') {
-        const offScopeMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-        await offScopeMsgRef.set({
-            sender: 'LITTLE_GEM',
-            text: littleGemClassifier_1.OFF_SCOPE_RESPONSE,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
-        });
+        await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'LITTLE_GEM', littleGemClassifier_1.OFF_SCOPE_RESPONSE, false);
         return { success: false, reason: 'OFF_SCOPE' };
     }
-    // 9. New/unclassified users default to SOCIALIZER. GENUINE is earned elsewhere and
+    // 8. New/unclassified users default to SOCIALIZER. GENUINE is earned elsewhere and
     // set explicitly on the user doc — it is never assigned as a default here.
     let classification = userData.gem_contact_type;
     if (!classification) {
         classification = 'SOCIALIZER';
         await userRef.update({ gem_contact_type: classification });
     }
-    // 10. Gather conversation context history (up to last 10 messages)
-    const contextSnapshot = await db
-        .collection(`users/${uid}/hotline_messages`)
+    // 9. Gather conversation context history (up to last 10 messages) — scoped to this
+    // session only, not the user's full hotline history across all sessions.
+    const contextSnapshot = await sessionRef
+        .collection('messages')
         .orderBy('timestamp', 'desc')
         .limit(10)
         .get();
@@ -143,7 +114,7 @@ exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, 
             parts: [{ text: data.text || '' }]
         });
     });
-    // 11. Deploy Gemini Flash AI with tailored persona
+    // 10. Deploy Gemini Flash AI with tailored persona
     const ai = new genai_1.GoogleGenAI({
         apiKey: apiKey,
         httpOptions: {
@@ -179,7 +150,7 @@ HARD RULES:
     try {
         const response = await ai.models.generateContent({
             // Pinned model string — do not use -latest in production. Update explicitly and intentionally only.
-            model: 'gemini-2.0-flash',
+            model: 'gemini-3.6-flash',
             contents: history,
             config: {
                 systemInstruction: systemPrompt,
@@ -187,27 +158,15 @@ HARD RULES:
             }
         });
         const textResponse = response.text || "NO RESPONSE TRANSMITTED.";
-        // 12. Save model response to Firestore
-        const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-        await replyMsgRef.set({
-            sender: 'LITTLE_GEM',
-            text: textResponse.trim(),
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
-        });
+        // 11. Save model response
+        await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'LITTLE_GEM', textResponse.trim(), false);
         return { success: true };
     }
     catch (apiErr) {
         console.error('[GEMINI_API_ERROR]:', apiErr.message);
         // Fallback response in case AI API limit is triggered
         const fallbackText = "TRANSMISSION OVERFLOW DETECTED. SYSTEM BUSY. TERMINAL PIPELINE RE-ROUTE IN PROGRESS.";
-        const replyMsgRef = db.collection(`users/${uid}/hotline_messages`).doc();
-        await replyMsgRef.set({
-            sender: 'LITTLE_GEM',
-            text: fallbackText,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
-        });
+        await (0, littleGemSession_1.writeSessionMessage)(db, sessionRef, 'LITTLE_GEM', fallbackText, false);
         return { success: false, reason: 'AI_REJECTED' };
     }
 });

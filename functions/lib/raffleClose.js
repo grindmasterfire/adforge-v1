@@ -4,6 +4,7 @@ exports.closeRaffle = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
+const raffleForensics_1 = require("./raffleForensics");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -53,6 +54,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
         // 3. Draw a winner cryptographically (Equal Dignity Law) and split the pot 75/15/10
         const potCoins = Math.floor(raffleData.pool || raffleData.pot || 0);
         const { winnerUid, winningTicketSerial, prizeCoins, vaultCoins, platformCoins, drumHash } = (0, raffleCloseEdgeCases_1.drawWinnerAndComputeShares)(ticketsSnap, potCoins);
+        // Compute forensic dataset
+        const forensics = (0, raffleForensics_1.computeForensicDataset)(ticketsSnap, winnerUid, raffleData, 'PUBLIC');
         // Winner UID deleted between ticket purchase and draw — the result stands, no
         // re-roll. Jackpot absorbs into the vault since it can't be delivered.
         const winnerSnap = await db.collection('users').doc(winnerUid).get();
@@ -90,7 +93,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             platform_coins: platformCoins,
             drum_hash: drumHash,
             created_at: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
+            read: false,
+            ...forensics
         });
         // D. Update raffle drum record to closed
         batch.update(raffleRef, {
@@ -114,7 +118,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            created_at: Date.now()
+            created_at: Date.now(),
+            ...forensics
         });
         await batch.commit();
     }
@@ -136,6 +141,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
         await raffleRef.update({ status: 'CLOSING', closing_started_at: Date.now() });
         const potCoins = Math.floor(raffleData.pool || raffleData.pot || 0);
         const { winnerUid, winningTicketSerial, prizeCoins, vaultCoins, platformCoins, drumHash } = (0, raffleCloseEdgeCases_1.drawWinnerAndComputeShares)(ticketsSnap, potCoins);
+        // Compute forensic dataset
+        const forensics = (0, raffleForensics_1.computeForensicDataset)(ticketsSnap, winnerUid, raffleData, 'CLAN');
         const winnerSnap = await db.collection('users').doc(winnerUid).get();
         if (!winnerSnap.exists) {
             await (0, raffleCloseEdgeCases_1.handleUnclaimedWinner)(db, raffleRef, winnerUid, prizeCoins, drumHash, winningTicketSerial);
@@ -168,7 +175,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             platform_coins: platformCoins,
             drum_hash: drumHash,
             created_at: admin.firestore.FieldValue.serverTimestamp(),
-            read: false
+            read: false,
+            ...forensics
         });
         batch.update(raffleRef, {
             status: 'CLOSED',
@@ -198,7 +206,8 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            created_at: Date.now()
+            created_at: Date.now(),
+            ...forensics
         });
         await batch.commit();
     }

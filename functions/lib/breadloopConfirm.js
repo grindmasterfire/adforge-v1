@@ -148,6 +148,7 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
     const sessionRef = db.collection('breadloop_sessions').doc();
     const sessionId = sessionRef.id;
     const sessionDate = now.toISOString().split('T')[0];
+    const potPerSeat = await (0, breadloopUtils_1.getPotPerSeat)(db);
     // Create or update window document atomically
     const windowSnap = await windowRef.get();
     if (!windowSnap.exists) {
@@ -158,7 +159,7 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
             window_end: admin.firestore.Timestamp.fromDate(windowEnd),
             status: 'OPEN',
             seat_count: 1,
-            pot_coins: breadloopUtils_1.DEV_POT_PER_SEAT,
+            pot_coins: potPerSeat,
             winner_uid: null,
             prize_coins: 0,
             vault_coins: 0,
@@ -170,7 +171,7 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
         // Subsequent seats increment counters
         batch.update(windowRef, {
             seat_count: admin.firestore.FieldValue.increment(1),
-            pot_coins: admin.firestore.FieldValue.increment(breadloopUtils_1.DEV_POT_PER_SEAT)
+            pot_coins: admin.firestore.FieldValue.increment(potPerSeat)
         });
     }
     // Write seat document

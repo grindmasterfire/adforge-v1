@@ -4,6 +4,11 @@ import NetworkPowerWorksheet from './NetworkPowerWorksheet';
 
 interface RecruitmentHubProps {
   acolyte: AcolyteData | null;
+  tier1Recruits?: any[];
+  networkRecruits?: any[];
+  tier3Count?: number;
+  tier4Count?: number;
+  loading?: boolean;
 }
 
 // Single source of truth for referral domain — avoids hardcoding across handlers
@@ -14,7 +19,7 @@ const REFERRAL_BASE = 'adforge.win';
  * Role: Human-centric control node for expansion.
  * Purged: ACTIVE_SOLDER_UPLINK, redundant labels.
  */
-const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
+const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruits = [], tier3Count = 0, tier4Count = 0 }) => {
   const [copied, setCopied] = useState(false);
 
   // RE-SOLDER: Read real referral_code field populated on user profile to properly route system attributes
@@ -114,7 +119,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
           <div className="absolute inset-0 bg-gradient-to-t from-[#FFD600]/5 to-transparent pointer-events-none" />
           <span className="text-[10px] text-[#FF5E00] font-black uppercase tracking-widest mb-4">REFERRAL MULTIPLIER</span>
           <div className="text-7xl font-black text-[#FFD600] mb-2 font-mono drop-shadow-[0_0_20px_rgba(255,214,0,0.3)]">
-            {currentMult.toFixed(2)}x
+            {currentMult.toFixed(4)}x
           </div>
         </div>
 
@@ -124,7 +129,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
           </div>
 
           {/* THE NETWORK POWER WORKSHEET SOLDER */}
-          <NetworkPowerWorksheet />
+          <NetworkPowerWorksheet acolyte={acolyte} tier2Count={networkRecruits?.length || 0} tier3Count={tier3Count} tier4Count={tier4Count} />
         </div>
       </div>
 
