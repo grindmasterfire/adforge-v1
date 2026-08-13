@@ -128,16 +128,6 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte }) => {
         </div>
       </div>
 
-      {/* GEMBOT BRIEFING CARD */}
-      <div className="bg-[#21222C]/70 backdrop-blur-md p-6 border border-white/10 shadow-[0_0_20px_rgba(255,214,0,0.05)] rounded-[12px]">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-3 h-3 bg-[#FFD600] animate-pulse rounded-full shadow-[0_0_10px_#FFD600]" />
-          <span className="text-[10px] text-[#FFD600] font-black uppercase tracking-[0.4em] italic font-sans">Gembot: Recruitment Control</span>
-        </div>
-        <p className="text-[11px] text-white/50 italic leading-relaxed font-sans">
-          This room is your expansion terminal. Your referral link is permanent — it never changes and every signup through it is recorded to your network forever. Share it everywhere: in a text, an email, a post, a sticker on a telephone pole. The QR code below encodes the same link for physical distribution. When someone joins through your link and cashes out for the first time, you both receive 1,000 coins automatically — no action required. The larger your network grows, the higher your Referral Coefficient climbs, and the closer you get to the Sky Limit. This is the only engine that works while you sleep.
-        </p>
-      </div>
     </div>
   );
 };
