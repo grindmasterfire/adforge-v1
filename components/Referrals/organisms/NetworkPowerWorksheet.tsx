@@ -33,7 +33,24 @@ const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, 
           </div>
         ))}
       </div>
-      
+
+      {/* NETWORK POWER TOTAL — shows cumulative referral_points and progress to 10K ceiling */}
+      <div className="flex flex-col gap-3 border-y border-white/5 py-6">
+        <div className="text-[10px] text-white/40 uppercase tracking-widest font-black">NETWORK POWER</div>
+
+        <div className="flex justify-between items-center mb-3">
+          <span className="text-[12px] font-black text-[#FFD600]">{acolyte?.referral_points || 0} / 10,000</span>
+          <span className="text-[10px] text-white/40">{Math.round(((acolyte?.referral_points || 0) / 10000) * 100)}%</span>
+        </div>
+
+        <div className="h-3 bg-black/40 border border-white/10 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-[#D32F2F] to-[#FFD600] transition-all duration-500"
+            style={{ width: `${Math.min(100, ((acolyte?.referral_points || 0) / 10000) * 100)}%` }}
+          />
+        </div>
+      </div>
+
       <div className="bg-black/40 border border-[#FFD600]/20 p-4 rounded-[8px] text-center shadow-inner">
         <p className="text-[10px] font-black text-[#FFD600] uppercase tracking-widest leading-relaxed font-mono">
           10,000 TOTAL NETWORK POWER = 1.25x MAX COEFFICIENT.
