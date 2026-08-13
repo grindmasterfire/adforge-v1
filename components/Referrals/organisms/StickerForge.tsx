@@ -86,11 +86,11 @@ const StickerForge: React.FC = () => {
       <div className="p-6 border border-white/5 bg-[#21222C]/40 rounded-[12px] shadow-inner flex flex-col gap-6 no-print">
         <div className="flex items-center gap-4">
           <div className="w-2 h-2 rounded-full bg-[#FFD600] animate-pulse shadow-[0_0_10px_#FFD600]" />
-          {/* Copy pass: internal "GEMBOT INTEL" identifier partially retained per approved copy (Gembot: Guerrilla Distribution) */}
-          <span className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic">Gembot: Guerrilla Distribution</span>
+          {/* Gembot card: Recruitment Control — directional copy explaining the room's purpose */}
+          <span className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic">Gembot: Recruitment Control</span>
         </div>
         <p className="text-[11px] text-white/50 font-mono uppercase leading-loose tracking-[0.1em] italic text-center max-w-2xl mx-auto font-bold">
-          "ADFORGE IS A HUMAN PRODUCTION CO-OP. YOUR RECRUITMENT AD IS YOUR CONTRIBUTION TO THE PLATFORM'S STABILITY. MAINTAIN THE INTEGRITY OF THE NETWORK. RECRUIT. REAP. REPEAT."
+          "This room is your expansion terminal. Your referral link is permanent — it never changes and every signup through it is recorded to your network forever. Share it everywhere: in a text, an email, a post, a sticker on a telephone pole. The QR code below encodes the same link for physical distribution. When someone joins through your link and cashes out for the first time, you both receive 1,000 coins automatically — no action required. The larger your network grows, the higher your Referral Coefficient climbs, and the closer you get to the Sky Limit. This is the only engine that works while you sleep."
         </p>
       </div>
 
