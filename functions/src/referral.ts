@@ -70,7 +70,31 @@ export const registerReferral = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Acolytes cannot refer themselves.');
   }
 
-  // 5. Atomic write batch to persist the referral node and update counts
+  // 5. Atomic write batch to persist the referral node and credit ancestors by tier
+  // Walk the referred_by chain up to 4 levels, collecting ancestors and canon points
+  const tierPointsMap = { 0: 10, 1: 5, 2: 3, 3: 2 }; // Tier 1-4 canon points per recruit
+  const ancestorChain: { uid: string; tier: number; points: number }[] = [];
+
+  let currentUid: string | undefined = referrerUid;
+  let tier = 0;
+
+  while (currentUid && tier < 4) {
+    ancestorChain.push({
+      uid: currentUid,
+      tier: tier + 1,
+      points: tierPointsMap[tier as keyof typeof tierPointsMap]
+    });
+
+    try {
+      const doc = await db.collection('users').doc(currentUid).get();
+      currentUid = doc.data()?.referred_by;
+    } catch {
+      break;
+    }
+    tier++;
+  }
+
+  // Build atomic batch: update current user and credit all ancestors
   const batch = db.batch();
 
   // Update current user's referred_by pointer
@@ -78,11 +102,22 @@ export const registerReferral = onCall(async (request) => {
     referred_by: referrerUid
   });
 
-  // Increment invite count and award 100 base network points/bounties to the referrer
-  const referrerRef = db.collection('users').doc(referrerUid);
-  batch.update(referrerRef, {
-    referral_count: admin.firestore.FieldValue.increment(1),
-    referral_points: admin.firestore.FieldValue.increment(100) // Default start point allocation
+  // Credit each ancestor tier with canon points
+  ancestorChain.forEach((ancestor) => {
+    const ancestorRef = db.collection('users').doc(ancestor.uid);
+    const updates: any = {
+      referral_points: admin.firestore.FieldValue.increment(ancestor.points)
+    };
+
+    // Tier 1 (direct referrer): +10 points and increment referral_count
+    // Tier 2: +5 points only
+    // Tier 3: +3 points only
+    // Tier 4: +2 points only
+    if (ancestor.tier === 1) {
+      updates.referral_count = admin.firestore.FieldValue.increment(1);
+    }
+
+    batch.update(ancestorRef, updates);
   });
 
   await batch.commit();
