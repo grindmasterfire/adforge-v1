@@ -19,7 +19,7 @@ import { db, handleFirestoreError, OperationType } from '../logic/firebase';
  * Updated: UI refinement - Removed competing desktop max-width constraints, optimized bottom padding, and removed desktop scale breakpoints on logout.
  */
 const WalletAndProfile: React.FC = () => {
-  const { acolyte, updateAlias, transactions, logout, inboxItems, markInboxRead, loading } = useBrain();
+  const { acolyte, summitEngine, updateAlias, transactions, logout, inboxItems, markInboxRead, loading } = useBrain();
   const [aliasInput, setAliasInput] = useState('');
 
   // Solder Permanent Hash
@@ -136,6 +136,7 @@ const WalletAndProfile: React.FC = () => {
           {/* 1. IDENTITY MATRIX */}
           <AccountGrid
             acolyte={acolyte}
+            multiplier={summitEngine.multiplier}
             aliasInput={aliasInput}
             onAliasChange={setAliasInput}
             onAliasBlur={handleAliasBlur}

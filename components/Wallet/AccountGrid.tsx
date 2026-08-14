@@ -3,6 +3,7 @@ import { AcolyteData } from '../../types';
 
 interface AccountGridProps {
   acolyte: AcolyteData | null;
+  multiplier: number;
   aliasInput: string;
   onAliasChange: (val: string) => void;
   onAliasBlur: () => void;
@@ -29,6 +30,7 @@ const Label: React.FC<{ text: string }> = ({ text }) => (
  */
 const AccountGrid: React.FC<AccountGridProps> = ({
   acolyte,
+  multiplier,
   aliasInput,
   onAliasChange,
   onAliasBlur,
@@ -113,7 +115,7 @@ const AccountGrid: React.FC<AccountGridProps> = ({
       <Card>
         <Label text="Daily Multiplier" />
         <div className="text-2xl font-black text-[#FFD600] font-mono pb-2 tracking-tighter shadow-[#FFD600]/5">
-          {acolyte ? `${acolyte.multiplier.toFixed(4)}x` : '1.0000x'}
+          {`${multiplier.toFixed(4)}x`}
         </div>
       </Card>
     </div>
