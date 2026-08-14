@@ -54,7 +54,11 @@ const StickerForge: React.FC = () => {
       </html>
     `);
     printWindow.document.close();
-    printWindow.print();
+    // setTimeout releases main thread before print dialog opens — prevents app freeze on cancel
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
   };
 
   const handleDownloadQr = () => {
