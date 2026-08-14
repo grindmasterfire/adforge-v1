@@ -27,7 +27,6 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
   const eternalId = acolyte?.referral_code || "-------";
   const adLink = `https://${REFERRAL_BASE}/join?ref=${eternalId}`;
 
-  const totalPoints = acolyte?.referral_points || 0;
   const { summitEngine } = useBrain();
   const currentMult = summitEngine.multiplier;
 
