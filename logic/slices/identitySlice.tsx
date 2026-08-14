@@ -208,7 +208,10 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
         unsub = onSnapshot(doc(db, "users", user.uid), async (snap) => {
           if (!snap.exists()) await forceIdentitySolder(user.uid);
           else {
-            setAcolyte(mapUserDocToAcolyte(user.uid, snap.data(), crewPower));
+            // Crew delta requires server-side power_log read (settleArrears.ts).
+            // Client display uses 0 for undocked users; docked users show base 0.05 floor only.
+            const effectiveCrewPower = snap.data().crew_id ? crewPower : 0;
+            setAcolyte(mapUserDocToAcolyte(user.uid, snap.data(), effectiveCrewPower));
             setLoading(false);
             if (currentViewRef.current === ViewState.SPLASH || currentViewRef.current === ViewState.LOGIN) setView(ViewState.MAINNAV);
           }

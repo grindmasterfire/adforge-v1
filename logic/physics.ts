@@ -1,5 +1,5 @@
 /**
- * AdForge Physics Engine V1.3 - THE CONSTITUTION
+ * AdForge Physics Engine V1- THE CONSTITUTION
  * The Law: 1000 Coins = $1.00 USD.
  * Protocol: Summit Multiplier Delta Algorithm & Cleave Laws.
  */
@@ -59,10 +59,10 @@ export const getRefDelta = (networkPoints: number): number => {
 };
 
 export const getCrewDelta = (rollingPower: number): number => {
-  // Fix: was `0.05 + (...)` — an unconditional floor that fired even at
-  // rollingPower === 0, producing a non-zero multiplier (~1.0184x) for users
-  // with zero streak, zero referrals, and zero/no crew power.
-  return Math.min(CREW_MAX_DELTA, (rollingPower / 16000000) * 0.2125);
+  // Canon: base 0.05 fires only when docked (rollingPower > 0).
+  // Undocked users (rollingPower === 0) receive no crew delta.
+  if (rollingPower === 0) return 0.00;
+  return Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000));
 };
 
 export const calculateSummitMultiplier = (

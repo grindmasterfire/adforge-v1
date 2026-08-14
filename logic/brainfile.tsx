@@ -3,6 +3,7 @@ import { ViewState, BrainContextType } from '../types';
 import { useLedger } from './slices/ledgerSlice';
 import { useSocial } from './slices/socialSlice';
 import { useIdentity } from './slices/identitySlice';
+import { getStreakDelta, getRefDelta, getCrewDelta, calculateSummitMultiplier } from './physics';
 
 /**
  * ADFORGE_BRAIN_SWITCHBOARD_V1.3
@@ -14,6 +15,7 @@ const BrainContext = createContext<BrainContextType | undefined>(undefined);
 export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [view, setView] = useState<ViewState>(ViewState.SPLASH);
   const [crewPower, setCrewPower] = useState(0);
+  const [summitEngine, setSummitEngine] = useState({ ds: 0, dr: 0, dc: 0, multiplier: 1.0 });
   
   // 1. DOCK SOVEREIGN SLICES
   const identity = useIdentity(crewPower, setView, view);
@@ -34,16 +36,29 @@ export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (effectivePower !== crewPower) setCrewPower(effectivePower);
   }, [social.crew?.total_power, (social.crew as any)?.power_log, crewPower]);
 
-  // 3. TRIGGER SYSTEM SETTLEMENTS (ARREARS ENGINE)
+  // 3. SUMMIT ENGINE: Calculate canonical multiplier from live inputs
+  useEffect(() => {
+    if (!identity.acolyte) {
+      setSummitEngine({ ds: 0, dr: 0, dc: 0, multiplier: 1.0 });
+      return;
+    }
+    const ds = getStreakDelta(identity.acolyte.streak);
+    const dr = getRefDelta(identity.acolyte.referral_points);
+    const dc = getCrewDelta(crewPower);
+    const multiplier = calculateSummitMultiplier(identity.acolyte.streak, identity.acolyte.referral_points, crewPower);
+    setSummitEngine({ ds, dr, dc, multiplier });
+  }, [identity.acolyte, crewPower]);
+
+  // 4. TRIGGER SYSTEM SETTLEMENTS (ARREARS ENGINE)
   useEffect(() => {
     if (view === ViewState.MAINNAV && identity.acolyte) {
       ledger.settleArrears();
     }
   }, [view, identity.acolyte]);
 
-  // 4. CONSOLIDATED CONTEXT VALUE
+  // 5. CONSOLIDATED CONTEXT VALUE
   const brainValue: BrainContextType = {
-    view, setView, acolyte: identity.acolyte, crew: social.crew, transactions: ledger.transactions, loading: identity.loading,
+    view, setView, acolyte: identity.acolyte, crew: social.crew, transactions: ledger.transactions, loading: identity.loading, summitEngine,
     inboxItems: ledger.inboxItems,
     markInboxRead: ledger.markInboxRead,
     updateBalanceWithReceipt: ledger.updateBalanceWithReceipt,

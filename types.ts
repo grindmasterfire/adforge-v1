@@ -152,6 +152,7 @@ export interface BrainContextType {
   crew: CrewData | null;
   transactions: AcolyteTransaction[];
   loading: boolean;
+  summitEngine: { ds: number; dr: number; dc: number; multiplier: number };
   updateBalanceWithReceipt: (
     amount: number,
     target: LedgerImpact,

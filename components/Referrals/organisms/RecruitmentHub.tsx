@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AcolyteData } from '../../../types';
+import { useBrain } from '../../../logic/brainfile';
 import NetworkPowerWorksheet from './NetworkPowerWorksheet';
 
 interface RecruitmentHubProps {
@@ -27,8 +28,8 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
   const adLink = `https://${REFERRAL_BASE}/join?ref=${eternalId}`;
 
   const totalPoints = acolyte?.referral_points || 0;
-  // Coefficient Physics: 1.00 base + (points / 40000)
-  const currentMult = 1.00 + (totalPoints / 40000);
+  const { summitEngine } = useBrain();
+  const currentMult = summitEngine.multiplier;
 
   // Copy link to clipboard with transient feedback
   const handleCopy = () => {
