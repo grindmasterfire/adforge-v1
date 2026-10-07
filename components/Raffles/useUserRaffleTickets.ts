@@ -50,7 +50,7 @@ export function useUserRaffleTickets(uid: string | undefined): TicketData[] {
             };
           }));
           const liveTickets = Array.from(ticketMap.values()).flat();
-          if (liveTickets.length > 0) setTickets(liveTickets);
+          setTickets(liveTickets); // Unconditional — allows ACTIVE STAKES to clear when last ticket is consumed
         });
         unsubscribers.push(unsubTicket);
       });

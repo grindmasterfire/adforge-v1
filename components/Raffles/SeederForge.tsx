@@ -24,7 +24,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
   const [name, setName] = useState(''); // Inline comment: Dynamic text tracking drum moniker
   const [price, setPrice] = useState<string>(''); // Inline comment: Dynamic text tracking ticket cost
   const [stake, setStake] = useState<string>(''); // Inline comment: Dynamic text tracking opening purchase size
-  const [type, setType] = useState<RaffleType>(forcedType ?? (allowedTypes && allowedTypes.length > 0 ? allowedTypes[0] : 'DAILY_CAPPED')); // Inline comment: Changed initial state default to DAILY_CAPPED and added forcedType fallback support
+  const [type, setType] = useState<RaffleType>(forcedType ?? (allowedTypes && allowedTypes.length > 0 ? allowedTypes[0] : 'CAPPED')); // 'CAPPED' is the valid default — 'DAILY_CAPPED' does not exist in RaffleType union
 
   const isStakeBelowMin = stake !== '' && (parseInt(stake) || 0) < MIN_STAKE;
 

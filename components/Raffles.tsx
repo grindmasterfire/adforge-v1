@@ -3,7 +3,7 @@
  * Protocol: Clean, flexible, responsive layout container.
  * Updated: Removed legacy desktop max-width constraints on the inner wrapper.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 // Import db reference and handleFirestoreError utility
@@ -36,6 +36,19 @@ const Raffles: React.FC = () => {
   const [raffles, setRaffles] = useState<RaffleData[]>([]);
 
   const tickets = useUserRaffleTickets(acolyte?.uid);
+
+  // Count owned tickets per drumId — no new subscriptions, derived from live ticket feed
+  const ownedByDrum = useMemo(() => {
+    const map = new Map<string, number>();
+    tickets.forEach(t => map.set(t.drumId, (map.get(t.drumId) || 0) + 1));
+    return map;
+  }, [tickets]);
+
+  // Merge owned count into each raffle so DrumMonitor odds + jackpot ticker reflect reality
+  const rafflesWithOwned = useMemo(() =>
+    raffles.map(r => ({ ...r, owned: ownedByDrum.get(r.id) || 0 })),
+  [raffles, ownedByDrum]);
+
   // Store closed histories of user-attended raffle drums
   const [history, setHistory] = useState<RaffleData[]>([]);
 
@@ -63,7 +76,7 @@ const Raffles: React.FC = () => {
     return () => {
       if (acolyte?.hasWinningCelebration) clearCelebration();
     };
-  }, [acolyte?.hasWinningCelebration]);
+  }, [acolyte?.hasWinningCelebration, clearCelebration]); // clearCelebration added — omitting stable callbacks still triggers exhaustive-deps lint
 
   useEffect(() => {
     const q = query(
@@ -84,7 +97,7 @@ const Raffles: React.FC = () => {
           members: d.memberCount,
           expiry: d.expiry,
           type: d.type,
-          tier: d.type === 'DAILY_CAPPED' || d.type === 'DAILY_UNCAPPED' ? 'ORANGE' : 
+          tier: d.type === 'CAPPED' || d.type === 'DAILY_UNCAPPED' ? 'ORANGE' : // 'CAPPED' is correct — 'DAILY_CAPPED' is not a valid RaffleType
                 d.type === 'WEEKLY' ? 'WHITE' :
                 d.type === 'MEGA_21' ? 'RED' :
                 d.type === 'PRIVATE_MONTHLY' ? 'GOLD' : 'ORANGE',
@@ -93,7 +106,7 @@ const Raffles: React.FC = () => {
           status: d.status,
         };
       });
-      if (live.length > 0) setRaffles(live);
+      setRaffles(live); // Unconditional — empty snapshot correctly clears stale list
     });
     return () => unsubscribe();
   }, []);
@@ -176,7 +189,7 @@ const Raffles: React.FC = () => {
                 {/* isJoining blocks double-submission while a join request is in flight */}
                 <div className={isJoining ? 'opacity-50 pointer-events-none transition-opacity' : 'transition-opacity'}>
                   <RaffleMarketplace
-                    raffles={raffles}
+                    raffles={rafflesWithOwned}
                     onJoin={handleJoin}
                     highlightId={highlightRaffleId}
                     onHighlightConsumed={() => setHighlightRaffleId(null)}
@@ -187,11 +200,11 @@ const Raffles: React.FC = () => {
                 <GembotIntelCard />
               </>
             ) : (
-              <RaffleInventory 
-                tickets={tickets} 
-                history={history} 
-                raffles={raffles} 
-                onTicketClick={handleTicketTunnel} 
+              <RaffleInventory
+                tickets={tickets}
+                history={history}
+                raffles={rafflesWithOwned}
+                onTicketClick={handleTicketTunnel}
               />
             )}
           </div>
