@@ -45,7 +45,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
 
     const q = query(
       collection(db, 'crews', crewId, 'enclave_messages'),
-      orderBy('timestamp', 'order' in db ? 'asc' : 'desc'),
+      orderBy('timestamp', 'desc'), // Fetch 50 most recent; client re-sorts desc in render
       limit(50)
     );
 
@@ -62,11 +62,9 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
         } as EnclaveMessage;
       });
 
-      if (msgs.length > 0) {
-        // Show ascending or descending depending on layout order (reversing is done in render)
-        const sorted = [...msgs].sort((a, b) => b.timestamp - a.timestamp);
-        setMessages(sorted);
-      }
+      // Unconditional — allows chat to clear when all messages are deleted; client sorts desc
+      const sorted = [...msgs].sort((a, b) => b.timestamp - a.timestamp);
+      setMessages(sorted);
     }, (errSnap) => {
       handleFirestoreError(errSnap, OperationType.GET, `crews/${crewId}/enclave_messages`);
     });

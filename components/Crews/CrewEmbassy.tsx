@@ -11,7 +11,7 @@ interface CrewEmbassyProps { // Inline comment: Interface defining contract for 
   signalsList: any[]; // Inline comment: Reactive live broadcast signal streams
   membersList: any[]; // Inline comment: Member profiles active within this target unit
   postSignal: (content: string, isPrivate: boolean, isEnclave: boolean) => void; // Inline comment: Action to broadcast signal
-  matrixAction: (actionType: string, targetUid: string, payload?: any) => Promise<any>; // Inline comment: General action router
+  matrixAction: (targetUid: string, actionType: string, payload?: any) => Promise<any>; // Inline comment: General action router — uid FIRST, action second (matches socialSlice.tsx signature)
   applyToCrew: (crewId: string, statement: string) => Promise<any>; // Inline comment: Submission handler for applications
   onBack: () => void; // Inline comment: Return to main registry callback
 } // Inline comment: End of props interface definition

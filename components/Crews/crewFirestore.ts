@@ -64,7 +64,6 @@ export function useCrewRealtimeData(crewId: string | null) {
         });
 
         setRegistryCrews(mappedCrews);
-        console.log("DIAG_REGISTRY_CREWS:", mappedCrews.length, JSON.stringify(mappedCrews));
       } catch (err) {
         // Forward firestore errors securely through the system logger
         handleFirestoreError(err, OperationType.GET, 'crews');
@@ -96,13 +95,6 @@ export function useCrewRealtimeData(crewId: string | null) {
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        console.log("DIAG_MEMBERS_SNAPSHOT: crewId =", crewId);
-        console.log("DIAG_MEMBERS_SNAPSHOT: auth.currentUser =", auth.currentUser ? { uid: auth.currentUser.uid, isAnonymous: auth.currentUser.isAnonymous } : null);
-        console.log("DIAG_MEMBERS_SNAPSHOT: snapshot.docs.length =", snapshot.docs.length);
-        snapshot.docs.forEach(doc => {
-          console.log("DIAG_MEMBERS_SNAPSHOT: Doc UID =", doc.id, "alias =", doc.data().alias, "crew_id =", doc.data().crew_id);
-        });
-
         const rawMembers = snapshot.docs.map(doc => {
           const data = doc.data();
           return {
@@ -122,11 +114,9 @@ export function useCrewRealtimeData(crewId: string | null) {
           };
         });
 
-        if (rawMembers.length > 0) {
-          // Delegate to mathematical pyramid distribution algorithms
-          const scored = calculateThePyramid(rawMembers);
-          setMembersList(scored);
-        }
+        // Unconditional — allows member list to clear when the last member leaves the crew
+        const scored = calculateThePyramid(rawMembers);
+        setMembersList(scored);
       },
       (err) => {
         handleFirestoreError(err, OperationType.GET, `users_crew_${crewId}`);
@@ -167,9 +157,7 @@ export function useCrewRealtimeData(crewId: string | null) {
           };
         });
 
-        if (mappedSignals.length > 0) {
-          setSignalsList(mappedSignals);
-        }
+        setSignalsList(mappedSignals); // Unconditional — allows signal feed to clear when all signals are removed
       },
       (err) => {
         handleFirestoreError(err, OperationType.GET, `crews/${crewId}/signals`);

@@ -64,7 +64,7 @@ const Crews: React.FC = () => {
   }, [acolyte?.uid, membersList, isArchitect]);
   const currentCrewData = useMemo(() => {
     if (selectedCrewId) return registryCrews.find(c => c.id === selectedCrewId);
-    if (isInCrew) return (crew as RegistryCrew) || registryCrews.find(c => c.id === acolyte?.crew_id);
+    if (isInCrew) return registryCrews.find(c => c.id === acolyte?.crew_id) || (crew as RegistryCrew); // registryCrews has full enriched shape — prefer it; cast is fallback only
     if (isArchitect) return registryCrews[0] || null;
     return null;
   }, [selectedCrewId, isInCrew, acolyte?.crew_id, isArchitect, crew, registryCrews]);
