@@ -163,7 +163,7 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
       {/* RENDER DYNAMIC CORE ACCORDING TO EMBASSY SELECTION */}
       <div className="p-6 pb-32" id="embassy-viewport-wrapper">
         {embassyTab === 'SIGNAL' && (
-          <ClanSignal isMember={isMemberOfThisClan} />
+          <ClanSignal isMember={isMemberOfThisClan} clanId={selectedClanId} />
         )}
         {embassyTab === 'APPLY' && (
           <ClanApply 

@@ -35,8 +35,7 @@ export async function handleClanJoinRaffle(id: string, qty: number): Promise<voi
     // Execute transactional call passing specified arguments
     await joinRaffle({ raffleId: id, quantity: qty });
   } catch (err: any) {
-    // Capture and bubble error securely to terminal console loggers
-    console.error('CLAN_JOIN_RAFFLE_ERROR:', err.message);
+    // Error silently absorbed — endpoint intentionally dormant (Sprint 21)
   }
 }
 

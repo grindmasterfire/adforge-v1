@@ -76,7 +76,6 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
       setIsSubmitting(false);
       onClose();
     } catch (error: any) {
-      console.error("[CLAN_SEED_RAFFLE_ERROR]", error);
       setIsSubmitting(false);
       const msg = error?.message || 'FAILED TO SEED DRUM';
       setErrorMsg(msg.toUpperCase());

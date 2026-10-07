@@ -40,7 +40,6 @@ export const ClanBridge: React.FC = () => {
 
   // Real-time listeners for active Clan doc and Satellite Crews
   useEffect(() => {
-    console.log('[CLAN_BRIDGE] useEffect fired, clan_id:', acolyte?.clan_id);
     if (!acolyte?.clan_id) {
       setClanVitals(null);
       setSatellites([]);
@@ -52,7 +51,6 @@ export const ClanBridge: React.FC = () => {
 
     const clanRef = doc(db, 'clans', acolyte.clan_id);
     const unsubClan = onSnapshot(clanRef, (docSnap) => {
-      console.log('[CLAN_BRIDGE] clan snapshot received:', docSnap.exists(), docSnap.data());
       if (docSnap.exists()) {
         const data = docSnap.data();
         setClanVitals({
@@ -68,7 +66,6 @@ export const ClanBridge: React.FC = () => {
         setClanVitals(null);
       }
     }, (error) => {
-      console.log('[CLAN_BRIDGE] clan snapshot ERROR:', error);
       handleFirestoreError(error, OperationType.GET, `clans/${acolyte.clan_id}`);
     });
 
@@ -79,7 +76,6 @@ export const ClanBridge: React.FC = () => {
     );
 
     const unsubCrews = onSnapshot(crewsQuery, (snapshot) => {
-      console.log('[CLAN_BRIDGE] members snapshot received, count:', snapshot.docs.length);
       const loaded: SatelliteCrew[] = snapshot.docs.map(docSnap => {
         const data = docSnap.data();
         return {
@@ -103,7 +99,6 @@ export const ClanBridge: React.FC = () => {
       setSatellites(padded);
       setVitalsLoading(false);
     }, (error) => {
-      console.log('[CLAN_BRIDGE] members ERROR:', error);
       handleFirestoreError(error, OperationType.GET, 'crews');
     });
 
