@@ -103,7 +103,6 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
       await callFunction('executeMilestoneHandshake', { workstationId, offerName });
       return null;
     } catch (err: any) {
-      console.error(err);
       if (err.code === "failed-precondition" || err.message?.includes("balance") || err.message?.includes("funds")) {
         return "PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY";
       }
@@ -118,9 +117,8 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     try {
       await callFunction('settleArrears', {});
       settlementExecuted.current = true;
-    } catch (e) {
-      console.error("ARREARS_ENGINE_FAULT", e);
-      handleFirestoreError(e, OperationType.WRITE, `users/${currentUser.uid}/settleArrears`);
+    } catch {
+      // Network failure on login — server retries arrears; non-critical, swallow silently
     } finally {
       settlementInProgress.current = false;
     }

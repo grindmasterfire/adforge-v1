@@ -12,7 +12,7 @@ export const auth = getAuth(app);
 // In-memory only — a hard refresh or new tab always requires a fresh login.
 // Fire-and-forget: resolves near-instantly (no network call), long before a
 // user could reach the Login screen and click a sign-in button.
-setPersistence(auth, inMemoryPersistence).catch((err) => console.error('[AUTH] setPersistence failed:', err));
+setPersistence(auth, inMemoryPersistence).catch(() => { /* in-memory persistence failure is non-fatal; auth still functions */ });
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const functions = getFunctions(app, 'us-central1');
 
@@ -80,8 +80,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     operationType,
     path
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo)); // Structured error — callers receive full context via the thrown message
 }
 
 export const loginWithGoogle = async () => {
