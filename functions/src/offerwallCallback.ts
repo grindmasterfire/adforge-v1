@@ -1,5 +1,5 @@
 import { onRequest } from 'firebase-functions/v2/https';
-import * as functions from 'firebase-functions'; // legacy functions.config()/logger access only
+import { logger } from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -33,10 +33,10 @@ export const offerwallCallback = onRequest(
       return;
     }
 
-    // 3. Authenticate sender signature with injected secret or legacy config
-    const secretKey = process.env.OFFERWALL_SECRET_KEY || functions.config().offerwall?.secret_key;
+    // 3. Authenticate sender signature — secret injected via secrets:[] in function options
+    const secretKey = process.env.OFFERWALL_SECRET_KEY;
     if (!secretKey) {
-      functions.logger.error('OFFERWALL_SECRET_KEY is not configured in process.env or functions.config');
+      logger.error('OFFERWALL_SECRET_KEY is not configured in process.env');
       res.status(500).send('SERVER_CONFIGURATION_ERROR');
       return;
     }
@@ -48,7 +48,7 @@ export const offerwallCallback = onRequest(
       .digest('hex');
 
     if (computedSignature.toLowerCase() !== String(signature).toLowerCase()) {
-      functions.logger.warn(`Unauthorized offerwall postback attempt. Provided: ${signature}, Computed: ${computedSignature}`);
+      logger.warn(`Unauthorized offerwall postback attempt. Provided: ${signature}, Computed: ${computedSignature}`);
       res.status(401).send('UNAUTHORIZED');
       return;
     }
@@ -60,7 +60,7 @@ export const offerwallCallback = onRequest(
     const txSnap = await txRef.get();
 
     if (txSnap.exists) {
-      functions.logger.info(`Duplicate postback received for transaction ${transaction_id}. Yielding success.`);
+      logger.info(`Duplicate postback received for transaction ${transaction_id}. Yielding success.`);
       res.status(200).send('1');
       return;
     }
@@ -96,10 +96,10 @@ export const offerwallCallback = onRequest(
 
     await batch.commit();
 
-    functions.logger.info(`Successfully credited ${amount} coins to user ${uid} from offer: ${offer_name}`);
+    logger.info(`Successfully credited ${amount} coins to user ${uid} from offer: ${offer_name}`);
     res.status(200).send('1');
   } catch (error) {
-    functions.logger.error('Error processing offerwall callback:', error);
+    logger.error('Error processing offerwall callback:', error);
     res.status(500).send('INTERNAL_SERVER_ERROR');
   }
 });

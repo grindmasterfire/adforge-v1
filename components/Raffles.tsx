@@ -103,21 +103,9 @@ const Raffles: React.FC = () => {
     setIsJoining(true);
     setErrorMessage(null);
     try {
-      const { getAuth } = await import('firebase/auth');
-      const token = await getAuth().currentUser?.getIdToken();
-      const res = await fetch(
-        'https://us-central1-adforgev1.cloudfunctions.net/joinRaffle',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({ data: { raffleId: id, quantity: qty } }),
-        }
-      );
-      const result = await res.json();
-      if (result.error) throw new Error(result.error.message);
+      // Use callFunction (Firebase SDK callable) — consistent with all other
+      // function calls; handles auth token injection and error unwrapping automatically.
+      await callFunction('joinRaffle', { raffleId: id, quantity: qty });
       setIsJoining(false);
     } catch (err: any) {
       console.error('JOIN_RAFFLE_ERROR:', err.message);
