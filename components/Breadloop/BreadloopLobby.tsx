@@ -27,6 +27,8 @@ const getWindowId = (now: Date): string => {
  * Purpose: Manages user countdown states, coordinates seat confirmations,
  *          subscribes to Firestore feeds, and embeds modular lobby sub-components.
  * Canon Reference: Breadloop V2 Schedule / Lobby Stage.
+ * Fix: confirmedWindowId freezes the server-returned window ID so Effect #5
+ *      cannot overwrite parent state when the UTC 10-minute boundary rolls over.
  */
 export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
   acolyte,
@@ -35,6 +37,9 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
 }) => {
   const [countdown, setCountdown] = useState('10:00');
   const [currentWindowId, setCurrentWindowId] = useState('');
+  // confirmedWindowId: frozen to the server-returned window ID on first confirmation.
+  // Never updated after set — prevents Effect #5 from re-firing when UTC window rolls.
+  const [confirmedWindowId, setConfirmedWindowId] = useState<string | null>(null);
   const [seatCount, setSeatCount] = useState(0);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -43,9 +48,10 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
 
   const { missedCount, missedCoins, cooldownTimeLeft } = useBreadloopLobbyStats(acolyte);
 
-  const hasNotifiedRef = useRef<string | null>(null);
+  // Boolean ref: true once parent has been notified. Never reset within a session.
+  const hasNotifiedRef = useRef(false);
 
-  // 3. Keep 10-minute countdown synced
+  // Effect 3: Keep 10-minute countdown synced to UTC window boundary.
   useEffect(() => {
     const runTimer = () => {
       const now = new Date();
@@ -75,52 +81,55 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
     return () => clearInterval(interval);
   }, [isConfirmed, onWindowExpired]);
 
-  // 4. Firestore real-time feeds
+  // Effect 4: Firestore real-time feeds — window seat count + seat existence check.
+  // Uses confirmedWindowId when available (page-refresh path) else currentWindowId.
   useEffect(() => {
-    if (!currentWindowId) return;
+    const wid = confirmedWindowId || currentWindowId;
+    if (!wid) return;
 
-    const windowRef = doc(db, 'breadloop_windows', currentWindowId);
+    const windowRef = doc(db, 'breadloop_windows', wid);
     const windowUnsub = onSnapshot(
       windowRef,
       (snap) => {
         setSeatCount(snap.exists() ? (snap.data().seat_count || 0) : 0);
       },
-      (err) => { handleFirestoreError(err, OperationType.GET, `breadloop_windows/${currentWindowId}`); }
+      (err) => { handleFirestoreError(err, OperationType.GET, `breadloop_windows/${wid}`); }
     );
 
-    const seatRef = doc(db, 'breadloop_windows', currentWindowId, 'seats', acolyte.uid);
+    const seatRef = doc(db, 'breadloop_windows', wid, 'seats', acolyte.uid);
     const seatUnsub = onSnapshot(
       seatRef,
       (seatSnap) => {
         if (seatSnap.exists()) {
           setIsConfirmed(true);
+          // Page-refresh recovery: freeze confirmedWindowId from Firestore if not yet set.
+          if (!confirmedWindowId) setConfirmedWindowId(wid);
           const data = seatSnap.data();
           if (data?.chat_room_id) setChatRoomId(data.chat_room_id);
         }
       },
-      (err) => { handleFirestoreError(err, OperationType.GET, `breadloop_windows/${currentWindowId}/seats/${acolyte.uid}`); }
+      (err) => { handleFirestoreError(err, OperationType.GET, `breadloop_windows/${wid}/seats/${acolyte.uid}`); }
     );
 
     return () => {
       windowUnsub();
       seatUnsub();
     };
-  }, [currentWindowId, acolyte.uid]);
+  }, [confirmedWindowId, currentWindowId, acolyte.uid]);
 
-  // 5. Notify parent of active session window mapping
+  // Effect 5: Notify parent of the confirmed window ID exactly once.
+  // Depends on confirmedWindowId (frozen) — NOT currentWindowId — so UTC boundary
+  // roll-overs can never overwrite the parent's activeWindowId with a wrong window.
   useEffect(() => {
-    if (isConfirmed && currentWindowId && hasNotifiedRef.current !== currentWindowId) {
-      const now = new Date();
-      const startOfCurrentWindowUtc = Date.UTC(
-        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(),
-        now.getUTCHours(), Math.floor(now.getUTCMinutes() / 10) * 10,
-        0, 0
-      );
-      const endOfCurrentWindowUtc = startOfCurrentWindowUtc + 10 * 60 * 1000;
-      hasNotifiedRef.current = currentWindowId;
-      onSeatConfirmed(currentWindowId, new Date(endOfCurrentWindowUtc).toISOString());
+    if (isConfirmed && confirmedWindowId && !hasNotifiedRef.current) {
+      hasNotifiedRef.current = true;
+      // Parse windowEnd from the frozen window ID string (YYYY-MM-DD-HH-MM).
+      const [y, mo, d, h, m] = confirmedWindowId.split('-').map(Number);
+      const windowStart = Date.UTC(y, mo - 1, d, h, m, 0, 0);
+      const windowEnd = new Date(windowStart + 10 * 60 * 1000).toISOString();
+      onSeatConfirmed(confirmedWindowId, windowEnd);
     }
-  }, [isConfirmed, currentWindowId, onSeatConfirmed]);
+  }, [isConfirmed, confirmedWindowId, onSeatConfirmed]);
 
   const handleConfirmSeat = async () => {
     setIsConfirming(true);
@@ -129,6 +138,9 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
       const response: any = await callFunction('confirmBreadloopSeat');
       if (response) {
         const { windowId, windowEnd, chatRoomId: resChatRoomId } = response;
+        // Mark notified BEFORE state changes to guard against Effect #5 double-fire.
+        hasNotifiedRef.current = true;
+        setConfirmedWindowId(windowId); // freeze the server-returned window ID
         setIsConfirmed(true);
         setChatRoomId(resChatRoomId);
         onSeatConfirmed(windowId, windowEnd);
