@@ -28,7 +28,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
         setIsConstructionPhase(!!data.construction_phase);
       }
     }, (err) => {
-      console.warn("Construction Phase Lock — failed to stream platform config:", err);
+      // Config stream failure is non-critical — platform stays in default (unlocked) state
     });
     return () => unsubscribe();
   }, [isAuthReady]);
@@ -63,7 +63,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
       await callFunction<{ success: boolean }>('executePayout', { method: methodStr, coinAmount: withdrawAmount });
       setInitiatedMethod(methodStr);
     } catch (err) {
-      console.error("Extraction terminal failure:", err);
+      // Payout failure handled server-side; UI reflects locked state on next balance sync
     } finally {
       setIsProcessing(false);
     }

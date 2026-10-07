@@ -73,7 +73,7 @@ const LittleGemHotline: React.FC = () => {
           try {
             await callFunction('closeHotlineSession', { sessionId: sessionDoc.id });
           } catch (error) {
-            console.error('[HOTLINE] Error closing stale session:', error);
+            // Stale session close failure is non-critical; server re-applies this check independently
           }
           setActiveSessionId(null);
           return;
@@ -152,7 +152,7 @@ const LittleGemHotline: React.FC = () => {
           const ref = doc(db, `users/${acolyte.uid}/hotline_sessions/${activeSessionId}/messages`, msg.id);
           await updateDoc(ref, { read: true });
         } catch (error) {
-          console.error('[HOTLINE] Error marking message read:', error);
+          // Mark-as-read failure is non-critical; message remains unread until next session load
         }
       }
     });
@@ -177,8 +177,7 @@ const LittleGemHotline: React.FC = () => {
       await callFunction('littleGemHotline', { message: messageContent });
       setHasError(false);
     } catch (err: any) {
-      console.error('[HOTLINE] failed calling littleGemHotline:', err.message);
-      setHasError(true);
+      setHasError(true); // hasError surfaces the connection error state in HotlinePanel
     } finally {
       setLoading(false);
     }
@@ -194,7 +193,7 @@ const LittleGemHotline: React.FC = () => {
     try {
       await callFunction('closeHotlineSession', { sessionId: sessionToClose });
     } catch (error) {
-      console.error('[HOTLINE] Error closing session via New Session button:', error);
+      // Close failure is non-critical; optimistic reset already cleared the view above
     }
   };
 
