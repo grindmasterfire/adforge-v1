@@ -20,7 +20,7 @@ const StickerForge: React.FC = () => {
   useEffect(() => {
     QRCode.toDataURL(qrLink, { width: 512, margin: 1 })
       .then(setQrDataUrl)
-      .catch((err) => console.error('[STICKER_FORGE] QR generation failed:', err));
+      .catch(() => { /* QR generation failure handled by UI — qrDataUrl stays empty, buttons disabled */ });
   }, [qrLink]);
 
   const handlePrint = () => {
