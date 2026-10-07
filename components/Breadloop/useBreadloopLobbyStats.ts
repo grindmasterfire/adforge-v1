@@ -44,8 +44,8 @@ export const useBreadloopLobbyStats = (acolyte: AcolyteData) => {
         });
         setMissedCount(count);
         setMissedCoins(coins);
-      } catch (err) {
-        console.error('Failed to calculate missed sessions:', err);
+      } catch {
+        // Missed session calc failed — counts default to 0; lobby still functional
       }
     };
     fetchMissed();

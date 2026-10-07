@@ -146,8 +146,7 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
         onSeatConfirmed(windowId, windowEnd);
       }
     } catch (err: any) {
-      console.error('CONFIRM_SEAT_ERROR:', err);
-      setError(err?.message || 'Failed to confirm seat. Transient connection error.');
+      setError(err?.message || 'Failed to confirm seat. Transient connection error.'); // displayed in red error banner above confirm button
     } finally {
       setIsConfirming(false);
     }

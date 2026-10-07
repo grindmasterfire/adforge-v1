@@ -57,8 +57,8 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
         setIsRecording(true);
         try {
           await callFunction('recordLivenessPassed', { windowId });
-        } catch (err) {
-          console.error('Failed to record liveness passed on server:', err);
+        } catch {
+          // recordLivenessPassed failure is non-critical — server re-validates on session close
         } finally {
           setIsRecording(false);
           onSuccess();

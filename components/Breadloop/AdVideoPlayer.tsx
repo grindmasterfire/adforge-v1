@@ -46,9 +46,8 @@ export const AdVideoPlayer: React.FC<AdVideoPlayerProps> = ({
         if (active) {
           setSourceUrl(adSource?.type === 'VIDEO_URL' && adSource.url ? adSource.url : NASA_FALLBACK_URL);
         }
-      } catch (err) {
-        console.error('AD_SOURCE_READ_ERROR:', err);
-        if (active) setSourceUrl(NASA_FALLBACK_URL);
+      } catch {
+        if (active) setSourceUrl(NASA_FALLBACK_URL); // Fallback to NASA test clip on config read failure
       }
     };
     loadSource();
