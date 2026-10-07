@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "firebase": {
+      "type": "stdio",
+      "command": "/home/claude/.npm-global/bin/firebase-mcp",
+      "args": [],
+      "env": {
+        "SERVICE_ACCOUNT_KEY_PATH": "/home/claude/adforge-v1/.firebase-service-account.json",
+        "FIREBASE_STORAGE_BUCKET": "adforgev1.firebasestorage.app"
+      }
+    }
+  }
+}
