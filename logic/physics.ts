@@ -55,14 +55,15 @@ export const getStreakDelta = (days: number): number => {
 };
 
 export const getRefDelta = (networkPoints: number): number => {
-  return Math.min(REF_MAX_DELTA, networkPoints / 40000);
+  // Floor at 0 — corrupt negative referral_points must never depress multiplier below 1.00
+  return Math.max(0, Math.min(REF_MAX_DELTA, networkPoints / 40000));
 };
 
 export const getCrewDelta = (rollingPower: number): number => {
-  // Canon: base 0.05 fires only when docked (rollingPower > 0).
-  // Undocked users (rollingPower === 0) receive no crew delta.
-  if (rollingPower === 0) return 0.00;
-  return Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000));
+  // Undocked or invalid power (<=0) receive no crew delta.
+  if (rollingPower <= 0) return 0.00;
+  // Floor at 0 — negative crew power must never depress the multiplier
+  return Math.max(0, Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000)));
 };
 
 export const calculateSummitMultiplier = (
@@ -75,7 +76,8 @@ export const calculateSummitMultiplier = (
   const dc = getCrewDelta(crewPower);
   const totalDelta = ds + dr + dc;
   const bonus = totalDelta / SUMMIT_DIVISOR;
-  return Math.min(SKY_LIMIT, 1.00 + bonus);
+  // Round to 4 decimal places to eliminate IEEE 754 float drift at the SKY_LIMIT clamp
+  return Math.min(SKY_LIMIT, Math.round((1.00 + bonus) * 10000) / 10000);
 };
 
 /**

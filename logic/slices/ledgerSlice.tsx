@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { collection, doc, writeBatch, increment, serverTimestamp, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
+import { collection, doc, writeBatch, runTransaction, increment, serverTimestamp, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
 import { db, auth, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteTransaction, TransactionType, LedgerImpact, AcolyteData, InboxItem } from '../../types';
 import { COIN_VAL, PAYOUT_MIN } from '../physics';
@@ -149,31 +149,30 @@ export const executePayout = async (method: string, coinAmount: number) => {
   }
 
   const usdAmountBase = Math.floor(coinAmount / COIN_VAL);
-  let usdAmount = usdAmountBase;
-  if (method === 'GOOGLE_PLAY') {
-    usdAmount = Math.floor(usdAmountBase * 1.10);
-  }
+  const usdAmount = method === 'GOOGLE_PLAY' ? Math.floor(usdAmountBase * 1.10) : usdAmountBase;
 
-  const batch = writeBatch(db);
-  const userRef = doc(db, "users", user.uid);
-
-  batch.update(userRef, { 
-    wallet_balance: increment(-coinAmount) 
-  });
-
-  const transactionRef = doc(collection(userRef, "transactions"));
-  batch.set(transactionRef, {
-    type: 'PAYOUT',
-    delta: -coinAmount,
-    usdValue: usdAmount,
-    method,
-    timestamp: serverTimestamp(),
-    message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
-    ledger_impact: 'WALLET'
-  });
+  const userRef  = doc(db, "users", user.uid);
+  const txnRef   = doc(collection(userRef, "transactions")); // new ID allocated before transaction
 
   try {
-    await batch.commit();
+    await runTransaction(db, async (txn) => {
+      const snap = await txn.get(userRef);
+      const currentBalance = Math.floor(snap.data()?.wallet_balance ?? 0);
+      // Atomic guard — prevents two concurrent payouts from racing into negative balance
+      if (currentBalance < coinAmount) {
+        throw new Error("PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY");
+      }
+      txn.update(userRef, { wallet_balance: increment(-coinAmount) });
+      txn.set(txnRef, {
+        type: 'PAYOUT',
+        delta: -coinAmount,
+        usdValue: usdAmount,
+        method,
+        timestamp: serverTimestamp(),
+        message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
+        ledger_impact: 'WALLET'
+      });
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/transactions`);
   }
