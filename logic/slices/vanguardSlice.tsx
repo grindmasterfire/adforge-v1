@@ -45,7 +45,6 @@ export const useVanguard = () => {
     }
 
     if (needsReset) {
-      console.log(`[ UTC_MIDNIGHT_CHECK: NEW_DAY_DETECTED | INITIATING PURGE WITH TODAY = ${todayStr} ]`);
       
       const usersRef = collection(db, "users");
       const allUsersSnap = await getDocs(usersRef);
@@ -87,7 +86,6 @@ export const useVanguard = () => {
       }
 
       await setDoc(configRef, { lastResetDate: todayStr }, { merge: true });
-      console.log(`[ PURGE_COMPLETE: STAKES_ZEROED | ROLES_REVERTED | lastResetDate UPDATED TO ${todayStr} ]`);
     }
 
     // B. PROCEED TO REGULAR CENSUS RUN FOR THIS CLAN
@@ -154,7 +152,6 @@ export const useVanguard = () => {
     });
 
     await batch.commit();
-    console.log(`[ CENSUS_COMPLETE: CLAN_${clanId} | VANGUARD_RECALIBRATED ]`);
   }, []);
 
   return { executeVanguardCensus, calculateDailyStake };

@@ -31,7 +31,6 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
       setApps(data);
       setIsLoading(false);
     }, (error) => {
-      console.error("[CLAN_APPS_LOAD_ERROR]", error);
       setIsLoading(false);
     });
 
@@ -44,7 +43,6 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
     try {
       await voteOnClanApplication(clanId, appId, vote);
     } catch (error: any) {
-      console.error("[VOTE_ERROR]", error);
       setErrorMsg(error?.message || 'VOTE_FAILED');
     } finally {
       setActionId(null);

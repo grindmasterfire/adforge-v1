@@ -18,8 +18,8 @@ const Login: React.FC = () => {
     try {
       await loginWithGoogle();
       setView(ViewState.MAINNAV);
-    } catch (error) {
-      console.error('Login failed:', error);
+    } catch (_error) {
+      // Login errors surface via Firebase UI — no console leak
     }
   };
 

@@ -121,7 +121,6 @@ const Raffles: React.FC = () => {
       await callFunction('joinRaffle', { raffleId: id, quantity: qty });
       setIsJoining(false);
     } catch (err: any) {
-      console.error('JOIN_RAFFLE_ERROR:', err.message);
       setIsJoining(false);
       setErrorMessage(err.message || 'Failed to join raffle. Please try again.');
     }
@@ -134,7 +133,6 @@ const Raffles: React.FC = () => {
       await callFunction('seedRaffle', { name, price, type, stake });
       setIsSeeding(false);
     } catch (err: any) {
-      console.error('SEED_RAFFLE_ERROR:', err.message);
       setIsSeeding(false);
       setErrorMessage(err.message || 'Failed to start drum. Please try again.');
     }

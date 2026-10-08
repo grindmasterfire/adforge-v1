@@ -62,7 +62,6 @@ export const ClanRegistry: React.FC<ClanRegistryProps> = ({
       setClans(list);
       setLoading(false);
     }, (error) => {
-      console.error("[CLAN_REG_LOAD_ERROR]", error);
       setLoading(false);
     });
 

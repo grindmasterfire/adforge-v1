@@ -55,7 +55,6 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
     }
   };
 
-  // NAVIGATION OVERRIDE: Architect bypass for testing/auditing
   const isStep2Locked = !isArchitect && !forgeData.name.trim();
 
   // POWER GATE: HUMAN TONGUE

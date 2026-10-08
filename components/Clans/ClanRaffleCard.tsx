@@ -62,8 +62,8 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
     try {
       const finalQty = parseInt(qty) || 1;
       await onJoin(raffle.id, finalQty);
-    } catch (e) {
-      console.error(e);
+    } catch (_e) {
+      // error surfaces via handleFirestoreError inside onJoin
     } finally {
       setTimeout(() => {
         setIsSubmitting(false);

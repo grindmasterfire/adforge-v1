@@ -119,7 +119,7 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
           clan={{...currentVitals, crews_count: satellites.filter(s => s.id && !s.id.startsWith('EMPTY')).length}}
           viewerWeight={viewerWeight}
           satellites={satellites}
-          onTreatyVote={(id, accept) => console.log('VOTE:', id, accept)}
+          onTreatyVote={(_id, _accept) => { /* Treaty voting not yet implemented */ }}
           onRoleUpdate={async (targetUid: string, newRole: string) => {
             // clanBestowRank — server verifies caller clan_id and rank before write
             await callFunction('clanBestowRank', { clanId: currentVitals.id, targetUid, newRole });

@@ -169,7 +169,6 @@ export interface BrainContextType {
   cancelHandshake: () => Promise<void>;
   settleArrears: () => Promise<void>;
   forceIdentitySolder: () => Promise<void>;
-  loginAsArchitect: () => void;
   logout: () => Promise<void>;
   recordChaosPost: () => Promise<void>;
   clearCelebration: () => Promise<void>;

@@ -69,7 +69,6 @@ const MainNav: React.FC = () => {
         sessionStorage.setItem('breadloop_fomo_shown', '1');
       } catch (err) {
         // Non-critical — swallow silently, modal just won't show if ledger queries fail
-        console.error('MISSED_BREADLOOP_QUERY_ERROR:', err);
       }
     };
 

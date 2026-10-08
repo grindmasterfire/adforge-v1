@@ -19,7 +19,6 @@ const LoginPanel: React.FC<LoginPanelProps> = ({ onLogin, headerNode }) => {
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/[0.01] to-transparent bg-[length:100%_4px] pointer-events-none z-0" />
 
       <div className="mb-10 text-center relative z-10">
-        {/* SOVEREIGN BYPASS NODE SLOT */}
         <div className="mb-4">
           {headerNode}
         </div>

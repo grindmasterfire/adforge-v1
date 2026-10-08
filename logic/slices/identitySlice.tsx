@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut } from '@firebase/auth';
-import { getAuth } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc, setDoc } from '@firebase/firestore';
 import { auth, db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, ViewState } from '../../types';
@@ -131,61 +130,6 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     }
   }, [currentUser]);
 
-  /**
-   * loginAsArchitect
-   * Purpose: Forces local state bypass to log in as the System Architect with full credentials, bypassing database checks.
-   * Cleaves the temporary in-memory clan_id designation to secure real isolation profiles.
-   */
-  const loginAsArchitect = () => {
-    // Disable active loading transitions and spinners instantly
-    setLoading(false);
-
-    // uses real Firebase Auth UID so Firestore security rules pass — rules check request.auth.uid, not the mock identity uid.
-    const auth = getAuth();
-    const uid = auth.currentUser?.uid || 'MOCK_MEMBER_1';
-
-    // Securely solder Architect profile properties directly in reactive context
-    setAcolyte({
-      // Unique user identifier corresponding to the secure hardware/token override
-      uid: uid, 
-      // User alias for display across system layers
-      // Copy pass: internal "NODE" identifier replaced with user-facing default alias
-      alias: 'Architect',
-      // Security role classification (system operator baseline)
-      role: 'Founder Prime', 
-      // Abstract ledger power measurement score rating
-      power: 100000, 
-      // Live standard wallet balance
-      wallet_balance: 100000, 
-      // Non-spendable settlement escrow balance
-      escrow_balance: 0, 
-      // Real daily consecutive attendance streak
-      streak: 99, 
-      // Apex Sky-Limit multiplier score
-      multiplier: 1.2625, 
-      // Date tracking corresponding to last physical ritual activity
-      last_ritual: null, 
-      // Resident Crew identifier reference
-      crew_id: null, 
-      // dev solder value — real clan_id is overwritten by onSnapshot listener; this just ensures the room renders immediately without a null flash.
-      clan_id: 'TEST_CLAN_ALPHA', 
-      // Total number of direct Tier 1 referrals registered
-      referral_count: 0, 
-      // Cumulative score point metrics derived from the referral tree
-      referral_points: 0, 
-      // Lifelong total count of Crews successfully forged
-      crews_forged_total: 0, 
-      // System administrator flag
-      isArchitect: true, 
-      // Total amount staked across active sweepstakes
-      sum_stakes: 50000, 
-      // Combined coin production over the preceding 24 hours
-      production_24h: 12000
-    });
-    // Set immediate visual state targeting Main Dashboard navigation
-    setView(ViewState.MAINNAV);
-  };
-
   const logout = async () => {
     try {
       await signOut(auth);
@@ -233,5 +177,5 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     };
   }, [devUser, crewPower]);
 
-  return { acolyte, loading, loginAsArchitect, logout, updateAlias, maintainStreak, recordChaosPost, clearCelebration, forceIdentitySolder };
+  return { acolyte, loading, logout, updateAlias, maintainStreak, recordChaosPost, clearCelebration, forceIdentitySolder };
 };

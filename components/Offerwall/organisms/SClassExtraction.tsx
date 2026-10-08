@@ -17,9 +17,10 @@ interface SClassMatrix {
  */
 const SClassExtraction: React.FC = () => {
   const sClassMatrices: SClassMatrix[] = [
-    { id: 'SDK-S1', name: 'APPLOVIN MAX EXTRACTION', fillRate: '99.5%', nodes: 8850, uptime: '100%', hasOfferwall: true, iframe_url: 'https://applovin.com/placeholder' },
-    { id: 'SDK-X1', name: 'UNITY EXTRACTION MATRIX', fillRate: '98.4%', nodes: 1402, uptime: '99.9%', hasOfferwall: true, iframe_url: 'https://unityads.unity.com/placeholder' },
-    { id: 'SDK-X2', name: 'CHARTBOOST CORE', fillRate: '96.2%', nodes: 2045, uptime: '99.8%', hasOfferwall: true, iframe_url: 'https://chartboost.com/placeholder' },
+    // hasOfferwall: false until real SDK embed URLs are provisioned — placeholder URLs must not reach users
+    { id: 'SDK-S1', name: 'APPLOVIN MAX EXTRACTION', fillRate: '99.5%', nodes: 8850, uptime: '100%', hasOfferwall: false, iframe_url: '' },
+    { id: 'SDK-X1', name: 'UNITY EXTRACTION MATRIX', fillRate: '98.4%', nodes: 1402, uptime: '99.9%', hasOfferwall: false, iframe_url: '' },
+    { id: 'SDK-X2', name: 'CHARTBOOST CORE', fillRate: '96.2%', nodes: 2045, uptime: '99.8%', hasOfferwall: false, iframe_url: '' },
   ];
 
   return (

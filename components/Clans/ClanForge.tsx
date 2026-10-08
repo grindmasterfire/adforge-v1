@@ -40,7 +40,6 @@ const ClanForge: React.FC = () => {
       await forgeNewClan(forgeData.name.trim());
       setIsIgniting(false);
     } catch (error: any) {
-      console.error("[CLAN_FORGE_ERROR]", error);
       setIsIgniting(false);
       const msg = error?.message || 'AN UNEXPECTED ERROR OCCURRED';
       if (msg.includes('CLAN_FORGE_BLOCKED') || msg.includes('INSUFFICIENT_POWER')) {

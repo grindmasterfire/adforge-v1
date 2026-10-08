@@ -74,13 +74,13 @@ const CrewEnclave: React.FC<CrewEnclaveProps> = ({
   // 4. Declare accept/decline action handlers
   const handleAccept = async (aid: string) => {
     setProcessingIds(prev => ({ ...prev, [aid]: true }));
-    try { await acceptApplication(aid); } catch (e) { console.error(e); }
+    try { await acceptApplication(aid); } catch (_e) { /* handleFirestoreError surfaces this */ }
     setProcessingIds(prev => ({ ...prev, [aid]: false }));
   };
 
   const handleDecline = async (aid: string) => {
     setProcessingIds(prev => ({ ...prev, [aid]: true }));
-    try { await declineApplication(aid); } catch (e) { console.error(e); }
+    try { await declineApplication(aid); } catch (_e) { /* handleFirestoreError surfaces this */ }
     setProcessingIds(prev => ({ ...prev, [aid]: false }));
   };
 

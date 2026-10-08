@@ -114,7 +114,6 @@ export const CrewIntelPanel: React.FC<CrewIntelPanelProps> = ({
         setLoading(false);
       },
       (error) => {
-        console.error('[CREW_INTEL] error loading roster:', error);
         handleFirestoreError(error, OperationType.GET, 'users');
         setLoading(false);
       }

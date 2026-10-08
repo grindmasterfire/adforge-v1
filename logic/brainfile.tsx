@@ -68,7 +68,6 @@ export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     updateAlias: identity.updateAlias,
     maintainStreak: identity.maintainStreak,
     forceIdentitySolder: () => identity.forceIdentitySolder(identity.acolyte?.uid || ''),
-    loginAsArchitect: identity.loginAsArchitect,
     logout: identity.logout,
     recordChaosPost: identity.recordChaosPost,
     clearCelebration: identity.clearCelebration,

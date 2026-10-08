@@ -18,12 +18,8 @@ interface AllianceTicket {
  * collection where ownerId equals the current logged-in user's UID.
  */
 export const ClanInventory: React.FC = () => {
-  // Mock Active Alliance Stakes - Placeholder array used for structural rendering of the user's active tickets.
-  const activeStakes: AllianceTicket[] = [
-    { drumName: 'Commoner Alliance Drum', ticketId: generateTicketHash(), status: 'ACTIVE' },
-    { drumName: 'Royalty Alliance Drum', ticketId: generateTicketHash(), status: 'ACTIVE' },
-    { drumName: 'Daily Dawn Mirror', ticketId: generateTicketHash(), status: 'ACTIVE' },
-  ];
+  // Firestore wiring pending — show empty state until clan_stakes listener is wired
+  const activeStakes: AllianceTicket[] = [];
 
   return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-500 font-mono pb-20">

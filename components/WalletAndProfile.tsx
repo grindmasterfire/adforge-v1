@@ -149,7 +149,6 @@ const WalletAndProfile: React.FC = () => {
           {/* 2. LEDGER NODE */}
           <LedgerNode
             balance={acolyte?.wallet_balance || 0}
-            isArchitect={!!acolyte?.isArchitect}
           />
 
           {/* 3. EXTRACTION TERMINAL */}

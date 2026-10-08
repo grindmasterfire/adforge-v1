@@ -31,7 +31,6 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
       setIsSubmitting(false);
       onSuccess();
     } catch (error: any) {
-      console.error("[CLAN_APPLY_ERROR]", error);
       setIsSubmitting(false);
       setErrorMsg(error?.message || 'FAILED TO TRANSMIT TREATY');
     }
