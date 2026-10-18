@@ -17,7 +17,17 @@ export const forgeNewCrew = onCall(async (request) => {
   }
 
   const callerUid = request.auth.uid;
-  const { name } = request.data;
+  const { name } = request.data || {};
+  // Identity fields from the forge lab, length-capped and validated here
+  const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const hex = (v: unknown, dflt: string) => (typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v) ? v : dflt);
+  const identity = {
+    motto: clip(request.data?.motto, 60),
+    manifesto: clip(request.data?.manifesto, 8000),
+    emblem: clip(request.data?.emblem, 400),
+    hue1: hex(request.data?.hue1, '#39FF14'),
+    hue2: hex(request.data?.hue2, '#FF00FF')
+  };
 
   if (!name || typeof name !== 'string' || name.trim().length === 0) {
     throw new HttpsError('invalid-argument', 'Missing or invalid crew name.');
@@ -51,6 +61,7 @@ export const forgeNewCrew = onCall(async (request) => {
 
     tx.set(crewRef, {
       name: trimmedName,
+      ...identity,
       founder_id: callerUid,
       handshake_status: 'NULL',
       pending_recipient_id: null,

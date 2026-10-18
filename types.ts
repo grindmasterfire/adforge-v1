@@ -170,8 +170,8 @@ export interface BrainContextType {
   recordChaosPost: () => Promise<void>;
   clearCelebration: () => Promise<void>;
   generateForensicProof: (drumHash: string, ticketId: string) => string;
-  forgeNewCrew: (name: string) => Promise<void>;
-  forgeNewClan: (name: string) => Promise<string | undefined>;
+  forgeNewCrew: (name: string, identity?: Record<string, string>) => Promise<void>;
+  forgeNewClan: (name: string, identity?: Record<string, string>) => Promise<string | undefined>;
   applyToClan: (clanId: string, clanName: string, statement: string) => Promise<void>;
   voteOnClanApplication: (clanId: string, applicationId: string, vote: boolean) => Promise<void>;
   postSignal: (content: string, isPrivate: boolean, isEnclave: boolean) => Promise<void>;

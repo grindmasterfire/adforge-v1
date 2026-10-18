@@ -51,14 +51,14 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
     }
   }, [user, acolyte]);
 
-  const forgeNewCrew = useCallback(async (name: string) => {
+  const forgeNewCrew = useCallback(async (name: string, identity: Record<string, string> = {}) => {
     if (!user || !acolyte) return;
-    await forgeNewCrewAction(user, acolyte, name);
+    await forgeNewCrewAction(user, acolyte, name, identity);
   }, [user, acolyte]);
 
-  const forgeNewClan = useCallback(async (name: string): Promise<string | undefined> => {
+  const forgeNewClan = useCallback(async (name: string, identity: Record<string, string> = {}): Promise<string | undefined> => {
     if (!user || !acolyte) return;
-    return await forgeNewClanAction(user, acolyte, name);
+    return await forgeNewClanAction(user, acolyte, name, identity);
   }, [user, acolyte]);
 
   const matrixAction = useCallback(async (targetUid: string, act: string, pld?: any) => {

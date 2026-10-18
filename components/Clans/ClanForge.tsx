@@ -35,7 +35,7 @@ const ClanForge: React.FC = () => {
     setIsIgniting(true);
     setForgeError(null);
     try {
-      await forgeNewClan(forgeData.name.trim());
+      await forgeNewClan(forgeData.name.trim(), { motto: forgeData.motto, manifesto: forgeData.manifesto, sigil: forgeData.sigil, hue1: forgeData.hue1, hue2: forgeData.hue2 });
       setIsIgniting(false);
     } catch (error: any) {
       setIsIgniting(false);

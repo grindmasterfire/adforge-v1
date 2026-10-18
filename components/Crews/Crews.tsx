@@ -112,7 +112,7 @@ const Crews: React.FC = () => {
               </div>
             </div>
           ) : (
-            <CrewForge acolyte={acolyte} onForge={async (d) => { await forgeNewCrew(d.name); setRegistryTab('BROWSE'); }} onCancel={() => setRegistryTab('BROWSE')} />
+            <CrewForge acolyte={acolyte} onForge={async (d) => { await forgeNewCrew(d.name, { motto: d.motto, manifesto: d.manifesto, emblem: d.emblem, hue1: d.hue1, hue2: d.hue2 }); setRegistryTab('BROWSE'); }} onCancel={() => setRegistryTab('BROWSE')} />
           )}
         </div>
         {charterCrewId && (
