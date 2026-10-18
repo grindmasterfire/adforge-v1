@@ -93,8 +93,8 @@ The Charter defines the Eternal ID Hash as the "Forensic Soul" within the digita
 The Vanguard is not a permanent class; it is a daily calculation. Every 24-hour cycle, the machine executes a forensic audit of the entire 450-soul roster, sorting every Acolyte by their STAKE_POINTS.
 * The Incentive Logic: By sorting by "Stakes" instead of "Power," the machine rewards Action and Risk over Accumulation.
 * The Point Physics:
-   1. Alliance Stakes: Tickets purchased in the private Clan Hall are weighted at a 1:1 ratio.
-   2. Public Stakes: Tickets purchased in the macro-economy are weighted at a 1:0.5.
+   1. Alliance Stakes: Tickets (and seeds) in the private halls — Clan drums and Crew monthly drums — are weighted at a 1:1 ratio.
+   2. Public Stakes: Tickets (and seeds) in the public hall are weighted at 1:0.5.
 II. THE KNIGHTS (⚔️): THE SILENCE-BRINGERS (THE TOP 5%)
 The Top 5% of the active population (e.g., 23 souls in a full 450-person Clan) are elevated to the rank of KNIGHT.
 * The Tactical Node: Knights are the "Enforcers of the Concourse." They are granted the [ MUTE ] authority node.

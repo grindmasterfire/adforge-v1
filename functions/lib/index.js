@@ -52,6 +52,7 @@ __exportStar(require("./acceptDeedTransfer"), exports); // acceptDeedTransfer
 __exportStar(require("./sealDeed"), exports); // sealDeed
 __exportStar(require("./cancelDeedTransfer"), exports); // cancelDeedTransfer
 __exportStar(require("./setCrewDissolution"), exports); // setCrewDissolution
+__exportStar(require("./crewDissolutionSweep"), exports); // crewDissolutionSweep
 __exportStar(require("./forgeClan"), exports); // forgeClan
 __exportStar(require("./applyToClan"), exports); // applyToClan
 __exportStar(require("./voteOnClanApplication"), exports); // voteOnClanApplication

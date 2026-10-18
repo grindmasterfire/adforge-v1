@@ -67,8 +67,8 @@ exports.seedCrewRaffle = (0, https_1.onCall)(async (request) => {
         }
         txn.update(userRef, {
             wallet_balance: firestore_1.FieldValue.increment(-stake),
-            // Crew drums are not the clan hall: half-weight Vanguard stake
-            ...(0, stakePoints_1.stakeFields)(freshUser, stake, stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
+            // Crew drums are a private hall: full-weight Vanguard stake
+            ...(0, stakePoints_1.stakeFields)(freshUser, stake, stakePoints_1.ALLIANCE_STAKE_WEIGHT, Date.now())
         });
         txn.set(raffleRef, {
             name: name.trim(),

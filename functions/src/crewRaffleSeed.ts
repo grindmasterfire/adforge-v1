@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { assertSeedLimits } from './raffleLimits';
 import { assertNotBanned } from './raffleBanCheck';
-import { stakeFields, PUBLIC_STAKE_WEIGHT } from './stakePoints';
+import { stakeFields, ALLIANCE_STAKE_WEIGHT } from './stakePoints';
 import { isRoyaltyMember } from './royalty';
 
 if (admin.apps.length === 0) {
@@ -71,8 +71,8 @@ export const seedCrewRaffle = onCall(async (request) => {
     }
     txn.update(userRef, {
       wallet_balance: FieldValue.increment(-stake),
-      // Crew drums are not the clan hall: half-weight Vanguard stake
-      ...stakeFields(freshUser, stake, PUBLIC_STAKE_WEIGHT, Date.now())
+      // Crew drums are a private hall: full-weight Vanguard stake
+      ...stakeFields(freshUser, stake, ALLIANCE_STAKE_WEIGHT, Date.now())
     });
     txn.set(raffleRef, {
       name: name.trim(),

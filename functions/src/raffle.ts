@@ -166,8 +166,8 @@ export const joinRaffle = onCall(async (request) => {
     txn.set(lockRef, { last_attempt_at: Date.now() });
     txn.update(userRef, {
       wallet_balance: FieldValue.increment(-totalCost),
-      // Daily Vanguard stake: clan hall 1:1, public and crew drums 0.5
-      ...stakeFields(freshUser.data() || {}, totalCost, isClan ? ALLIANCE_STAKE_WEIGHT : PUBLIC_STAKE_WEIGHT, Date.now())
+      // Daily Vanguard stake: private halls (clan + crew drums) 1:1, public 0.5
+      ...stakeFields(freshUser.data() || {}, totalCost, isClan || isCrew ? ALLIANCE_STAKE_WEIGHT : PUBLIC_STAKE_WEIGHT, Date.now())
     });
     for (let i = 0; i < quantity; i++) {
       const ticketSerial = generateTicketSerial();

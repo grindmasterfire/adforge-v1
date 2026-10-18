@@ -21,8 +21,9 @@ const join = (raffleId, quantity) => fetch('http://127.0.0.1:5001/demo-adforge/u
   method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ data: { raffleId, quantity } })
 }).then(r => r.json());
 await db.collection('config').doc('platform').set({ banned_uids: [] });
-await db.collection('users').doc(uid).set({ wallet_balance: 1000, clan_id: 'K1', stake_points: 999, stake_day: today - 1 });
+await db.collection('users').doc(uid).set({ wallet_balance: 1000, clan_id: 'K1', crew_id: 'CR1', stake_points: 999, stake_day: today - 1 });
 await db.collection('raffles').doc('PUB').set({ status: 'TURNING', price: 10, type: 'DAILY', ticket_count: 1 });
+await db.collection('crew_raffles').doc('CRW').set({ status: 'ACTIVE', price: 10, type: 'PRIVATE_MONTHLY', crew_id: 'CR1', ticket_count: 1 });
 await db.collection('clan_raffles').doc('CLN').set({ status: 'ACTIVE', price: 10, type: 'DAILY', clan_id: 'K1', ticket_count: 1 });
 const r1 = await join('PUB', 4);
 let u = (await db.collection('users').doc(uid).get()).data();
@@ -31,6 +32,10 @@ await new Promise(r => setTimeout(r, 5200)); // purchase debounce
 await join('CLN', 3);
 u = (await db.collection('users').doc(uid).get()).data();
 t('clan buy: 30 coins → +30 points', u.stake_points === 50, String(u.stake_points));
+await new Promise(r => setTimeout(r, 5200));
+await join('CRW', 2);
+u = (await db.collection('users').doc(uid).get()).data();
+t('crew drum buy: 20 coins → +20 points (private hall, full weight)', u.stake_points === 70, String(u.stake_points));
 
 // 2. Census: clan of 20 → ceil(1) Knight, ceil(3) Bannermen; only yesterday's stakers
 await db.collection('clans').doc('C1').set({ status: 'ACTIVE' });

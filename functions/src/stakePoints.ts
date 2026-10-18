@@ -1,7 +1,7 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Canon (Vanguard Algebra): clan-hall stakes count 1 point per coin; everything
-// else (public halls, crew monthly drums) counts half. Stake power lives one
+// Canon (Vanguard Algebra): private-hall stakes (clan drums, crew monthly
+// drums) count 1 point per coin; the public hall counts half. Stake power lives one
 // UTC day only — dailyVanguardCalculation ranks yesterday's stakes at 00:00.
 export const ALLIANCE_STAKE_WEIGHT = 1;
 export const PUBLIC_STAKE_WEIGHT = 0.5;

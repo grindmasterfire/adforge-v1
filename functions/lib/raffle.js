@@ -145,8 +145,8 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         txn.set(lockRef, { last_attempt_at: Date.now() });
         txn.update(userRef, {
             wallet_balance: firestore_1.FieldValue.increment(-totalCost),
-            // Daily Vanguard stake: clan hall 1:1, public and crew drums 0.5
-            ...(0, stakePoints_1.stakeFields)(freshUser.data() || {}, totalCost, isClan ? stakePoints_1.ALLIANCE_STAKE_WEIGHT : stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
+            // Daily Vanguard stake: private halls (clan + crew drums) 1:1, public 0.5
+            ...(0, stakePoints_1.stakeFields)(freshUser.data() || {}, totalCost, isClan || isCrew ? stakePoints_1.ALLIANCE_STAKE_WEIGHT : stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
         });
         for (let i = 0; i < quantity; i++) {
             const ticketSerial = generateTicketSerial();
