@@ -1,3 +1,4 @@
+import { TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX } from './raffleLimits';
 import React, { useState } from 'react';
 import { RaffleType, TIER_CONFIG } from './constants';
 import { useBrain } from '../../logic/brainfile';
@@ -13,11 +14,9 @@ interface SeederForgeProps { // Inline comment: Interface contract defining prop
  * SEEDER_FORGE - THE INITIATION
  * Dedicated modal for forging new drums.
  * Price Law: 1 - 1,000 Coins.
- * Stake Requirement: Minimum 1,000 coins ($1.00).
+ * Stake Law: 1 - 1,000 Coins (the seeder's opening contribution to the pot).
  */
-// Server floor (raffleSeed.ts / clanRaffle.ts, Package 4 Task 1) — mirrored here so the
-// client rejects an under-minimum stake before ever calling the Cloud Function.
-const MIN_STAKE = 1000;
+// Shared 1-1,000 coin bounds (server enforces them in functions/src/raffleLimits.ts)
 
 export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, forcedType, allowedTypes }) => { // Inline comment: Destructured component parameter mapping including forcedType
   const { acolyte } = useBrain(); // Inline comment: Hook query to retrieve the active acolyte balance context
@@ -26,7 +25,8 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
   const [stake, setStake] = useState<string>(''); // Inline comment: Dynamic text tracking opening purchase size
   const [type, setType] = useState<RaffleType>(forcedType ?? (allowedTypes && allowedTypes.length > 0 ? allowedTypes[0] : 'CAPPED')); // 'CAPPED' is the valid default — 'DAILY_CAPPED' does not exist in RaffleType union
 
-  const isStakeBelowMin = stake !== '' && (parseInt(stake) || 0) < MIN_STAKE;
+  const stakeNum = parseInt(stake) || 0;
+  const isStakeBelowMin = stake !== '' && stakeNum < SEED_STAKE_MIN;
 
   const handleExecute = () => { // Inline comment: Modal validation completion trigger
     if (!name.trim() || price === '' || stake === '' || isStakeBelowMin) return; // Inline comment: Protect against empty values and under-minimum stake
@@ -65,11 +65,8 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
                     key={t}
                     onClick={() => {
                       setType(t);
-                      const maxPrice = t === 'CREW_COMMONER_DRUM' ? 5000 : (t === 'CREW_ROYALTY_DRUM' ? 10000 : 1000);
-                      const currentPrice = parseInt(price) || 0;
-                      if (currentPrice > maxPrice) {
-                        setPrice(maxPrice.toString());
-                      }
+                      // One price cap for every drum type
+                      if ((parseInt(price) || 0) > TICKET_PRICE_MAX) setPrice(String(TICKET_PRICE_MAX));
                     }}
                     className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all ${type === t ? `bg-white/5 ${config?.border || 'border-white'} ${config?.text || 'text-white'} shadow-lg` : 'bg-black/40 border-white/5 text-white/75 hover:text-white'}`}
                   >
@@ -91,12 +88,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
               onChange={(e) => {
                 const val = e.target.value.replace(/[^0-9]/g, '');
                 const num = parseInt(val) || 0;
-                const maxPrice = type === 'CREW_COMMONER_DRUM' ? 5000 : (type === 'CREW_ROYALTY_DRUM' ? 10000 : 1000);
-                if (num > maxPrice) {
-                  setPrice(maxPrice.toString());
-                } else {
-                  setPrice(val);
-                }
+                setPrice(num > TICKET_PRICE_MAX ? String(TICKET_PRICE_MAX) : val);
               }}
               placeholder=""
               className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/60"
@@ -107,7 +99,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-baseline">
               <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-              <span className="text-[8px] text-white/60 uppercase tracking-widest font-mono">Minimum 1,000 coins ($1.00)</span>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest font-mono">1–1,000 coins</span>
             </div>
             <input
               type="text"
@@ -116,22 +108,23 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
               value={stake}
               onChange={(e) => {
                 const val = e.target.value.replace(/[^0-9]/g, '');
-                setStake(val);
+                setStake((parseInt(val) || 0) > SEED_STAKE_MAX ? String(SEED_STAKE_MAX) : val);
               }}
               placeholder=""
               className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/60"
             />
             {isStakeBelowMin && (
               <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
-                Stake must be at least {MIN_STAKE.toLocaleString()} coins.
+                Stake must be at least {SEED_STAKE_MIN} coin.
               </div>
             )}
             {price !== '' && stake !== '' && (parseInt(price) || 0) > 0 && (parseInt(stake) || 0) > 0 && (
               <div 
                 className="text-[10px] font-mono uppercase tracking-wider text-right animate-in fade-in duration-200"
-                style={{ color: ((parseInt(stake) || 0) * (parseInt(price) || 0)) > (acolyte?.wallet_balance || 0) ? '#D32F2F' : '#FAFAFA' }}
+                style={{ color: stakeNum > (acolyte?.wallet_balance || 0) ? '#D32F2F' : '#FAFAFA' }}
               >
-                {stake} tickets × {price} coins = {((parseInt(stake) || 0) * (parseInt(price) || 0)).toLocaleString()} coins
+                {/* Matches the server: the stake is charged as coins and buys your first ticket */}
+                You pay {stakeNum.toLocaleString()} coins · pot starts at {stakeNum.toLocaleString()} · you hold ticket #1
               </div>
             )}
           </div>
@@ -150,7 +143,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
             What Seeding Means
           </h4>
           <p className="text-[10px] leading-relaxed text-white/70">
-            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, and there's no upper limit beyond what you can actually afford: seed as big or as small a drum as your balance allows.
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, anywhere from 1 to 1,000 coins — small enough that even leftover coins can start a drum.
           </p>
           <p className="text-[10px] leading-relaxed text-white/70 mt-3">
             Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same 75/15/10 split as any other. You just happen to be the only entrant, so you get back what the math says you get back. The raffle cult continues either way.

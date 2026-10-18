@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { assertSeedLimits } from './raffleLimits';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
 
@@ -58,29 +59,14 @@ export const seedRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
-  // Whole coins only: a fractional price floors to a 0-coin ticket in joinRaffle
-  if (typeof price !== 'number' || !Number.isInteger(price) || price < 1) {
-    throw new HttpsError('invalid-argument', 'Price must be a whole number of coins (1 or more).');
-  }
-
-  const maxPrice = 1000;
-
-  // Canon: ticket price limit
-  if (price > maxPrice) {
-    throw new HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
-  }
+  // Price + stake bounds shared with seedClanRaffle (raffleLimits.ts)
+  assertSeedLimits(price, stake);
 
   const SEEDABLE_TYPES = ['DAILY', 'DAILY_UNCAPPED', 'CAPPED', 'DAILY_CAPPED', 'WEEKLY', 'MEGA_21', 'MEGA', 'MEGA_UNCAPPED', 'PRIVATE_MONTHLY'];
   if (typeof type !== 'string' || !SEEDABLE_TYPES.includes(type)) {
     throw new HttpsError('invalid-argument', 'Unknown raffle type.');
   }
 
-  // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
-  // conversion already used elsewhere (payout.ts's COIN_VAL).
-  const MIN_SEED_STAKE = 1000;
-  if (typeof stake !== 'number' || !Number.isInteger(stake) || stake < MIN_SEED_STAKE) {
-    throw new HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
-  }
 
   const uid = request.auth.uid;
   const db = admin.firestore();

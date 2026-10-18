@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { generateDrumHash } from './constants';
 import { handleClanSeedRaffle } from './clanRaffleActions';
+import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX } from '../Raffles/raffleLimits';
 
 interface ClanRaffleStarterModalProps {
   onClose: () => void;
@@ -48,18 +49,13 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
     // Only stake can fall back to 1 if left blank
     const stakeNum = parseInt(starterData.stake) || 1;
 
-    if (priceNum <= 0) {
-      setErrorMsg("REJECTED: TICKET PRICE MUST BE GREATER THAN ZERO");
+    // Same bounds as public drums (server enforces them in raffleLimits.ts)
+    if (priceNum < TICKET_PRICE_MIN || priceNum > TICKET_PRICE_MAX) {
+      setErrorMsg(`REJECTED: TICKET PRICE MUST BE ${TICKET_PRICE_MIN}-${TICKET_PRICE_MAX.toLocaleString()} COINS`);
       return;
     }
-
-    if (starterData.type === 'COMMON_ALLIANCE_DRUM' && priceNum > 5000) {
-      setErrorMsg("REJECTED: COMMON ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 5,000 COINS");
-      return;
-    }
-
-    if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && priceNum > 10000) {
-      setErrorMsg("REJECTED: ROYALTY ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 10,000 COINS");
+    if (stakeNum < SEED_STAKE_MIN || stakeNum > SEED_STAKE_MAX) {
+      setErrorMsg(`REJECTED: OPENING STAKE MUST BE ${SEED_STAKE_MIN}-${SEED_STAKE_MAX.toLocaleString()} COINS`);
       return;
     }
 
@@ -152,12 +148,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
                   const num = parseInt(val) || 0;
-                  let cappedVal = val;
-                  if (starterData.type === 'COMMON_ALLIANCE_DRUM' && num > 5000) {
-                    cappedVal = '5000';
-                  } else if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && num > 10000) {
-                    cappedVal = '10000';
-                  }
+                  const cappedVal = num > TICKET_PRICE_MAX ? String(TICKET_PRICE_MAX) : val;
                   setStarterData({...starterData, price: cappedVal});
                 }}
                 placeholder="10"
@@ -171,7 +162,10 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
 
           {/* INITIAL STAKE INPUT */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest">1–1,000 COINS</span>
+            </div>
             <div className="relative flex items-center">
               <input 
                 type="text"
@@ -180,13 +174,14 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 value={starterData.stake}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
-                  setStarterData({...starterData, stake: val});
+                  const num = parseInt(val) || 0;
+                  setStarterData({...starterData, stake: num > SEED_STAKE_MAX ? String(SEED_STAKE_MAX) : val});
                 }}
                 placeholder="1"
                 className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/60 w-full pr-24"
               />
               <span className="absolute right-4 text-xs font-black text-white/75 uppercase pointer-events-none">
-                TICKETS
+                COINS
               </span>
             </div>
           </div>
@@ -216,7 +211,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
             What Seeding Means
           </h4>
           <p className="text-[10px] leading-relaxed text-white/70 font-mono uppercase">
-            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, and there's no upper limit beyond what you can actually afford: seed as big or as small a drum as your balance allows.
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, anywhere from 1 to 1,000 coins — small enough that even leftover coins can start a drum.
           </p>
           <p className="text-[10px] leading-relaxed text-white/70 mt-3 font-mono uppercase">
             Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same split.
