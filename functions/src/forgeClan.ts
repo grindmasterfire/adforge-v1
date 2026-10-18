@@ -7,10 +7,10 @@ if (admin.apps.length === 0) {
 
 /**
  * forgeClan — HTTPS Callable Function
- * Purpose: A crew Founder spends power to found a clan with their crew as the
- * first member. Replaces a client batch that tried to debit its own power
- * (locked → always failed) and wrote clan/crew docs directly.
- * Cost: 50,000 + 10,000 per clan previously forged (power, not coins).
+ * Purpose: A crew Founder founds a clan with their crew as the first member.
+ * Gate: 50,000 power + 10,000 per clan previously forged. Power is permanent
+ * reputation (MULTIPLIER_JOURNAL_COPY.md: "never gets spent"), so it is a
+ * threshold only — nothing is deducted, and no coins are charged.
  * Params: { name: string }
  */
 export const forgeClan = onCall(async (request) => {
@@ -40,9 +40,9 @@ export const forgeClan = onCall(async (request) => {
     if (user.clan_id || crew.clan_id) {
       throw new HttpsError('failed-precondition', 'Your crew is already in a clan.');
     }
-    const cost = 50000 + (user.clans_forged_total || 0) * 10000;
-    if ((user.power || 0) < cost) {
-      throw new HttpsError('failed-precondition', `INSUFFICIENT_POWER (${user.power || 0}/${cost})`);
+    const requiredPower = 50000 + (user.clans_forged_total || 0) * 10000;
+    if ((user.power || 0) < requiredPower) {
+      throw new HttpsError('failed-precondition', `INSUFFICIENT_POWER (${user.power || 0}/${requiredPower})`);
     }
 
     // Every member of the founding crew joins the clan, not just the Founder
@@ -59,18 +59,7 @@ export const forgeClan = onCall(async (request) => {
     });
     tx.update(crewRef, { clan_id: clanRef.id });
     members.docs.forEach(m => tx.update(m.ref, { clan_id: clanRef.id }));
-    tx.update(userRef, {
-      power: admin.firestore.FieldValue.increment(-cost),
-      clans_forged_total: admin.firestore.FieldValue.increment(1)
-    });
-    tx.set(userRef.collection('transactions').doc(), {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'SYSTEM',
-      delta: -cost,
-      message: `[CLAN_FORGE] - CLAN FORGED: ${name}`,
-      ledger_impact: 'POWER',
-      settled: true
-    });
+    tx.update(userRef, { clans_forged_total: admin.firestore.FieldValue.increment(1) });
   });
 
   return { success: true, clanId: clanRef.id };

@@ -38,7 +38,6 @@ export const leaveCrew = onCall(async (request) => {
       throw new HttpsError('failed-precondition', 'The Founder must transfer the deed or dissolve the crew before leaving.');
     }
 
-    const power = Math.max(0, Math.floor(user.power || 0));
     // Commissioned ranks hold a modmin seat that must be released on exit —
     // same set as crewModAction/bestowRank (Founder can't reach this line)
     const wasCommissioned = ['Mod', 'Admin'].includes(user.role || '');
@@ -53,8 +52,6 @@ export const leaveCrew = onCall(async (request) => {
     if (crewSnap.exists) {
       tx.update(crewRef, {
         members_count: admin.firestore.FieldValue.increment(-1),
-        total_power: admin.firestore.FieldValue.increment(-power),
-        power_log: admin.firestore.FieldValue.arrayUnion({ power: -power, ts: Date.now() }),
         ...(wasCommissioned ? { modmin_count: admin.firestore.FieldValue.increment(-1) } : {})
       });
     }

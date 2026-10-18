@@ -14,6 +14,12 @@ export const TYPE_LABELS: Record<string, string> = {
   SYSTEM: 'Platform Credit',
   OFFERWALL: 'Offer Completed',
   BREADLOOP: 'Breadloop Session',
+  ADGEM_OFFERWALL: 'Offer Completed',
+  BREADLOOP_WIN: 'Breadloop Win',
+  RAFFLE_WIN: 'Raffle Win',
+  SETTLEMENT_BONUS: 'Multiplier Bonus',
+  REFERRAL_BOUNTY: 'Referral Bounty',
+  AMOE_TICKET: 'Free Breadloop Ticket',
 };
 
 export const printRaffleTickets = (raffleTickets: RaffleTicket[], permanentHash: string) => {

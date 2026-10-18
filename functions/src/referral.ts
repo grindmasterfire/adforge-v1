@@ -1,12 +1,13 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
-import * as logger from 'firebase-functions/logger';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
   admin.initializeApp();
 }
+
+const REFERRAL_CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * @@docblock
@@ -45,6 +46,14 @@ export const registerReferral = onCall(async (request) => {
 
   if (currentUserData.referred_by) {
     throw new HttpsError('already-exists', 'User has already been referred by another acolyte.');
+  }
+
+  // A referral is claimed at signup (identitySlice registers the landing code
+  // right after the profile is created). An established account can't attach
+  // itself to a referrer later to hand out network points on demand.
+  const createdMs = currentUserData.created_at?.toMillis ? currentUserData.created_at.toMillis() : 0;
+  if (!createdMs || Date.now() - createdMs > REFERRAL_CLAIM_WINDOW_MS) {
+    throw new HttpsError('failed-precondition', 'Referral codes can only be entered when the account is created.');
   }
 
   if (currentUserData.referral_code === referrerCode.toUpperCase()) {
@@ -112,7 +121,7 @@ export const registerReferral = onCall(async (request) => {
   ancestorChain.forEach((ancestor) => {
     const ancestorRef = db.collection('users').doc(ancestor.uid);
     const updates: any = {
-      referral_points: admin.firestore.FieldValue.increment(ancestor.points)
+      referral_points: FieldValue.increment(ancestor.points)
     };
 
     // Tier 1 (direct referrer): +10 points and increment referral_count
@@ -120,7 +129,10 @@ export const registerReferral = onCall(async (request) => {
     // Tier 3: +3 points only
     // Tier 4: +2 points only
     if (ancestor.tier === 1) {
-      updates.referral_count = admin.firestore.FieldValue.increment(1);
+      updates.referral_count = FieldValue.increment(1);
+    } else {
+      // Deep-tier headcount, kept server-side (the client can only query 10 branches at a time)
+      updates[`network_t${ancestor.tier}_count`] = FieldValue.increment(1);
     }
 
     batch.update(ancestorRef, updates);
@@ -131,104 +143,4 @@ export const registerReferral = onCall(async (request) => {
     success: true,
     referrerAlias: referrerData.alias || 'Anonymous'
   };
-});
-
-/**
- * @@docblock
- * claimBounty — Firestore trigger on `users/{uid}` onUpdate
- * Purpose: Automatically rewards the recruit and their referrer with 1,000 coins each
- * when the recruit's balance crosses the 5,000 threshold for the first time.
- * Context: Runs server-side only in response to a user's balance increase.
- */
-export const claimBounty = onDocumentUpdated('users/{uid}', async (event) => {
-  const change = event.data;
-  if (!change) {
-    logger.warn(`Document update triggered without data for user: ${event.params.uid}`);
-    return;
-  }
-
-  const beforeData = change.before.data();
-  const afterData = change.after.data();
-
-  // Defensive check to ensure data exists
-  if (!beforeData || !afterData) {
-    logger.warn(`Document update triggered without data for user: ${event.params.uid}`);
-    return;
-  }
-
-  // 1. Guard check: If bounty is already claimed, exit immediately to prevent double payouts
-  if (afterData.bounty_claimed === true) {
-    logger.info(`Bounty already claimed for user: ${event.params.uid}`);
-    return;
-  }
-
-  const beforeBalance = beforeData.wallet_balance || 0;
-  const afterBalance = afterData.wallet_balance || 0;
-
-  // 2. Threshold check: We only proceed if they are crossing the 5000 coin threshold for the first time
-  if (beforeBalance >= 5000 || afterBalance < 5000) {
-    return;
-  }
-
-  // 3. Orphancy check: If referred_by is absent or empty, exit immediately
-  const referrerUid = afterData.referred_by;
-  if (!referrerUid || typeof referrerUid !== 'string' || referrerUid.trim() === '') {
-    logger.info(`User ${event.params.uid} crossed threshold but has no valid referrer. Exiting.`);
-    return;
-  }
-
-  const recruitUid = event.params.uid;
-  const db = admin.firestore();
-
-  logger.info(`Executing referral bounty payout. Recruit: ${recruitUid}, Referrer: ${referrerUid}`);
-
-  try {
-    // 4. Transaction: re-read bounty_claimed so overlapping trigger runs can't pay twice
-    const recruitRef = db.collection('users').doc(recruitUid);
-    const referrerRef = db.collection('users').doc(referrerUid);
-    await db.runTransaction(async (batch) => {
-    const freshRecruit = (await batch.get(recruitRef)).data() || {};
-    if (freshRecruit.bounty_claimed === true) return;
-
-    // A. Reward recruit and flag bounty_claimed: true
-    batch.update(recruitRef, {
-      wallet_balance: admin.firestore.FieldValue.increment(1000),
-      bounty_claimed: true
-    });
-
-    // B. Reward referrer
-    batch.update(referrerRef, {
-      wallet_balance: admin.firestore.FieldValue.increment(1000)
-    });
-
-    // C. Write systemic ledger card to recruit's transactions subcollection
-    const recruitTxRef = recruitRef.collection('transactions').doc();
-    batch.set(recruitTxRef, {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'SYSTEM',
-      delta: 1000,
-      ledger_impact: 'WALLET',
-      message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
-      settled: true
-    });
-
-    // D. Write systemic ledger card to referrer's transactions subcollection
-    const referrerTxRef = referrerRef.collection('transactions').doc();
-    batch.set(referrerTxRef, {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'SYSTEM',
-      delta: 1000,
-      ledger_impact: 'WALLET',
-      message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
-      settled: true
-    });
-
-    });
-    logger.info(`Referral bounty batch successfully committed for recruit ${recruitUid} and referrer ${referrerUid}`);
-  } catch (error) {
-    logger.error(`Error processing atomic referral bounty batch:`, error);
-    throw error;
-  }
-
-  return;
 });

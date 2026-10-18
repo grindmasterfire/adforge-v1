@@ -19,7 +19,7 @@ export function useAllianceMembers(clanId: string | undefined): ClanMember[] {
       return;
     }
 
-    const q = query(collection(db, 'users'), where('clan_id', '==', clanId));
+    const q = query(collection(db, 'public_profiles'), where('clan_id', '==', clanId));
     const unsub = onSnapshot(q, (snapshot) => {
       setMembers(snapshot.docs.map(docSnap => {
         const data = docSnap.data();
@@ -39,7 +39,7 @@ export function useAllianceMembers(clanId: string | undefined): ClanMember[] {
         };
       }));
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'users');
+      handleFirestoreError(error, OperationType.GET, 'public_profiles');
     });
 
     return () => unsub();

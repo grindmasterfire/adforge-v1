@@ -1,25 +1,16 @@
 import React from 'react';
-import { generateTicketHash } from './constants';
-
-interface AllianceTicket {
-  drumName: string;
-  ticketId: string;
-  status: 'ACTIVE' | 'CALLED' | 'WIN' | 'LOSS';
-}
+import { useBrain } from '../../logic/brainfile';
+import { useClanTickets } from './useClanTickets';
 
 /**
  * ClanInventory Component
  * 
  * Displays the current logged-in user's active/historic raffle stakes (tickets).
- * Currently displays local mock data pending integration with the user-bound stakes collection.
- * 
- * Future Integration:
- * This component will subscribe to a Firestore live listener watching the 'clan_stakes'
- * collection where ownerId equals the current logged-in user's UID.
+ * Live: the member's own clan-drum tickets (useClanTickets), with WIN/LOSS once drawn.
  */
 export const ClanInventory: React.FC = () => {
-  // Firestore wiring pending — show empty state until clan_stakes listener is wired
-  const activeStakes: AllianceTicket[] = [];
+  const { acolyte } = useBrain();
+  const activeStakes = useClanTickets(acolyte?.uid);
 
   return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-500 font-mono pb-20">
@@ -54,13 +45,13 @@ export const ClanInventory: React.FC = () => {
               <span className="text-center font-bold text-[#FFD600]">
                 {ticket.ticketId.length > 8 ? `${ticket.ticketId.slice(0, 8)}...` : ticket.ticketId}
               </span>
-              <span className={`text-right font-black ${ticket.status === 'ACTIVE' ? 'text-green-500 animate-pulse' : 'text-white/75'}`}>
+              <span className={`text-right font-black ${ticket.status === 'ACTIVE' ? 'text-green-500 animate-pulse' : ticket.status === 'WIN' ? 'text-[#FFD600]' : 'text-white/75'}`}>
                 {ticket.status}
               </span>
             </div>
           ))}
           {activeStakes.length === 0 && (
-            <div className="py-24 text-center opacity-10 uppercase text-[12px] font-black tracking-[1.1em]">
+            <div className="py-24 text-center text-white/65 uppercase text-[12px] font-black tracking-[0.5em]">
               No active stakes
             </div>
           )}

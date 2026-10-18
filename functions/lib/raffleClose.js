@@ -2,10 +2,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeRaffle = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
+const gembotAnnounce_1 = require("./gembotAnnounce");
 const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
 const walledDrumClose_1 = require("./walledDrumClose");
+const raffleWinHold_1 = require("./raffleWinHold");
+const drawWinner_1 = require("./drawWinner");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -70,21 +73,9 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             continue;
         }
         const batch = db.batch();
-        // A. Credit the winner's wallet balance
+        // A. Hold the jackpot 24h before it reaches the wallet (raffleWinHold.ts)
         const winnerUserRef = db.collection('users').doc(winnerUid);
-        batch.update(winnerUserRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(prizeCoins)
-        });
-        // B. Append winner transaction ledger entry
-        const transactionRef = winnerUserRef.collection('transactions').doc();
-        batch.set(transactionRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'RAFFLE_WIN',
-            delta: prizeCoins,
-            message: `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`,
-            ledger_impact: 'WALLET',
-            settled: true
-        });
+        (0, raffleWinHold_1.holdRaffleWin)(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`, raffleId);
         // C. Write owner-only winner receipt into their inbox
         const inboxRef = winnerUserRef.collection('inbox').doc();
         batch.set(inboxRef, {
@@ -103,9 +94,10 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             ...forensics
         });
         // D. Update raffle drum record to closed
+        // Winner identity stays server-side; the drum doc keeps hashes only
+        batch.set((0, drawWinner_1.drawWinnerRef)(db, 'raffles', raffleId), (0, drawWinner_1.drawWinnerRecord)('raffles', raffleId, winnerUid));
         batch.update(raffleRef, {
             status: 'CLOSED',
-            winner_uid: winnerUid,
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             prize_coins: prizeCoins,
@@ -114,16 +106,16 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             closed_at: Date.now()
         });
         // E. Broadcast winner announcement to the public world wall anonymously (No PII)
-        const wallMsgRef = db.collection('world_wall').doc();
+        const wallMsgRef = (0, gembotAnnounce_1.gembotPostRef)(db);
         batch.set(wallMsgRef, {
             author: 'Gembot',
             uid: 'GEMBOT',
             type: 'RAFFLE_WIN',
             room: 'raffle',
-            message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+            // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+            ...(0, gembotAnnounce_1.gembotPostFields)(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
             created_at: Date.now(),
             ...forensics
         });

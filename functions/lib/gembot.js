@@ -38,7 +38,9 @@ const OFFICE_BOARD_ID = 'OFFICE';
  * Office board, Steps 2-5 run the Little Gem Office responder (budget check, tier
  * classification, Flash-Lite reply).
  */
-exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardId}/posts/{postId}', async (event) => {
+// Pinned to us-east1: the live trigger was created there, and moving it would
+// mean deleting the production moderator first (a window with no Gembot).
+exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)({ document: 'world_wall/{boardId}/posts/{postId}', region: 'us-east1' }, async (event) => {
     const snapshot = event.data;
     if (!snapshot) {
         console.log('No data snapshot available for validation.');
@@ -56,7 +58,9 @@ exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardI
     // Guard on uid only — isAiResponse is a client-submitted field on world_wall posts
     // and cannot be trusted as a moderation bypass key (a user could spoof it to skip
     // Step 1 moderation entirely). Server-written AI posts are already identified by uid.
-    if (postData.uid === 'LITTLE_GEM') {
+    // Gembot's own draw announcements (gembotAnnounce.ts) carry 64-char hashes the
+    // crypto/Bitcoin patterns can match; a post's uid can't be forged (rules pin it to auth)
+    if (postData.uid === 'LITTLE_GEM' || postData.uid === 'GEMBOT') {
         return;
     }
     const content = postData.content || '';

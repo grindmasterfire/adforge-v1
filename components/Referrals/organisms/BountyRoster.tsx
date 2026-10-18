@@ -66,7 +66,7 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ tier1Recruits, networkRecru
                       />
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[9px] text-white/75 font-mono font-bold">{recruit.production.toLocaleString()} / 5,000 COINS</span>
+                      <span className="text-[9px] text-white/75 font-mono font-bold">{recruit.production.toLocaleString()} / 5,000 CASHED OUT</span>
                     </div>
                   </div>
                 </div>
@@ -102,11 +102,11 @@ const BountyRoster: React.FC<BountyRosterProps> = ({ tier1Recruits, networkRecru
                 
                 <div className="flex flex-col border-t border-white/5 pt-3 gap-2">
                   <div className="flex justify-between items-center font-mono">
-                    <span className="text-[7px] text-white/60 uppercase font-black tracking-widest font-mono">POWER</span>
+                    <span className="text-[7px] text-white/60 uppercase font-black tracking-widest font-mono">NETWORK PTS</span>
                     <span className="text-[10px] text-[#FFD600] font-black font-mono">+{n.points}</span>
                   </div>
                   <div className="flex justify-between items-center font-mono">
-                    <span className="text-[7px] text-white/60 uppercase font-black tracking-widest font-mono">COINS</span>
+                    <span className="text-[7px] text-white/60 uppercase font-black tracking-widest font-mono">POWER</span>
                     <span className="text-[10px] text-white/75 font-bold font-mono">{n.coins.toLocaleString()}</span>
                   </div>
                 </div>

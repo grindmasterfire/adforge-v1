@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AcolyteData } from '../../../types';
 import { useBrain } from '../../../logic/brainfile';
 import NetworkPowerWorksheet from './NetworkPowerWorksheet';
+import { referralLink } from '../referralLink';
 
 interface RecruitmentHubProps {
   acolyte: AcolyteData | null;
@@ -12,8 +13,6 @@ interface RecruitmentHubProps {
   loading?: boolean;
 }
 
-// Single source of truth for referral domain — avoids hardcoding across handlers
-const REFERRAL_BASE = 'adforge.win';
 
 /**
  * RECRUITMENT_HUB - STRIKE 20 RE-SOLDER
@@ -25,7 +24,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
 
   // RE-SOLDER: Read real referral_code field populated on user profile to properly route system attributes
   const eternalId = acolyte?.referral_code || "-------";
-  const adLink = `https://${REFERRAL_BASE}/join?ref=${eternalId}`;
+  const adLink = referralLink(eternalId);
 
   const { summitEngine } = useBrain();
   const currentMult = summitEngine.multiplier;
@@ -42,7 +41,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
     try {
       await navigator.share({
         title: 'Join me on AdForge',
-        text: `We both get 1,000 coins when you earn your first 5,000. Sign up here: ${adLink}`,
+        text: `We both get 1,000 coins when you cash out your first 5,000. Sign up here: ${adLink}`,
         url: adLink,
       });
     } catch (err) {
@@ -52,14 +51,14 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
 
   // SMS share with pre-filled pitch; opens native SMS client
   const handleSMS = () => {
-    const smsBody = `Hey, join me on AdForge. We both get 1,000 coins when you earn your first 5,000. Sign up here: ${adLink}`;
+    const smsBody = `Hey, join me on AdForge. We both get 1,000 coins when you cash out your first 5,000. Sign up here: ${adLink}`;
     window.location.href = `sms:?body=${encodeURIComponent(smsBody)}`;
   };
 
   // Email share with pre-filled subject and body; opens default mail client
   const handleEmail = () => {
     const emailSubject = 'Join me on AdForge — we both get paid';
-    const emailBody = `Hey,%0D%0A%0D%0AJoin me on AdForge. We both get 1,000 coins when you earn your first 5,000 coins.%0D%0A%0D%0ASign up here: ${adLink}%0D%0A%0D%0ASee you inside.`;
+    const emailBody = `Hey,%0D%0A%0D%0AJoin me on AdForge. We both get 1,000 coins when you cash out your first 5,000 coins.%0D%0A%0D%0ASign up here: ${adLink}%0D%0A%0D%0ASee you inside.`;
     window.location.href = `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${emailBody}`;
   };
 
@@ -117,7 +116,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
       <div className="grid grid-cols-1 gap-6">
         <div className="bg-black border-2 border-[#FFD600] p-8 flex flex-col items-center justify-center relative overflow-hidden rounded-[12px] shadow-2xl group">
           <div className="absolute inset-0 bg-gradient-to-t from-[#FFD600]/5 to-transparent pointer-events-none" />
-          <span className="text-[10px] text-[#FF5E00] font-black uppercase tracking-widest mb-4">REFERRAL MULTIPLIER</span>
+          <span className="text-[10px] text-[#FF5E00] font-black uppercase tracking-widest mb-4">YOUR LIVE MULTIPLIER</span>
           <div className="text-7xl font-black text-[#FFD600] mb-2 font-mono drop-shadow-[0_0_20px_rgba(255,214,0,0.3)]">
             {currentMult.toFixed(4)}x
           </div>

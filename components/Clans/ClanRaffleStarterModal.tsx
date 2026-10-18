@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { generateDrumHash } from './constants';
 import { handleClanSeedRaffle } from './clanRaffleActions';
 import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX, ROYALTY_PRICE_MAX, ROYALTY_STAKE_MAX } from '../Raffles/raffleLimits';
 
@@ -21,7 +20,6 @@ interface ClanRaffleStarterModalProps {
  * - Padding of `p-6` keeps the interior clear of frame edges while preserving content width.
  */
 export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ onClose, viewerWeight }) => {
-  const [drumId] = useState(generateDrumHash());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [starterData, setStarterData] = useState<{
@@ -101,7 +99,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
         <div className="flex justify-between items-center border-b border-white/5 pb-4">
           <div className="flex flex-col gap-1">
             <h3 className="text-sm font-black text-[#FFD700] uppercase tracking-[0.3em]">CLAN SEEDER</h3>
-            <span className="text-[8px] text-white/60 uppercase tracking-widest font-mono leading-none">SERIAL {drumId}</span>
+            <span className="text-[8px] text-white/60 uppercase tracking-widest font-mono leading-none">SERIAL ISSUED BY GEMBOT AT SEED</span>
           </div>
           <button 
             onClick={onClose} 

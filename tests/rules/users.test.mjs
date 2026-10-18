@@ -3,7 +3,7 @@
 // Attacker-style checks against the real firestore.rules via the emulator.
 import { readFileSync } from 'fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, serverTimestamp, collection, addDoc, deleteField } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, addDoc, deleteField } from 'firebase/firestore';
 
 const rules = readFileSync(process.argv[2], 'utf8');
 const env = await initializeTestEnvironment({ projectId: 'demo-adforge', firestore: { rules, host: '127.0.0.1', port: 8080 } });
@@ -56,6 +56,13 @@ await t('clear celebration allowed', assertSucceeds(updateDoc(meDoc, { hasWinnin
 await t('sign world wall allowed', assertSucceeds(updateDoc(meDoc, { world_wall_signed: true })));
 await t('wall unsign blocked', assertFails(updateDoc(meDoc, { world_wall_signed: false })));
 await t('edit other user blocked', assertFails(updateDoc(doc(other, 'users', UID), { last_bump_at: serverTimestamp() })));
+
+// --- privacy: full profiles are owner-only; rosters read the public mirror
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'public_profiles', UID), { alias: 'x', power: 1 }));
+await t('own profile readable', assertSucceeds(getDoc(meDoc)));
+await t('other member cannot read my wallet profile', assertFails(getDoc(doc(other, 'users', UID))));
+await t('other member reads my public profile', assertSucceeds(getDoc(doc(other, 'public_profiles', UID))));
+await t('public profile not client-writable', assertFails(setDoc(doc(me, 'public_profiles', UID), { power: 999999 })));
 
 // --- ledger
 await t('forged ESCROW transaction blocked', assertFails(addDoc(collection(me, 'users', UID, 'transactions'),

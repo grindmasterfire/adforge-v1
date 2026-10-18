@@ -49,6 +49,11 @@ const LoginPanel: React.FC<LoginPanelProps> = ({ onLogin, headerNode }) => {
         <GoogleAuthButton onClick={onLogin} />
       </div>
 
+      {/* Store requirement: policy reachable before sign-in */}
+      <p className="mt-6 text-[10px] text-white/65 uppercase tracking-widest relative z-10">
+        By signing in you agree to our <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] underline">Privacy Policy</a>
+      </p>
+
 
     </div>
   );

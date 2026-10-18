@@ -15,7 +15,8 @@ type OfferwallTab = 'S-CLASS' | 'A-CLASS' | 'B-CLASS';
  */
 const Offerwall: React.FC = () => {
   const { acolyte } = useBrain();
-  const [activeTab, setActiveTab] = useState<OfferwallTab>('S-CLASS');
+  // Opens on A-Class: it is the live wall (S-Class networks are still pending approval)
+  const [activeTab, setActiveTab] = useState<OfferwallTab>('A-CLASS');
 
   const tabs: OfferwallTab[] = ['S-CLASS', 'A-CLASS', 'B-CLASS'];
 

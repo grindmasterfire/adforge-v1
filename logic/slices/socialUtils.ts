@@ -13,12 +13,7 @@ export const DISCIPLINE_DURATION = 30 * 60 * 1000;
 // Masks financial metrics for sensitive outward UI context displays
 export const maskFinancials = (data: AcolyteData | null) => {
   if (!data) return null;
-  return { alias: data.alias, hash: `#${data.uid.slice(0, 7).toUpperCase()}`, power: 'REDACTED', production: 'REDACTED', multiplier: '1.00x' };
-};
-
-// Helper for crew-forge ledger ledger settlements 
-export const buildForgeTransaction = (forgeCost: number, name: string) => {
-  return { timestamp: serverTimestamp(), type: 'SYSTEM', delta: -forgeCost, message: `[CREW_FORGE] - CREW FORGED: ${name}`, ledger_impact: 'WALLET', settled: true };
+  return { alias: data.alias, hash: `#${data.uid.slice(0, 7).toUpperCase()}`, power: 'REDACTED', production: 'REDACTED', multiplier: 'MASKED' };
 };
 
 /**

@@ -1,5 +1,9 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { CLAN_QUORUM } from './clanSever';
+
+// Canon: 9 crews x 50 members = the 450-member clan ceiling
+const CLAN_CREW_CAPACITY = 9;
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -61,14 +65,21 @@ export const voteOnClanApplication = onCall(async (request) => {
       if (!applyingCrew || applyingCrew.clan_id) {
         throw new HttpsError('failed-precondition', 'The applying crew is no longer available.');
       }
+      // Canon: 9 crews × 50 members = the 450-member federation ceiling
+      if (activeCrews.size >= CLAN_CREW_CAPACITY) {
+        throw new HttpsError('resource-exhausted', `Clan is full (${CLAN_CREW_CAPACITY} crews).`);
+      }
       newMembers = await tx.get(db.collection('users').where('crew_id', '==', app.crew_id));
     }
 
     tx.update(appRef, { voter_uids: [...voterUids, uid], votes_for: votesFor, votes_against: votesAgainst, status });
     if (newMembers) {
+      const docked = activeCrews.size + 1;
       tx.update(clanRef, {
         member_crews: admin.firestore.FieldValue.arrayUnion(app.crew_id),
-        activeCrews: admin.firestore.FieldValue.increment(1)
+        activeCrews: docked,
+        // Charter: reaching 4 crews arms the integrity floor; a 4th dock clears a running warning
+        ...(docked >= CLAN_QUORUM ? { reached_quorum: true, integrity_warning_at: null } : {})
       });
       tx.update(db.collection('crews').doc(app.crew_id), { clan_id: clanId });
       newMembers.docs.forEach(m => tx.update(m.ref, { clan_id: clanId }));

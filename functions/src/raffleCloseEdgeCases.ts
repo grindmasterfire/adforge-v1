@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import * as crypto from 'crypto';
 
 const STALE_CLOSING_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes
@@ -150,16 +151,16 @@ export async function handleUnclaimedWinner(
     closed_at: Date.now()
   });
 
-  const wallMsgRef = db.collection('world_wall').doc();
+  const wallMsgRef = gembotPostRef(db);
   batch.set(wallMsgRef, {
     author: 'Gembot',
     uid: 'GEMBOT',
     type: 'RAFFLE_UNCLAIMED',
     room: 'raffle',
-    message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} WON BUT THE WINNER RECORD NO LONGER EXISTS. JACKPOT ABSORBED TO VAULT. DRUM HASH: ${drumHash}.`,
+    // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+    ...gembotPostFields(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} WON BUT THE WINNER RECORD NO LONGER EXISTS. JACKPOT ABSORBED TO VAULT. DRUM HASH: ${drumHash}.`),
     winning_ticket_hash: winningTicketSerial,
     drum_hash: drumHash,
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
     created_at: Date.now()
   });
 

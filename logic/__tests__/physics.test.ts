@@ -4,6 +4,7 @@ import {
   getRefDelta,
   getCrewDelta,
   calculateSummitMultiplier,
+  liveStreak,
   toUSD,
   applyArrears,
   generateForensicProof,
@@ -168,4 +169,14 @@ describe('AdForge Physics — generateForensicProof', () => {
     const proof = generateForensicProof('A', 'B');
     expect(proof).toContain(' : ');
   });
+});
+
+describe('AdForge Physics — display matches server banking', () => {
+  it('docked member with no rolling power still gets the 0.05 crew base', () =>
+    expect(getCrewDelta(0, true)).toBeCloseTo(0.05));
+  it('undocked member gets no crew delta', () => expect(getCrewDelta(0, false)).toBe(0));
+  it('Ghost (48h+ since last session) shows streak 0', () =>
+    expect(liveStreak(6, { toMillis: () => Date.now() - 49 * 3600e3 })).toBe(0));
+  it('active streak is kept', () =>
+    expect(liveStreak(6, { toMillis: () => Date.now() - 3600e3 })).toBe(6));
 });

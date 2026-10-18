@@ -21,7 +21,7 @@ const ADGEM_POSTBACK_PATH = '/adgemPostback';
  * @@docblock
  * adgemPostback — HTTPS onRequest Cloud Function (GET)
  * Purpose: Receives AdGem's server-to-server v2 reward postback and credits
- *          the completing player's AdCoin wallet.
+ *          the completing player's escrow (not wallet — see settleArrears.ts).
  * Verification: AdGem's v2 GET scheme signs the *entire* postback URL (query
  *          string included) minus the `verifier` param itself, using
  *          HMAC-SHA256 with the publisher's Postback Key. We must rebuild
@@ -98,37 +98,46 @@ exports.adgemPostback = (0, https_1.onRequest)({ secrets: ['ADGEM_POSTBACK_KEY']
         //    once. Without this, a retried postback would double-credit the
         //    player's wallet.
         const postbackRef = db.collection('adgem_postbacks').doc(requestId);
-        const postbackSnap = await postbackRef.get();
-        if (postbackSnap.exists) {
-            functions.logger.info(`Duplicate AdGem postback received for request_id ${requestId}. Yielding success.`);
-            res.status(200).send('OK');
-            return;
-        }
-        // 9. Credit the player's wallet atomically and record the postback
-        //    marker + an audit trail entry in a single write batch.
+        // 9. Credit escrow and record the postback marker + audit entry in one
+        //    batch. create() (not set) makes the marker the lock: if two retries
+        //    land together, the second batch fails ALREADY_EXISTS as a whole and
+        //    credits nothing (a read-then-write check could pass for both).
         const batch = db.batch();
-        batch.set(postbackRef, {
+        batch.create(postbackRef, {
             player_id: playerId,
             amount,
             payout: payoutRaw ? Number(payoutRaw) : null,
             app_id: appId,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            settled: true
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
         const userRef = db.collection('users').doc(playerId);
         batch.update(userRef, {
             escrow_balance: admin.firestore.FieldValue.increment(amount)
         });
-        const userTxRef = userRef.collection('transactions').doc();
+        // Keyed by AdGem's request_id so a clawback for that request can be
+        // found and marked reversed. settled:false = waiting for AdGem to pay
+        // AdForge; settleArrears banks it only after that (escrowNetworks.ts).
+        const userTxRef = userRef.collection('transactions').doc(`ADGEM_${requestId}`);
         batch.set(userTxRef, {
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
             type: 'ADGEM_OFFERWALL',
             delta: amount,
             ledger_impact: 'ESCROW',
             message: `ADGEM CREDIT: request ${requestId}`,
-            settled: true
+            request_id: requestId,
+            settled: false
         });
-        await batch.commit();
+        try {
+            await batch.commit();
+        }
+        catch (err) {
+            if (err?.code === 6 || err?.code === 'already-exists') {
+                functions.logger.info(`Duplicate AdGem postback received for request_id ${requestId}. Yielding success.`);
+                res.status(200).send('OK');
+                return;
+            }
+            throw err;
+        }
         functions.logger.info(`Successfully credited ${amount} coins to player ${playerId} from AdGem request ${requestId}`);
         res.status(200).send('OK');
     }

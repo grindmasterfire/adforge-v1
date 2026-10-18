@@ -43,7 +43,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
     setLoading(true);
 
     const q = query(
-      collection(db, 'users'),
+      collection(db, 'public_profiles'),
       where('clan_id', '==', clanId)
     );
 
@@ -58,8 +58,8 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
           clan_role: data.clan_role || 'Member',
           weight: typeof data.weight === 'number' ? data.weight : getRoleWeight(role),
           power: typeof data.power === 'number' ? data.power : 0,
-          alliance_tickets: typeof data.alliance_tickets === 'number' ? data.alliance_tickets : 0,
-          public_tickets: typeof data.public_tickets === 'number' ? data.public_tickets : 0,
+          // Stake points expire at the UTC day boundary (functions/src/stakePoints.ts)
+          stake_today: data.stake_day === Math.floor(Date.now() / 86400000) ? Number(data.stake_points) || 0 : 0,
           crew_id: data.crew_id || '',
           crew_name: data.crew_name || '',
           is_council: data.is_council === true,
@@ -71,7 +71,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
       setMembers(loaded);
       setLoading(false);
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'users');
+      handleFirestoreError(error, OperationType.GET, 'public_profiles');
     });
 
     return () => {
@@ -117,7 +117,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
       <div className="flex flex-col items-center justify-center p-20 font-mono">
         {/* 
           Loading state comment:
-          Waiting for the real-time onSnapshot listener on the 'users' collection 
+          Waiting for the real-time onSnapshot listener on the 'public_profiles' collection 
           (matching the specified clan_id) to return its initial population.
         */}
         <span className="text-xs text-[#FFF200] uppercase font-black tracking-widest animate-pulse">

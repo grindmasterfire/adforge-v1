@@ -1,7 +1,9 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
+import { stakeFields, ALLIANCE_STAKE_WEIGHT, PUBLIC_STAKE_WEIGHT } from './stakePoints';
 import { isRoyaltyMember } from './royalty';
 
 // Initialize admin SDK if not already initialized
@@ -163,7 +165,9 @@ export const joinRaffle = onCall(async (request) => {
 
     txn.set(lockRef, { last_attempt_at: Date.now() });
     txn.update(userRef, {
-      wallet_balance: admin.firestore.FieldValue.increment(-totalCost)
+      wallet_balance: FieldValue.increment(-totalCost),
+      // Daily Vanguard stake: private halls (clan + crew drums) 1:1, public 0.5
+      ...stakeFields(freshUser.data() || {}, totalCost, isClan || isCrew ? ALLIANCE_STAKE_WEIGHT : PUBLIC_STAKE_WEIGHT, Date.now())
     });
     for (let i = 0; i < quantity; i++) {
       const ticketSerial = generateTicketSerial();
@@ -173,17 +177,17 @@ export const joinRaffle = onCall(async (request) => {
         serial: ticketSerial,
         purchased_at: Date.now(),
         status: 'ACTIVE',
-        timestamp: admin.firestore.FieldValue.serverTimestamp()
+        timestamp: FieldValue.serverTimestamp()
       });
     }
     txn.update(liveRaffleRef, {
-      ticket_count: admin.firestore.FieldValue.increment(quantity),
-      ticketCount: admin.firestore.FieldValue.increment(quantity),
-      pot: admin.firestore.FieldValue.increment(totalCost),
-      pool: admin.firestore.FieldValue.increment(totalCost)
+      ticket_count: FieldValue.increment(quantity),
+      ticketCount: FieldValue.increment(quantity),
+      pot: FieldValue.increment(totalCost),
+      pool: FieldValue.increment(totalCost)
     });
     txn.set(userRef.collection('transactions').doc(), {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      timestamp: FieldValue.serverTimestamp(),
       type: 'RAFFLE_JOIN',
       delta: -totalCost,
       message: `RAFFLE_JOIN: Purchased ${quantity} tickets for raffle ${raffleId}`,

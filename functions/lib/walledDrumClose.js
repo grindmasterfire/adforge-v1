@@ -2,8 +2,11 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeWalledDrums = closeWalledDrums;
 const admin = require("firebase-admin");
+const gembotAnnounce_1 = require("./gembotAnnounce");
+const drawWinner_1 = require("./drawWinner");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
+const raffleWinHold_1 = require("./raffleWinHold");
 /**
  * closeWalledDrums
  * Draws every expired ACTIVE drum in a walled collection (clan or crew) with
@@ -36,15 +39,8 @@ async function closeWalledDrums(db, nowMs, scope) {
             continue;
         }
         const batch = db.batch();
-        batch.update(winnerUserRef, { wallet_balance: admin.firestore.FieldValue.increment(prizeCoins) });
-        batch.set(winnerUserRef.collection('transactions').doc(), {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'RAFFLE_WIN',
-            delta: prizeCoins,
-            message: `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`,
-            ledger_impact: 'WALLET',
-            settled: true
-        });
+        // Jackpot is held 24h before it reaches the wallet (raffleWinHold.ts)
+        (0, raffleWinHold_1.holdRaffleWin)(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`, raffleId);
         batch.set(winnerUserRef.collection('inbox').doc(), {
             type: 'RAFFLE_WIN',
             raffleId,
@@ -60,9 +56,10 @@ async function closeWalledDrums(db, nowMs, scope) {
             read: false,
             ...forensics
         });
+        // Winner identity stays server-side; the drum doc keeps hashes only
+        batch.set((0, drawWinner_1.drawWinnerRef)(db, scope.collection, raffleId), (0, drawWinner_1.drawWinnerRecord)(scope.collection, raffleId, winnerUid));
         batch.update(raffleRef, {
             status: 'CLOSED',
-            winner_uid: winnerUid,
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             prize_coins: prizeCoins,
@@ -78,15 +75,15 @@ async function closeWalledDrums(db, nowMs, scope) {
             timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
         // Anonymous wall notice — ticket serial only, no name
-        batch.set(db.collection('world_wall').doc(), {
+        batch.set((0, gembotAnnounce_1.gembotPostRef)(db), {
             author: 'Gembot',
             uid: 'GEMBOT',
             type: 'RAFFLE_WIN',
             room: 'raffle',
-            message: `[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+            // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+            ...(0, gembotAnnounce_1.gembotPostFields)(`[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
             created_at: Date.now(),
             ...forensics
         });

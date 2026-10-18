@@ -93,8 +93,8 @@ The Charter defines the Eternal ID Hash as the "Forensic Soul" within the digita
 The Vanguard is not a permanent class; it is a daily calculation. Every 24-hour cycle, the machine executes a forensic audit of the entire 450-soul roster, sorting every Acolyte by their STAKE_POINTS.
 * The Incentive Logic: By sorting by "Stakes" instead of "Power," the machine rewards Action and Risk over Accumulation.
 * The Point Physics:
-   1. Alliance Stakes: Tickets purchased in the private Clan Hall are weighted at a 1:1 ratio.
-   2. Public Stakes: Tickets purchased in the macro-economy are weighted at a 1:0.5.
+   1. Alliance Stakes: Tickets (and seeds) in the private halls — Clan drums and Crew monthly drums — are weighted at a 1:1 ratio.
+   2. Public Stakes: Tickets (and seeds) in the public hall are weighted at 1:0.5.
 II. THE KNIGHTS (⚔️): THE SILENCE-BRINGERS (THE TOP 5%)
 The Top 5% of the active population (e.g., 23 souls in a full 450-person Clan) are elevated to the rank of KNIGHT.
 * The Tactical Node: Knights are the "Enforcers of the Concourse." They are granted the [ MUTE ] authority node.
@@ -143,7 +143,7 @@ III. THE SCENARIO: THE "LONE UNIT" COLD
 The "Acolyte's Shield" manifests most powerfully during a Severance Event or a Boot Action.
 * The Expulsion: If an Acolyte is Booted from the Clan, they lose their 450-soul network, but they keep their active stakes.
 * The Persistent Pulse: Despite this social severance, the Acolyte can open their Raffle Wallet and see their T- hashes still marked as "ACTIVE."
-* The Dark Win: If the Drum turns and the Acolyte's ticket is called, the 75% Jackpot is settled into their wallet instantly, even though they no longer have a "Seat" at the alliance table.
+* The Dark Win: If the Drum turns and the Acolyte's ticket is called, the 75% Jackpot is theirs, even though they no longer have a "Seat" at the alliance table. Like every raffle win it is held 24 hours, then released to their wallet.
 IV. FORENSIC AUDIT: THE LEDGER’S WILL
 The "Persistent Stake" ensures that the 50-Year Archive is mathematically honest. If the ticket exists, the winner exists.`
   },
@@ -208,12 +208,15 @@ III. THE POWER MATRIX: PRIVILEGE & IMMUNITY
 * KNIGHTS (⚔️): The "Active Enforcers." Possess [ MUTE ] power. MUTE-IMMUNE.
 * BANNERMEN (🚩): The "Production Shield." MUTE-IMMUNE.
 * SERGEANTS: The "Iron Resilience." MUTE-IMMUNE. Hold the [ RESURRECTION ] node.
-* MODS/ADMINS: The "Commissioned Bureaucracy." Hold [ SUMMONS ] and [ BOOT FROM CLAN ] authority.
+* MODS/ADMINS: The "Commissioned Bureaucracy." Hold [ SUMMONS ] and [ BOOT FROM CLAN ] authority, over members below them only. Clan rank is appointed inside the clan — a crew rank alone grants no clan authority.
+* KINGS: Founders of docked Crews. Weight 100. Bestow, boot, and vote on treaties and dissolution.
 IV. THE GLOBAL SIGNAL: WORLD WALL JURISDICTION
 * The Law of Weight: Acolyte "Flag" = 1 signal. Sergeant/Knight "Flag" = Weighted Multiplier (10x). Founder/Admin "Flag" = Instant Purge.
 V. THE FOUNDING GATES: PRODUCTION REQUIREMENTS
-1. THE CREW GATE: Requires strictly 20,000 Total Production (+5,000 per subsequent).
-2. THE CLAN GATE: Requires strictly 50,000 Total Production (+10,000 per subsequent).
+1. THE CREW GATE: Requires strictly 20,000 Power (+5,000 per subsequent crew forged).
+2. THE CLAN GATE: Requires strictly 50,000 Power (+10,000 per subsequent clan forged).
+3. THE THRESHOLD LAW: Power is earned only by banking offerwall coins after the sponsor pays. It is a gate, never a price — forging spends no Power and costs no coins. Luck (raffle and Breadloop wins), money and popularity (network points) never open these gates, so a unit cannot be bought to be flipped.
+4. THE "ONE" RULE: One Crew, one Clan. An Acolyte cannot dock in multiple units at once.
 VI. THE SOVEREIGN CONCLUSION
 Panel 9 establishes that AdForge is a Meritocratic Hierarchy. Every rank is a clinical proof of your Risk (Stakes) and your Work (Production).`
   }

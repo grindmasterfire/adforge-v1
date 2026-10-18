@@ -13,8 +13,9 @@ export interface RawClanMember {
   clan_role: string;
   weight: number;
   power: number; // For calculation only; redacted from UI
-  alliance_tickets: number;
-  public_tickets: number;
+  stake_today: number; // server-written stake_points for the current UTC day
+  isKnight?: boolean;
+  isBannerman?: boolean;
   crew_id?: string;
   crew_name?: string;
 }
@@ -27,34 +28,25 @@ export interface ProcessedClanMember extends Omit<RawClanMember, 'power'> {
 
 /**
  * BARON ALGEBRA SOLDER (Unit 11.1)
- * Knights (⚔️) = Top 5% of Pop.
+ * Knights (⚔️) = Top 5% of Pop., Bannermen next 15% — assigned daily by the server;
+ * this only displays them.
  * Bannermen (🚩) = Next 15% of Pop.
  */
 export const calculateFederationRanks = (members: RawClanMember[]): ProcessedClanMember[] => {
-  const activePop = members.length;
-  const knightCount = Math.ceil(activePop * 0.05);
-  const bannermanCount = Math.ceil(activePop * 0.15);
-
   // 1. DATA EXTRACTION: Enforce Power Shield & Solder Eternal Hash
-  const baseProcessed: ProcessedClanMember[] = members.map(m => {
+  const processed: ProcessedClanMember[] = members.map(m => {
     const { power, ...memberWithoutPower } = m;
     return {
       ...memberWithoutPower,
       eternal_hash: `#${m.uid.slice(0, 8).toUpperCase()}`,
-      // Stake Point Physic: Alliance Tickets are Weighted 1:1, Public 1:0.5
-      stake_points: m.alliance_tickets + (m.public_tickets / 2)
+      stake_points: m.stake_today,
+      // Rank comes only from the server's daily census (functions/src/vanguard.ts);
+      // re-deriving it here would show ranks the server never granted
+      vanguard_rank: m.isKnight ? 'KNIGHT' as const : m.isBannerman ? 'BANNERMAN' as const : undefined
     };
   });
-
-  // 2. VOLATILITY LAW: Sort by Stake Action
-  const sorted = [...baseProcessed].sort((a, b) => b.stake_points - a.stake_points);
-
-  // 3. ASSIGN BARON STATUS
-  return sorted.map((m, idx) => {
-    if (idx < knightCount) return { ...m, vanguard_rank: 'KNIGHT' as const };
-    if (idx < knightCount + bannermanCount) return { ...m, vanguard_rank: 'BANNERMAN' as const };
-    return m;
-  });
+  // 2. VOLATILITY LAW: today's biggest stakers first
+  return processed.sort((a, b) => b.stake_points - a.stake_points);
 };
 
 /**

@@ -13,7 +13,7 @@ const CHARTER_PANELS = [
   {
     id: "PANEL II",
     title: "THE RAFFLE POOL",
-    content: "Every tier from the public raffle hall runs privately inside the federation — Daily Capped, Daily Uncapped, 7-Day, and 21-Day Mega. On top of that, two clan-exclusive drums run for all members: the Commoner Alliance Drum, open to every docked member regardless of rank, and the Royalty Alliance Drum, open to Bannermen and above only. All drums follow the Equal Dignity Law — a Day-1 Acolyte's ticket carries the same mathematical weight as a veteran King's."
+    content: "Every tier from the public raffle hall runs privately inside the federation — Daily Capped, Daily Uncapped, 7-Day, and 21-Day Mega. On top of that, two clan-exclusive drums run for all members: the Commoner Alliance Drum, open to every docked member regardless of rank, and the Royalty Alliance Drum, open to royalty only — Bannermen, Knights, Mods, Admins, Sergeants and Kings — with tickets and stakes up to 10,000 coins (every other drum is 1–1,000). All drums follow the Equal Dignity Law — a Day-1 Acolyte's ticket carries the same mathematical weight as a veteran King's."
   },
   {
     id: "PANEL III",
@@ -23,17 +23,17 @@ const CHARTER_PANELS = [
   {
     id: "PANEL IV",
     title: "STAYING ALIVE",
-    content: "A Clan needs at least 4 Crews to remain active. Drop below that floor and Gembot dissolves the federation automatically. Every active drum ticket is refunded immediately to the wallet of the member who bought it. The drums do not die with the Clan — the tickets go home."
+    content: "A Clan becomes a full partnership once 4 Crews have docked. If it later drops below 4, a 168-hour countdown starts. Dock a 4th Crew before it hits zero, or Gembot severs the federation. Tickets are never lost: every ticket belongs to the member who bought it and rides out to its scheduled draw, even after the Clan is gone."
   },
   {
     id: "PANEL V",
     title: "DISSOLUTION",
-    content: "Only the Clan Founder can dissolve the federation voluntarily. If the Crew count falls to 3 or below, Gembot handles it automatically. All tickets are refunded. The Clan name and sigil return to the available registry."
+    content: "Dissolving a Clan takes every docked King voting YES — one NO keeps the federation alive. Any King may also take their own Crew out at any time, no vote needed. Tickets in Clan drums stay with their owners and still draw on schedule. The Clan name and sigil return to the available registry."
   },
   {
     id: "PANEL VI",
     title: "THE DEED",
-    content: "The Alliance Deed can only transfer to a King already docked inside the federation. It cannot be sold or passed to an outsider. You earn your way to the Deed — you do not buy it."
+    content: "The Alliance Deed can only transfer to a King already docked inside the federation, in three steps: the holder offers, the King accepts, the holder seals. It cannot be sold or passed to an outsider. You earn your way to the Deed — you do not buy it."
   }
 ];
 

@@ -98,17 +98,11 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     }
   }, [currentUser]);
 
-  // Streak is server-owned (it feeds the settlement multiplier). recordRitual
-  // counts at most once per UTC day, so calling it on every app open is safe.
-  const maintainStreak = useCallback(async () => {
-    if (!currentUser) return;
-    try {
-      await callFunction('recordRitual', {});
-    } catch {
-      // Non-critical — the next app open retries the daily check-in
-    }
-  }, [currentUser]);
-  const ritualSentRef = useRef<string | null>(null);
+  // Streak is server-owned: it only advances when the server records a passed
+  // Breadloop liveness check (breadloopRecord.ts). Kept as a no-op so existing
+  // context consumers don't break.
+  const maintainStreak = useCallback(async () => {}, []);
+
 
   const recordChaosPost = useCallback(async () => {
     if (currentUser) {
@@ -156,11 +150,6 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
             const effectiveCrewPower = snap.data().crew_id ? crewPower : 0;
             setAcolyte(mapUserDocToAcolyte(user.uid, snap.data(), effectiveCrewPower));
             setLoading(false);
-            // Daily check-in once per signed-in session
-            if (ritualSentRef.current !== user.uid) {
-              ritualSentRef.current = user.uid;
-              callFunction('recordRitual', {}).catch(() => { /* retried next open */ });
-            }
             if (currentViewRef.current === ViewState.SPLASH || currentViewRef.current === ViewState.LOGIN) setView(ViewState.MAINNAV);
           }
         }, (error) => {

@@ -8,8 +8,9 @@ import WalletHub from './Wallet/WalletHub';
 import PayoutGate from './Wallet/PayoutGate';
 import ForensicReceipts from './Wallet/ForensicReceipts';
 import InboxReceipts from './Wallet/InboxReceipts';
+import DeleteAccountPanel from './Wallet/DeleteAccountPanel';
 // Import firestore query primitives for collection group execution
-import { collectionGroup, query, where, onSnapshot } from 'firebase/firestore';
+import { collectionGroup, query, where, onSnapshot, limit } from 'firebase/firestore';
 // Import centralized database instance and audit error handlers from the core logic package
 import { db, handleFirestoreError, OperationType } from '../logic/firebase';
 
@@ -19,7 +20,7 @@ import { db, handleFirestoreError, OperationType } from '../logic/firebase';
  * Updated: UI refinement - Removed competing desktop max-width constraints, optimized bottom padding, and removed desktop scale breakpoints on logout.
  */
 const WalletAndProfile: React.FC = () => {
-  const { acolyte, summitEngine, updateAlias, transactions, logout, inboxItems, markInboxRead, loading } = useBrain();
+  const { acolyte, crew, summitEngine, updateAlias, transactions, logout, inboxItems, markInboxRead, loading } = useBrain();
   const [aliasInput, setAliasInput] = useState('');
 
   // Solder Permanent Hash
@@ -44,7 +45,8 @@ const WalletAndProfile: React.FC = () => {
     // Create a query filtered strictly by current acolyte's UID
     const ticketsQuery = query(
       ticketsGroupRef, // Target the collectionGroup Reference
-      where('uid', '==', acolyte.uid) // Match owner UIDs to secure isolation
+      where('uid', '==', acolyte.uid), // Match owner UIDs to secure isolation
+      limit(300) // cap the live listener; one buy can write up to 100 tickets
     );
 
     // Subscribe to query updates instantly via onSnapshot handler
@@ -144,11 +146,14 @@ const WalletAndProfile: React.FC = () => {
             aliasError={aliasError}
             isEditing={isEditingAlias}
             onEditRequest={() => setIsEditingAlias(true)}
+            crewName={(crew as any)?.name}
           />
 
           {/* 2. LEDGER NODE */}
           <LedgerNode
             balance={acolyte?.wallet_balance || 0}
+            escrow={acolyte?.escrow_balance || 0}
+            pending={acolyte?.pending_winnings || 0}
           />
 
           {/* 3. EXTRACTION TERMINAL */}
@@ -184,6 +189,9 @@ const WalletAndProfile: React.FC = () => {
               LOGOUT
             </button>
           </div>
+
+          {/* 8. ACCOUNT DELETION (Google Play requirement) */}
+          <DeleteAccountPanel />
         </div>
     </RoomShell>
   );

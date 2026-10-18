@@ -129,14 +129,6 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
             // clanMuteMember — server enforces 30-minute enclave silence
             await callFunction('clanMuteMember', { clanId: currentVitals.id, targetUid });
           }}
-          onExecuteSeal={async () => {
-            // clanExecuteSeal — Founder-only, server verifies PENDING status before sealing
-            await callFunction('clanExecuteSeal', { clanId: currentVitals.id });
-          }}
-          onInitiateDissolution={async () => {
-            // clanInitiateDissolution — Founder-only irreversible action
-            await callFunction('clanInitiateDissolution', { clanId: currentVitals.id });
-          }}
         />
       )}
       

@@ -5,6 +5,7 @@ exports.voidZeroEntrantDrum = voidZeroEntrantDrum;
 exports.sweepStaleClosingDrums = sweepStaleClosingDrums;
 exports.handleUnclaimedWinner = handleUnclaimedWinner;
 const admin = require("firebase-admin");
+const gembotAnnounce_1 = require("./gembotAnnounce");
 const crypto = require("crypto");
 const STALE_CLOSING_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes
 /**
@@ -111,16 +112,16 @@ async function handleUnclaimedWinner(db, raffleRef, winnerUid, prizeCoins, drumH
         status: 'SETTLED_UNCLAIMED',
         closed_at: Date.now()
     });
-    const wallMsgRef = db.collection('world_wall').doc();
+    const wallMsgRef = (0, gembotAnnounce_1.gembotPostRef)(db);
     batch.set(wallMsgRef, {
         author: 'Gembot',
         uid: 'GEMBOT',
         type: 'RAFFLE_UNCLAIMED',
         room: 'raffle',
-        message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} WON BUT THE WINNER RECORD NO LONGER EXISTS. JACKPOT ABSORBED TO VAULT. DRUM HASH: ${drumHash}.`,
+        // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+        ...(0, gembotAnnounce_1.gembotPostFields)(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} WON BUT THE WINNER RECORD NO LONGER EXISTS. JACKPOT ABSORBED TO VAULT. DRUM HASH: ${drumHash}.`),
         winning_ticket_hash: winningTicketSerial,
         drum_hash: drumHash,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
         created_at: Date.now()
     });
     await batch.commit();

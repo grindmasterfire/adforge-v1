@@ -1,8 +1,11 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import * as admin from 'firebase-admin';
 import { voidZeroEntrantDrum, sweepStaleClosingDrums, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
 import { closeWalledDrums } from './walledDrumClose';
+import { holdRaffleWin } from './raffleWinHold';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -83,22 +86,9 @@ export const closeRaffle = onSchedule({
 
       const batch = db.batch();
 
-      // A. Credit the winner's wallet balance
+      // A. Hold the jackpot 24h before it reaches the wallet (raffleWinHold.ts)
       const winnerUserRef = db.collection('users').doc(winnerUid);
-      batch.update(winnerUserRef, {
-        wallet_balance: admin.firestore.FieldValue.increment(prizeCoins)
-      });
-
-      // B. Append winner transaction ledger entry
-      const transactionRef = winnerUserRef.collection('transactions').doc();
-      batch.set(transactionRef, {
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        type: 'RAFFLE_WIN',
-        delta: prizeCoins,
-        message: `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`,
-        ledger_impact: 'WALLET',
-        settled: true
-      });
+      holdRaffleWin(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`, raffleId);
 
       // C. Write owner-only winner receipt into their inbox
       const inboxRef = winnerUserRef.collection('inbox').doc();
@@ -119,9 +109,10 @@ export const closeRaffle = onSchedule({
       });
 
       // D. Update raffle drum record to closed
+      // Winner identity stays server-side; the drum doc keeps hashes only
+      batch.set(drawWinnerRef(db, 'raffles', raffleId), drawWinnerRecord('raffles', raffleId, winnerUid));
       batch.update(raffleRef, {
         status: 'CLOSED',
-        winner_uid: winnerUid,
         winning_ticket_hash: winningTicketSerial,
         drum_hash: drumHash,
         prize_coins: prizeCoins,
@@ -131,16 +122,16 @@ export const closeRaffle = onSchedule({
       });
 
       // E. Broadcast winner announcement to the public world wall anonymously (No PII)
-      const wallMsgRef = db.collection('world_wall').doc();
+      const wallMsgRef = gembotPostRef(db);
       batch.set(wallMsgRef, {
         author: 'Gembot',
         uid: 'GEMBOT',
         type: 'RAFFLE_WIN',
         room: 'raffle',
-        message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+        // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+        ...gembotPostFields(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
         winning_ticket_hash: winningTicketSerial,
         drum_hash: drumHash,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
         created_at: Date.now(),
         ...forensics
       });

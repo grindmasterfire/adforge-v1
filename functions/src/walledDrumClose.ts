@@ -1,6 +1,9 @@
 import * as admin from 'firebase-admin';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 import { voidZeroEntrantDrum, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
+import { holdRaffleWin } from './raffleWinHold';
 
 export interface WalledDrumScope {
   collection: 'clan_raffles' | 'crew_raffles';
@@ -49,15 +52,8 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
     }
 
     const batch = db.batch();
-    batch.update(winnerUserRef, { wallet_balance: admin.firestore.FieldValue.increment(prizeCoins) });
-    batch.set(winnerUserRef.collection('transactions').doc(), {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'RAFFLE_WIN',
-      delta: prizeCoins,
-      message: `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`,
-      ledger_impact: 'WALLET',
-      settled: true
-    });
+    // Jackpot is held 24h before it reaches the wallet (raffleWinHold.ts)
+    holdRaffleWin(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`, raffleId);
     batch.set(winnerUserRef.collection('inbox').doc(), {
       type: 'RAFFLE_WIN',
       raffleId,
@@ -73,9 +69,10 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
       read: false,
       ...forensics
     });
+    // Winner identity stays server-side; the drum doc keeps hashes only
+    batch.set(drawWinnerRef(db, scope.collection, raffleId), drawWinnerRecord(scope.collection, raffleId, winnerUid));
     batch.update(raffleRef, {
       status: 'CLOSED',
-      winner_uid: winnerUid,
       winning_ticket_hash: winningTicketSerial,
       drum_hash: drumHash,
       prize_coins: prizeCoins,
@@ -91,15 +88,15 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
       timestamp: admin.firestore.FieldValue.serverTimestamp()
     });
     // Anonymous wall notice — ticket serial only, no name
-    batch.set(db.collection('world_wall').doc(), {
+    batch.set(gembotPostRef(db), {
       author: 'Gembot',
       uid: 'GEMBOT',
       type: 'RAFFLE_WIN',
       room: 'raffle',
-      message: `[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+      // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+      ...gembotPostFields(`[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
       winning_ticket_hash: winningTicketSerial,
       drum_hash: drumHash,
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
       created_at: Date.now(),
       ...forensics
     });

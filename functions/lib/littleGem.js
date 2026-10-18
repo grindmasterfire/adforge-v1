@@ -51,10 +51,11 @@ exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, 
     const uid = request.auth.uid;
     const db = admin.firestore();
     const trimmedMessage = message.trim();
-    // Every message costs up to two paid Gemini calls — cap length, pace and daily
-    // volume per user BEFORE any AI work, atomically (users/{uid} hotline_* fields
-    // are server-only via the firestore.rules allow-list).
-    const MAX_CHARS = 1000, MAX_PER_DAY = 40, MIN_GAP_MS = 3000;
+    // Canon (Sprint 22): the hotline has no member-facing daily cap. Every message
+    // still costs up to two paid Gemini calls, so length, pace and a bot-scale
+    // ceiling (no human types 250 support messages a day) are checked BEFORE any
+    // AI work, atomically (hotline_* fields are server-only via firestore.rules).
+    const MAX_CHARS = 1000, MAX_PER_DAY = 250, MIN_GAP_MS = 3000;
     if (trimmedMessage.length > MAX_CHARS) {
         throw new https_1.HttpsError('invalid-argument', `Message too long (max ${MAX_CHARS} characters).`);
     }
@@ -64,7 +65,7 @@ exports.littleGemHotline = (0, https_1.onCall)({ secrets: ["GEMINI_API_KEY"] }, 
         const today = new Date().toISOString().slice(0, 10);
         const count = d.hotline_day === today ? (d.hotline_count || 0) : 0;
         if (count >= MAX_PER_DAY) {
-            throw new https_1.HttpsError('resource-exhausted', 'Daily hotline limit reached — resets at midnight UTC.');
+            throw new https_1.HttpsError('resource-exhausted', 'Hotline paused for abuse protection — resets at midnight UTC.');
         }
         if (Date.now() - (d.hotline_last_at || 0) < MIN_GAP_MS) {
             throw new https_1.HttpsError('resource-exhausted', 'Slow down — one message every few seconds.');

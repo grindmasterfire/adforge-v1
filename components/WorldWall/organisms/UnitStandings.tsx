@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../../logic/firebase';
+import { getCrewDelta } from '../../../logic/physics';
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Same rolling window the server banks with (summitMultiplier.ts rollingCrewPower)
+const rollingPower = (data: any): number => {
+  if (!Array.isArray(data.power_log)) return Math.max(0, data.total_power || 0);
+  const log: { power: number; ts: number }[] = data.power_log;
+  const since = Date.now() - THIRTY_DAYS_MS;
+  return Math.max(0, log.filter(e => e.ts >= since).reduce((a, e) => a + (Number(e.power) || 0), 0));
+};
 
 interface UnitNode {
   rank: number;
@@ -46,7 +57,8 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
               rank: idx + 1,
               name: data.name || 'UNKNOWN_CREW',
               power: data.total_power || 0,
-              mult: data.multiplier || 1.0, // multiplier with 1.0 safe default
+              // Crew delta each docked member gets (Dc), not a stored field nobody wrote
+              mult: getCrewDelta(rollingPower(data), true),
               pops: `${data.members_count || 0}/50`
             };
           });
@@ -106,7 +118,7 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
         <span>RANK</span>
         <span>{isCrews ? 'CREW' : 'CLAN'} NAME</span>
         <span className="text-center">{isCrews ? 'POWER' : 'JACKPOT YIELD'}</span>
-        <span className="text-center">{isCrews ? 'MULT' : 'ACTIVE DRUMS'}</span>
+        <span className="text-center">{isCrews ? 'CREW Δ' : 'ACTIVE DRUMS'}</span>
         <span className="text-right">{isCrews ? 'POPS' : 'CREWS'}</span>
       </div>
 
@@ -127,7 +139,7 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
                 <span className="text-center font-black text-[#FFF200] drop-shadow-[0_0_8px_rgba(255,242,0,0.3)]">{u.yield?.toLocaleString()} C</span>
               )}
 
-              <span className="text-center font-black text-[#FFD600]">{isCrews ? `${u.mult?.toFixed(4)}x` : u.drums}</span>
+              <span className="text-center font-black text-[#FFD600]">{isCrews ? `+${(u.mult || 0).toFixed(4)}` : u.drums}</span>
               <span className="text-right text-white/75">{isCrews ? u.pops : u.crews}</span>
             </div>
           ))

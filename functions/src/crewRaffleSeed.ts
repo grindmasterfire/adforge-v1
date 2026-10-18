@@ -1,8 +1,10 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import * as crypto from 'crypto';
 import { assertSeedLimits } from './raffleLimits';
 import { assertNotBanned } from './raffleBanCheck';
+import { stakeFields, ALLIANCE_STAKE_WEIGHT } from './stakePoints';
 import { isRoyaltyMember } from './royalty';
 
 if (admin.apps.length === 0) {
@@ -62,11 +64,16 @@ export const seedCrewRaffle = onCall(async (request) => {
 
   // Balance re-check + debit + drum creation in one transaction
   await db.runTransaction(async (txn) => {
-    const freshBalance = (await txn.get(userRef)).data()?.wallet_balance || 0;
+    const freshUser = (await txn.get(userRef)).data() || {};
+    const freshBalance = freshUser.wallet_balance || 0;
     if (freshBalance < stake) {
       throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
     }
-    txn.update(userRef, { wallet_balance: admin.firestore.FieldValue.increment(-stake) });
+    txn.update(userRef, {
+      wallet_balance: FieldValue.increment(-stake),
+      // Crew drums are a private hall: full-weight Vanguard stake
+      ...stakeFields(freshUser, stake, ALLIANCE_STAKE_WEIGHT, Date.now())
+    });
     txn.set(raffleRef, {
       name: name.trim(),
       price,
@@ -89,10 +96,10 @@ export const seedCrewRaffle = onCall(async (request) => {
       serial: generateTicketSerial(),
       purchased_at: nowMs,
       status: 'ACTIVE',
-      timestamp: admin.firestore.FieldValue.serverTimestamp()
+      timestamp: FieldValue.serverTimestamp()
     });
     txn.set(userRef.collection('transactions').doc(), {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      timestamp: FieldValue.serverTimestamp(),
       type: 'RAFFLE_SEED',
       delta: -stake,
       message: `RAFFLE_SEED: Seeded crew monthly drum "${name.trim()}" with ${stake} stake`,

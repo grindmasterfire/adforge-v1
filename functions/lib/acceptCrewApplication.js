@@ -3,6 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.acceptCrewApplication = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
+// Canon: 9 crews × 50 = the 450-member clan ceiling
+const CREW_CAPACITY = 50;
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -49,50 +52,45 @@ exports.acceptCrewApplication = (0, https_1.onCall)(async (request) => {
     if (callerWeight < 80) {
         throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to accept applications.');
     }
-    // 3. Verify the crew document exists
     const crewRef = db.collection('crews').doc(crewId);
-    const crewSnap = await crewRef.get();
-    if (!crewSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'The specified crew does not exist.');
-    }
-    // 4. Read the application doc — auto-ID, not applicant uid. The applicant's uid lives
-    // inside the document data (written by applyToCrewAction).
     const applicationRef = crewRef.collection('applications').doc(applicationId);
-    const applicationSnap = await applicationRef.get();
-    if (!applicationSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'The specified application does not exist.');
-    }
-    const applicationData = applicationSnap.data() || {};
-    const applicantUid = applicationData.uid;
-    if (!applicantUid) {
-        throw new https_1.HttpsError('failed-precondition', 'Application document is missing a uid field.');
-    }
-    // Power comes from the applicant's server-owned profile, never the application
-    // form (applicant-written — trusting it let anyone inflate crew total_power).
-    const applicantRef = db.collection('users').doc(applicantUid);
-    const applicantSnap = await applicantRef.get();
-    if (!applicantSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Applicant profile not found.');
-    }
-    const applicant = applicantSnap.data() || {};
-    if (applicant.crew_id) {
-        throw new https_1.HttpsError('failed-precondition', 'Applicant is already in a crew.');
-    }
-    const applicantPower = Math.max(0, Math.floor(applicant.power || 0));
-    // 5. Atomic batch: induct the applicant, remove the application, update crew totals
-    const batch = db.batch();
-    batch.update(applicantRef, {
-        crew_id: crewId,
-        role: 'Acolyte',
-        clan_id: crewSnap.data()?.clan_id || null // new member inherits the crew's clan
+    // One transaction: two crews accepting the same applicant at once can't both
+    // succeed, and the 50-seat cap can't be overshot by simultaneous accepts
+    await db.runTransaction(async (tx) => {
+        const [crewSnap, applicationSnap] = await Promise.all([tx.get(crewRef), tx.get(applicationRef)]);
+        if (!crewSnap.exists)
+            throw new https_1.HttpsError('not-found', 'The specified crew does not exist.');
+        if (!applicationSnap.exists)
+            throw new https_1.HttpsError('not-found', 'The specified application does not exist.');
+        const crew = crewSnap.data() || {};
+        if (crew.status && crew.status !== 'ACTIVE') {
+            throw new https_1.HttpsError('failed-precondition', 'This crew is not accepting members.');
+        }
+        if ((crew.members_count || 0) >= CREW_CAPACITY) {
+            throw new https_1.HttpsError('resource-exhausted', `Crew is full (${CREW_CAPACITY} members).`);
+        }
+        // The applicant's uid lives in the (auto-ID) application doc
+        const applicantUid = applicationSnap.data()?.uid;
+        if (!applicantUid)
+            throw new https_1.HttpsError('failed-precondition', 'Application document is missing a uid field.');
+        const applicantRef = db.collection('users').doc(applicantUid);
+        const applicantSnap = await tx.get(applicantRef);
+        if (!applicantSnap.exists)
+            throw new https_1.HttpsError('not-found', 'Applicant profile not found.');
+        if (applicantSnap.data()?.crew_id)
+            throw new https_1.HttpsError('failed-precondition', 'Applicant is already in a crew.');
+        tx.update(applicantRef, {
+            crew_id: crewId,
+            role: 'Acolyte',
+            clan_id: crew.clan_id || null, // new member inherits the crew's clan
+            isBooted: false,
+            booted_from_crew: null
+        });
+        tx.delete(applicationRef);
+        // No Power moves with the member: Crew Delta counts production banked while
+        // docked (settleArrears.ts), so crew-hopping can't carry a big earner's history
+        tx.update(crewRef, { members_count: firestore_1.FieldValue.increment(1) });
     });
-    batch.delete(applicationRef);
-    batch.update(crewRef, {
-        members_count: admin.firestore.FieldValue.increment(1),
-        total_power: admin.firestore.FieldValue.increment(applicantPower),
-        power_log: admin.firestore.FieldValue.arrayUnion({ power: applicantPower, ts: Date.now() })
-    });
-    await batch.commit();
     return { success: true };
 });
 //# sourceMappingURL=acceptCrewApplication.js.map

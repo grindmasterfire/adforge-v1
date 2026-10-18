@@ -11,7 +11,7 @@ import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 export interface Tier1Recruit {
   uid: string;
   alias: string;
-  production: number; // mapped from user power
+  production: number; // cashout progress toward the 5,000 bounty line (bounty_progress)
   secured: boolean;   // mapped from bounty_claimed
 }
 
@@ -19,7 +19,7 @@ export interface NetworkRecruit {
   tier: number;
   alias: string;
   points: number;
-  coins: number;      // mapped from user power
+  coins: number;      // the recruit's banked Power
 }
 
 /**
@@ -52,7 +52,7 @@ export function useReferralRoster(uid: string | undefined) {
     }
 
     setLoading(true);
-    const usersRef = collection(db, 'users');
+    const usersRef = collection(db, 'public_profiles');
     const q1 = query(
       usersRef, 
       where('referred_by', '==', uid), 
@@ -68,7 +68,7 @@ export function useReferralRoster(uid: string | undefined) {
           return {
             uid: doc.id,
             alias: data.alias || `ACOLYTE_0x${doc.id.substring(0, 4).toUpperCase()}`,
-            production: data.power || 0,
+            production: data.bounty_claimed ? 5000 : (data.bounty_progress || 0),
             secured: !!data.bounty_claimed
           };
         });
@@ -98,7 +98,7 @@ export function useReferralRoster(uid: string | undefined) {
     }
 
     const t1Uids = tier1Recruits.map(r => r.uid);
-    const usersRef = collection(db, 'users');
+    const usersRef = collection(db, 'public_profiles');
     
     // Firestore IN query requires a non-empty array with max 30 elements
     const q2 = query(
@@ -115,8 +115,8 @@ export function useReferralRoster(uid: string | undefined) {
           return {
             tier: 2,
             alias: data.alias || `ACOLYTE_0x${doc.id.substring(0, 4).toUpperCase()}`,
-            points: 0, // Safe default as instructed
-            coins: data.power || 0 // Power mapped to coins
+            points: 5, // Tier 2 credit, same table as registerReferral (referral.ts)
+            coins: data.power || 0 // the recruit's banked Power
           };
         });
 
@@ -136,7 +136,7 @@ export function useReferralRoster(uid: string | undefined) {
   // 3. Subscribe to Tier 3 count (referred_by IN tier2Uids) — count only, no aliases
   useEffect(() => {
     if (!uid || tier2Uids.length === 0) { setTier3Count(0); setTier3Uids([]); return; }
-    const q3 = query(collection(db, 'users'), where('referred_by', 'in', tier2Uids.slice(0, 10)), limit(100));
+    const q3 = query(collection(db, 'public_profiles'), where('referred_by', 'in', tier2Uids.slice(0, 10)), limit(100));
     const unsub3 = onSnapshot(q3, (snap) => {
       setTier3Count(snap.docs.length);
       setTier3Uids(snap.docs.map(d => d.id));
@@ -147,7 +147,7 @@ export function useReferralRoster(uid: string | undefined) {
   // 4. Subscribe to Tier 4 count (referred_by IN tier3Uids) — count only, no aliases
   useEffect(() => {
     if (!uid || tier3Uids.length === 0) { setTier4Count(0); return; }
-    const q4 = query(collection(db, 'users'), where('referred_by', 'in', tier3Uids.slice(0, 10)), limit(100));
+    const q4 = query(collection(db, 'public_profiles'), where('referred_by', 'in', tier3Uids.slice(0, 10)), limit(100));
     const unsub4 = onSnapshot(q4, (snap) => {
       setTier4Count(snap.docs.length);
     }, (error) => { handleFirestoreError(error, OperationType.GET, 'tier4_count'); });

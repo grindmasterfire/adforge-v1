@@ -3,7 +3,7 @@ import { ViewState, BrainContextType } from '../types';
 import { useLedger } from './slices/ledgerSlice';
 import { useSocial } from './slices/socialSlice';
 import { useIdentity } from './slices/identitySlice';
-import { getStreakDelta, getRefDelta, getCrewDelta, calculateSummitMultiplier } from './physics';
+import { getStreakDelta, getRefDelta, getCrewDelta, calculateSummitMultiplier, liveStreak } from './physics';
 
 /**
  * ADFORGE_BRAIN_SWITCHBOARD_V1.3
@@ -42,10 +42,12 @@ export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setSummitEngine({ ds: 0, dr: 0, dc: 0, multiplier: 1.0 });
       return;
     }
-    const ds = getStreakDelta(identity.acolyte.streak);
+    const streak = liveStreak(identity.acolyte.streak, identity.acolyte.last_ritual);
+    const inCrew = !!identity.acolyte.crew_id;
+    const ds = getStreakDelta(streak);
     const dr = getRefDelta(identity.acolyte.referral_points);
-    const dc = getCrewDelta(crewPower);
-    const multiplier = calculateSummitMultiplier(identity.acolyte.streak, identity.acolyte.referral_points, crewPower);
+    const dc = getCrewDelta(crewPower, inCrew);
+    const multiplier = calculateSummitMultiplier(streak, identity.acolyte.referral_points, crewPower, inCrew);
     setSummitEngine({ ds, dr, dc, multiplier });
   }, [identity.acolyte, crewPower]);
 
@@ -61,7 +63,6 @@ export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     view, setView, acolyte: identity.acolyte, crew: social.crew, transactions: ledger.transactions, loading: identity.loading, summitEngine,
     inboxItems: ledger.inboxItems,
     markInboxRead: ledger.markInboxRead,
-    executeMilestoneHandshake: ledger.executeMilestoneHandshake,
     settleArrears: ledger.settleArrears,
     generateForensicProof: ledger.generateForensicProof,
     updateAlias: identity.updateAlias,

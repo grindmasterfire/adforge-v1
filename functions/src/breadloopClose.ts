@@ -1,4 +1,6 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -10,14 +12,14 @@ if (admin.apps.length === 0) {
 /**
  * closeBreadloopWindow
  * Purpose: Scheduled function. Runs every 10 minutes. Finds all
- * OPEN windows whose window_end has passed, runs the 75/15/10
- * raffle cleave across confirmed seats where liveness_passed
- * is true, credits winner wallet, closes window.
+ * OPEN windows whose window_end has passed, runs the 90/10
+ * sealed-room cleave across confirmed seats where liveness_passed
+ * is true, credits winner escrow, closes window.
  * Solo window (1 confirmed seat): winner automatically.
  * Empty window (0 seats): closes silently, no raffle.
  * Canon Reference: Breadloop V2 — server closes windows.
- * 75% jackpot to winner / 15% retained vault / 10% platform.
- * Two waterfalls: sponsor revenue 90/10 then raffle 75/15/10.
+ * Breadloop V2: 90% jackpot to winner / 10% platform. No vault —
+ * the sealed room is not a drum and has nothing to roll over.
  */
 export const closeBreadloopWindow = onSchedule({
   schedule: 'every 10 minutes',
@@ -83,79 +85,97 @@ export const closeBreadloopWindow = onSchedule({
       .update(drumInput)
       .digest('hex');
 
-    // 75/15/10 cleave — all Math.floor, no phantom coins
-    const prizeCoins = Math.floor(potCoins * 0.75);
-    const vaultCoins = Math.floor(potCoins * 0.15);
-    const platformCoins = potCoins - prizeCoins - vaultCoins;
+    // 90/10 cleave — floor the jackpot, platform takes the remainder (no phantom coins)
+    const prizeCoins = Math.floor(potCoins * 0.9);
+    const vaultCoins = 0;
+    const platformCoins = potCoins - prizeCoins;
 
     const winnerRef = db.collection('users').doc(winnerUid);
-    const batch = db.batch();
+    // One transaction re-checks OPEN so an overlapping or retried run can
+    // never credit the same window's escrow twice
+    await db.runTransaction(async (batch) => {
+      const fresh = await batch.get(windowRef);
+      if (fresh.data()?.status !== 'OPEN') return;
 
-    // Credit winner wallet
-    batch.update(winnerRef, {
-      wallet_balance: admin.firestore.FieldValue.increment(
-        prizeCoins
-      )
+      // Breadloop pots are sponsor money: the win waits in escrow until the
+      // ad network pays AdForge, then banks like offerwall coins (settleArrears.ts)
+      batch.update(winnerRef, {
+        escrow_balance: admin.firestore.FieldValue.increment(prizeCoins)
+      });
+      batch.set(winnerRef.collection('transactions').doc(`BREADLOOP_${windowId}`), {
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        type: 'BREADLOOP_WIN',
+        delta: prizeCoins,
+        ledger_impact: 'ESCROW',
+        message: `BREADLOOP WIN: window ${windowId} — held until the sponsor pays`,
+        window_id: windowId,
+        settled: false
+      });
+
+      // Window docs are member-readable: the winner is recorded privately
+      batch.set(drawWinnerRef(db, 'breadloop_windows', windowId), drawWinnerRecord('breadloop_windows', windowId, winnerUid));
+      // Close window with full settlement record and cryptographic hashes
+      batch.update(windowRef, {
+        status: 'CLOSED',
+        prize_coins: prizeCoins,
+        vault_coins: vaultCoins,
+        platform_coins: platformCoins,
+        winning_ticket_hash: winningTicketHash,
+        drum_hash: drumHash
+      });
+
+      // Write win confirmation ticket to winner's personal inbox (owner-only access, server-write)
+      const inboxRef = db
+        .collection('users')
+        .doc(winnerUid)
+        .collection('inbox')
+        .doc();
+      batch.set(inboxRef, {
+        type: 'BREADLOOP_WIN',
+        window_id: windowId,
+        // name/serial/amount_won/price/drum_hash are what the Wallet receipt card reads
+        name: 'BREADLOOP SEALED ROOM',
+        serial: windowId,
+        amount_won: prizeCoins,
+        price: 0,
+        prize_coins: prizeCoins,
+        pot_coins: potCoins,
+        vault_coins: vaultCoins,
+        platform_coins: platformCoins,
+        winning_ticket_hash: winningTicketHash,
+        drum_hash: drumHash,
+        seat_count: eligibleSeats.length,
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+        read: false
+      });
+
+      // Write winner announcement to world_wall as Gembot (Crypto-hashes only under privacy standards)
+      const wallRef = gembotPostRef(db);
+      batch.set(wallRef, {
+        author: 'Gembot',
+        uid: 'GEMBOT',
+        type: 'BREADLOOP_WIN',
+        room: 'breadloop',
+        // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+        ...gembotPostFields([
+          '[ BREADLOOP SEALED ROOM CLOSED ]',
+          `WINDOW: ${windowId}`,
+          `SEATS: ${eligibleSeats.length}`,
+          `POT: ${potCoins} COINS`,
+          `JACKPOT (90%): ${prizeCoins} COINS`,
+          `PLATFORM (10%): ${platformCoins} COINS`,
+          `WINNING TICKET: ${winningTicketHash}`,
+          `DRUM HASH: ${drumHash}`
+        ].join(' | ')),
+        winning_ticket_hash: winningTicketHash,
+        drum_hash: drumHash,
+        prize_coins: prizeCoins,
+        seat_count: eligibleSeats.length,
+        window_id: windowId,
+        created_at: admin.firestore.FieldValue.serverTimestamp()
+      });
+
     });
-
-    // Close window with full settlement record and cryptographic hashes
-    batch.update(windowRef, {
-      status: 'CLOSED',
-      winner_uid: winnerUid,
-      prize_coins: prizeCoins,
-      vault_coins: vaultCoins,
-      platform_coins: platformCoins,
-      winning_ticket_hash: winningTicketHash,
-      drum_hash: drumHash
-    });
-
-    // Write win confirmation ticket to winner's personal inbox (owner-only access, server-write)
-    const inboxRef = db
-      .collection('users')
-      .doc(winnerUid)
-      .collection('inbox')
-      .doc();
-    batch.set(inboxRef, {
-      type: 'BREADLOOP_WIN',
-      window_id: windowId,
-      prize_coins: prizeCoins,
-      pot_coins: potCoins,
-      vault_coins: vaultCoins,
-      platform_coins: platformCoins,
-      winning_ticket_hash: winningTicketHash,
-      drum_hash: drumHash,
-      seat_count: eligibleSeats.length,
-      created_at: admin.firestore.FieldValue.serverTimestamp(),
-      read: false
-    });
-
-    // Write winner announcement to world_wall as Gembot (Crypto-hashes only under privacy standards)
-    const wallRef = db.collection('world_wall').doc();
-    batch.set(wallRef, {
-      author: 'Gembot',
-      uid: 'GEMBOT',
-      type: 'BREADLOOP_WIN',
-      room: 'breadloop',
-      message: [
-        '[ BREADLOOP SEALED ROOM CLOSED ]',
-        `WINDOW: ${windowId}`,
-        `SEATS: ${eligibleSeats.length}`,
-        `POT: ${potCoins} COINS`,
-        `JACKPOT (75%): ${prizeCoins} COINS`,
-        `VAULT (15%): ${vaultCoins} COINS`,
-        `PLATFORM (10%): ${platformCoins} COINS`,
-        `WINNING TICKET: ${winningTicketHash}`,
-        `DRUM HASH: ${drumHash}`
-      ].join(' | '),
-      winning_ticket_hash: winningTicketHash,
-      drum_hash: drumHash,
-      prize_coins: prizeCoins,
-      seat_count: eligibleSeats.length,
-      window_id: windowId,
-      created_at: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    await batch.commit();
   }
 
   return;

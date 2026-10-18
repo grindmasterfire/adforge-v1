@@ -59,9 +59,11 @@ export const getRefDelta = (networkPoints: number): number => {
   return Math.max(0, Math.min(REF_MAX_DELTA, networkPoints / 40000));
 };
 
-export const getCrewDelta = (rollingPower: number): number => {
-  // Undocked or invalid power (<=0) receive no crew delta.
-  if (rollingPower <= 0) return 0.00;
+export const getCrewDelta = (rollingPower: number, inCrew = false): number => {
+  // Canon: the 0.05 base fires the moment a member docks, even before the crew
+  // has rolling production (matches functions/src/summitMultiplier.ts).
+  // Undocked callers that pass no flag keep the legacy power-only behavior.
+  if (!inCrew && rollingPower <= 0) return 0.00;
   // Floor at 0 — negative crew power must never depress the multiplier
   return Math.max(0, Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000)));
 };
@@ -69,11 +71,12 @@ export const getCrewDelta = (rollingPower: number): number => {
 export const calculateSummitMultiplier = (
   days: number,
   refPoints: number,
-  crewPower: number
+  crewPower: number,
+  inCrew = false
 ): number => {
   const ds = getStreakDelta(days);
   const dr = getRefDelta(refPoints);
-  const dc = getCrewDelta(crewPower);
+  const dc = getCrewDelta(crewPower, inCrew);
   const totalDelta = ds + dr + dc;
   const bonus = totalDelta / SUMMIT_DIVISOR;
   // Round to 4 decimal places to eliminate IEEE 754 float drift at the SKY_LIMIT clamp
@@ -83,8 +86,8 @@ export const calculateSummitMultiplier = (
 /**
  * calculateMaxBuff: Identity Bridge
  */
-export const calculateMaxBuff = (days: number, refPoints: number, crewPower: number): number => {
-  return calculateSummitMultiplier(days, refPoints, crewPower);
+export const calculateMaxBuff = (days: number, refPoints: number, crewPower: number, inCrew = false): number => {
+  return calculateSummitMultiplier(days, refPoints, crewPower, inCrew);
 };
 
 /**
@@ -107,4 +110,13 @@ export const applyArrears = (base: number, mult: number): number => {
  */
 export const generateForensicProof = (drumHash: string, ticketHash: string): string => {
   return `${drumHash} : ${ticketHash}`.toUpperCase();
+};
+/**
+ * liveStreak: the streak the server will actually pay on. A Ghost (48h+ since
+ * the last passed Breadloop session) earns 0 even though the stored streak
+ * only resets at their next session (functions/src/streak.ts).
+ */
+export const liveStreak = (streak: number, lastRitual: any, nowMs = Date.now()): number => {
+  const lastMs = lastRitual?.toMillis ? lastRitual.toMillis() : 0;
+  return lastMs && nowMs - lastMs <= 48 * 60 * 60 * 1000 ? (streak || 0) : 0;
 };

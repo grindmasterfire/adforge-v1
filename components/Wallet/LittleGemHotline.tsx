@@ -37,10 +37,8 @@ const LittleGemHotline: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [errorText, setErrorText] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
-  // Cutoff for "current visit" — messages from before this mount are hidden from the active view (still visible via PAST SESSIONS history).
-  const viewStartRef = useRef<Date>(new Date());
 
   // 1. Find today's ACTIVE session. No orderBy needed — the server guarantees
   // at most one ACTIVE session exists at a time, so no composite index required
@@ -103,11 +101,11 @@ const LittleGemHotline: React.FC = () => {
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        // Only surface messages sent during this visit — pre-mount history stays out of the active view.
+        // Show the whole of today's session. (A per-visit cutoff used to hide
+        // everything sent before the screen opened, and compared device time to
+        // server time, so messages flashed and vanished on skewed clocks.)
         const loaded: ChatMessage[] = snapshot.docs.reduce<ChatMessage[]>((acc, docSnap) => {
           const data = docSnap.data();
-          const tsDate = data.timestamp?.toDate ? data.timestamp.toDate() : new Date(data.timestamp);
-          if (tsDate < viewStartRef.current) return acc;
           acc.push({
             id: docSnap.id,
             sender: data.sender || 'LITTLE_GEM',
@@ -125,7 +123,7 @@ const LittleGemHotline: React.FC = () => {
               id: 'WELCOME-INIT',
               sender: 'LITTLE_GEM',
               text: "Welcome to the hotline. Little Gem is currently at the desk if you have questions about your extractions or your crew placement.",
-              timestamp: '14:00',
+              timestamp: '',
               read: true
             }
           ]);
@@ -175,9 +173,11 @@ const LittleGemHotline: React.FC = () => {
 
     try {
       await callFunction('littleGemHotline', { message: messageContent });
-      setHasError(false);
+      setErrorText('');
     } catch (err: any) {
-      setHasError(true); // hasError surfaces the connection error state in HotlinePanel
+      // Give the typed message back and show the server's reason (pace limit, length, network)
+      setInput(messageContent);
+      setErrorText(err?.message || 'Connection error. Try again.');
     } finally {
       setLoading(false);
     }
@@ -202,7 +202,7 @@ const LittleGemHotline: React.FC = () => {
       <HotlinePanel
         messages={messages}
         loading={loading}
-        hasError={hasError}
+        errorText={errorText}
         input={input}
         setInput={setInput}
         onSend={handleSend}

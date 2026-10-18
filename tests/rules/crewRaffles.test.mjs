@@ -27,7 +27,8 @@ const crewQ = (uid, crew) => query(collection(as(uid), 'crew_raffles'), where('c
 
 await t('member reads own crew drum', assertSucceeds(getDoc(doc(as('member'), 'crew_raffles', 'R1'))));
 await t('member lists own crew drums', assertSucceeds(getDocs(crewQ('member', 'C1'))));
-await t('member reads drum tickets', assertSucceeds(getDocs(collection(as('member'), 'crew_raffles', 'R1', 'tickets'))));
+await t('buyer reads own drum tickets', assertSucceeds(getDocs(query(collection(as('member'), 'crew_raffles', 'R1', 'tickets'), where('uid', '==', 'member')))));
+await t('crewmate cannot list everyone\'s tickets', assertFails(getDocs(collection(as('member'), 'crew_raffles', 'R1', 'tickets'))));
 await t('member reads crew history', assertSucceeds(getDoc(doc(as('member'), 'crew_raffle_history', 'R0'))));
 await t('rival reads other crew drum blocked', assertFails(getDoc(doc(as('rival'), 'crew_raffles', 'R1'))));
 await t('rival lists other crew drums blocked', assertFails(getDocs(crewQ('rival', 'C1'))));
@@ -39,7 +40,13 @@ await t('client seed blocked', assertFails(setDoc(doc(as('rival'), 'crew_raffles
 await t('client pot inflate blocked', assertFails(updateDoc(doc(as('member'), 'crew_raffles', 'R1'), { pot: 999999 })));
 await t('client ticket forge blocked', assertFails(addDoc(collection(as('member'), 'crew_raffles', 'R1', 'tickets'), { uid: 'member', serial: 'T-FAKE' })));
 await t('client history forge blocked', assertFails(setDoc(doc(as('member'), 'crew_raffle_history', 'R5'), { crew_id: 'C1' })));
+await t('client sponsor settlement read blocked', assertFails(getDoc(doc(as('rival'), 'sponsor_settlements', 'ADGEM'))));
+await t('client sponsor settlement write blocked', assertFails(setDoc(doc(as('rival'), 'sponsor_settlements', 'ADGEM'), { paid_through: new Date() })));
 
+// Public drum tickets: buyer-only too
+await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'raffles', 'P1', 'tickets', 'T9'), { uid: 'member', serial: 'T-9' }); });
+await t('stranger cannot read a public drum ticket', assertFails(getDoc(doc(as('rival'), 'raffles', 'P1', 'tickets', 'T9'))));
+await t('buyer reads own public drum ticket', assertSucceeds(getDoc(doc(as('member'), 'raffles', 'P1', 'tickets', 'T9'))));
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

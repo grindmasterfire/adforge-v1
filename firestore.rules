@@ -18,6 +18,13 @@ service cloud.firestore {
         && (!('role' in d) || d.role == me.role);
     }
 
+    // World Wall discipline: no active room mute or boot (epoch-ms fields, server-written)
+    function notRoomDisciplined() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return (me.get('room_mute_expiry', null) == null || me.room_mute_expiry < request.time.toMillis())
+        && (me.get('room_boot_expiry', null) == null || me.room_boot_expiry < request.time.toMillis());
+    }
+
     // True only inside the transaction that creates the caller's first flag record
     function isFirstFlag(postId) {
       let flagPath = /databases/$(database)/documents/gembot_community_flags/$(postId + '_' + request.auth.uid);
@@ -28,6 +35,13 @@ service cloud.firestore {
     function pinnedIfChanged(field, value) {
       return !(field in request.resource.data.diff(resource.data).affectedKeys())
              || request.resource.data[field] == value;
+    }
+
+    // A clan mute (clanMuteMember) silences the member's clan posts for 30 min
+    function notClanMuted() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return !('clan_mute_expiry' in me) || me.clan_mute_expiry == null
+             || me.clan_mute_expiry < request.time.toMillis();
     }
 
     // Mirrors forceIdentitySolder (logic/slices/identitySlice.tsx) field-for-field.
@@ -59,17 +73,26 @@ service cloud.firestore {
 
     // ── /users ───────────────────────────────────────────────────────────────
 
-    match /users/{uid} {
-      // Canon (User Profile Access): Any authenticated user can read any profile.
-      // Required for crew/clan display, member rosters, and immunity checks.
-      // Canon (Security Hardening — Sprint 20): Since Google SSO replaced
-      // signInMock(), real users never authenticate anonymously. This blocks
-      // anonymous sessions from reading other users' profile documents
-      // (wallet_balance, escrow_balance, role, etc.) while leaving all
-      // legitimate SSO-authenticated reads (crew rosters, clan displays,
-      // immunity checks) fully functional.
+    // ── /draw_winners/{id} ───────────────────────────────────────────────────
+    // Who won each drum/window (drawWinner.ts). Server-only: members see hashes.
+    match /draw_winners/{id} {
+      allow read, write: if false;
+    }
+
+    // ── /public_profiles/{uid} ───────────────────────────────────────────────
+    // Server-written mirror of the profile fields other members may see
+    // (publicProfile.ts). Any signed-in, non-anonymous member may read; no one writes.
+    match /public_profiles/{uid} {
       allow read: if request.auth != null
                   && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      // Owner-only: the full profile holds balances, escrow, payout and hotline
+      // state. Rosters and the referral tree read public_profiles/{uid} instead
+      // (an allow-listed mirror written by mirrorPublicProfile).
+      allow read: if request.auth != null && request.auth.uid == uid;
 
       // Signup: a user may create only their own profile, and only with the exact
       // zero-value defaults forceIdentitySolder writes. Without this, a new account
@@ -137,7 +160,9 @@ service cloud.firestore {
     match /users/{uid}/hotline_messages/{messageId} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if false;
-      allow update: if request.auth != null && request.auth.uid == uid;
+      // Owner may only flip their own read flag (was: any field)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if false;
     }
 
@@ -212,9 +237,9 @@ service cloud.firestore {
         allow write: if false;
 
         // Inline comment: Tickets are also read-only for authenticated, write only by the server
+        // Tickets name their buyer: owner-only, like every other drum
         match /tickets/{ticketId} {
-          allow read: if request.auth != null
-            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+          allow read: if request.auth != null && request.auth.uid == resource.data.uid;
           allow write: if false;
         }
       }
@@ -288,6 +313,7 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && notClanMuted()
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
@@ -296,6 +322,7 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && notClanMuted()
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
@@ -306,12 +333,14 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
@@ -323,12 +352,14 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
@@ -358,9 +389,19 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update, delete: if false;
 
+      // Community Marks: only the elite hierarchy (Founders, Sergeants, Knights)
+      // may vouch, in their own name, with a short note stamped now.
       match /marks/{markId} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null;
+        allow create: if request.auth != null
+          && isOwnAuthorship(request.resource.data)
+          && request.resource.data.keys().hasOnly(['uid', 'author', 'role', 'isKnight', 'intel', 'created_at'])
+          && request.resource.data.intel is string
+          && request.resource.data.intel.size() > 0 && request.resource.data.intel.size() <= 140
+          && request.resource.data.created_at == request.time
+          && request.resource.data.isKnight == (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isKnight', false) == true)
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Founder', 'Sergeant']
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isKnight', false) == true);
         allow update, delete: if false;
       }
     }
@@ -373,8 +414,10 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
 
+      // Tickets name their buyer (uid): only the buyer reads them. Draw results
+      // are public by hash only (Privacy Canon), never by who held which ticket.
       match /tickets/{ticketId} {
-        allow read: if request.auth != null;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
     }
@@ -386,10 +429,35 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
 
+      // Tickets name their buyer (uid): only the buyer reads them. Draw results
+      // are public by hash only (Privacy Canon), never by who held which ticket.
       match /tickets/{ticketId} {
-        allow read: if request.auth != null;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
+    }
+
+    // ── /payout_requests, /payout_destinations ──────────────────────────────
+    // Cashout queue (worked by the operator in the console) and the one-account-
+    // per-payout-handle registry. Written only by executePayout; no client access.
+    match /payout_requests/{requestId} {
+      allow read, write: if false;
+    }
+    match /payout_destinations/{key} {
+      allow read, write: if false;
+    }
+
+    // ── /aliases ─────────────────────────────────────────────────────────────
+    // Alias uniqueness claims, written only by updateAlias.
+    match /aliases/{aliasLower} {
+      allow read, write: if false;
+    }
+
+    // ── /sponsor_settlements ─────────────────────────────────────────────────
+    // paid_through per sponsor network: the moment escrow may bank. Set by the
+    // operator in the Firebase console only — no client may read or write it.
+    match /sponsor_settlements/{network} {
+      allow read, write: if false;
     }
 
     // ── /crew_raffles ────────────────────────────────────────────────────────
@@ -402,9 +470,7 @@ service cloud.firestore {
       allow write: if false;
 
       match /tickets/{ticketId} {
-        allow read: if request.auth != null
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id
-             == get(/databases/$(database)/documents/crew_raffles/$(raffleId)).data.crew_id;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
     }
@@ -517,6 +583,13 @@ service cloud.firestore {
           && request.resource.data.isVisible == true
           && request.resource.data.content is string
           && request.resource.data.content.size() <= 1000
+          // Displayed multiplier must be a real one (1.00x-1.26x, Sky Limit 1.2625) or masked
+          && request.resource.data.mult is string
+          && request.resource.data.mult.matches('^(1[.]([01][0-9]|2[0-6])x|MASKED)$')
+          && request.resource.data.hash is string && request.resource.data.hash.size() <= 12
+          // MUTE_ROOM / BOOT_ROOM (worldWallModAction.ts) stamp epoch-ms expiries; the
+          // app hides the input, this makes it binding for direct writes too
+          && notRoomDisciplined()
           // Rate limit: one post per 15s, enforced by stamping last_chaos_post with
           // server time in the same batch (users allow-list pins it to request.time)
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('last_chaos_post', null) == null

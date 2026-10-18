@@ -85,7 +85,7 @@ export const CrewIntelPanel: React.FC<CrewIntelPanelProps> = ({
   // Firestore real-time roster listener targeting crew members
   useEffect(() => {
     setLoading(true);
-    const usersRef = collection(db, 'users');
+    const usersRef = collection(db, 'public_profiles');
     const q = query(
       usersRef,
       where('crew_id', '==', selectedCrewId),
@@ -114,7 +114,7 @@ export const CrewIntelPanel: React.FC<CrewIntelPanelProps> = ({
         setLoading(false);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.GET, 'users');
+        handleFirestoreError(error, OperationType.GET, 'public_profiles');
         setLoading(false);
       }
     );

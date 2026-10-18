@@ -68,7 +68,8 @@ export const WinnerCelebration: React.FC<WinnerCelebrationProps> = ({
             {prizeCoins.toLocaleString()} COINS
           </motion.div>
           <span className="text-[10px] text-white/80 tracking-wider uppercase font-semibold mt-1">
-            CREDITED TO YOUR WALLET
+            {/* Breadloop wins wait in escrow until the sponsor pays (settleArrears.ts) */}
+            HELD IN ESCROW UNTIL THE SPONSOR PAYS
           </span>
         </div>
 
