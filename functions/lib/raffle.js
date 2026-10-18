@@ -3,8 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.joinRaffle = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 const crypto = require("crypto");
 const raffleBanCheck_1 = require("./raffleBanCheck");
+const stakePoints_1 = require("./stakePoints");
 const royalty_1 = require("./royalty");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -142,7 +144,9 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         }
         txn.set(lockRef, { last_attempt_at: Date.now() });
         txn.update(userRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(-totalCost)
+            wallet_balance: firestore_1.FieldValue.increment(-totalCost),
+            // Daily Vanguard stake: clan hall 1:1, public and crew drums 0.5
+            ...(0, stakePoints_1.stakeFields)(freshUser.data() || {}, totalCost, isClan ? stakePoints_1.ALLIANCE_STAKE_WEIGHT : stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
         });
         for (let i = 0; i < quantity; i++) {
             const ticketSerial = generateTicketSerial();
@@ -152,17 +156,17 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
                 serial: ticketSerial,
                 purchased_at: Date.now(),
                 status: 'ACTIVE',
-                timestamp: admin.firestore.FieldValue.serverTimestamp()
+                timestamp: firestore_1.FieldValue.serverTimestamp()
             });
         }
         txn.update(liveRaffleRef, {
-            ticket_count: admin.firestore.FieldValue.increment(quantity),
-            ticketCount: admin.firestore.FieldValue.increment(quantity),
-            pot: admin.firestore.FieldValue.increment(totalCost),
-            pool: admin.firestore.FieldValue.increment(totalCost)
+            ticket_count: firestore_1.FieldValue.increment(quantity),
+            ticketCount: firestore_1.FieldValue.increment(quantity),
+            pot: firestore_1.FieldValue.increment(totalCost),
+            pool: firestore_1.FieldValue.increment(totalCost)
         });
         txn.set(userRef.collection('transactions').doc(), {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            timestamp: firestore_1.FieldValue.serverTimestamp(),
             type: 'RAFFLE_JOIN',
             delta: -totalCost,
             message: `RAFFLE_JOIN: Purchased ${quantity} tickets for raffle ${raffleId}`,

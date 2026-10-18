@@ -3,9 +3,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.seedClanRaffle = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 const raffleLimits_1 = require("./raffleLimits");
 const crypto = require("crypto");
 const raffleBanCheck_1 = require("./raffleBanCheck");
+const stakePoints_1 = require("./stakePoints");
 const royalty_1 = require("./royalty");
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -75,12 +77,15 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     // One transaction: re-check the balance and debit atomically, so two
     // concurrent seeds can't both pass the check and overdraw the wallet.
     await db.runTransaction(async (batch) => {
-        const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+        const freshUser = (await batch.get(userRef)).data() || {};
+        const freshBalance = freshUser.wallet_balance || 0;
         if (freshBalance < floorStake) {
             throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
         }
         batch.update(userRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+            wallet_balance: firestore_1.FieldValue.increment(-floorStake),
+            // Seeding is staking: counts toward today's Vanguard stake
+            ...(0, stakePoints_1.stakeFields)(freshUser, floorStake, stakePoints_1.ALLIANCE_STAKE_WEIGHT, Date.now())
         });
         batch.set(raffleRef, {
             name,
@@ -108,11 +113,11 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
             serial: ticketSerial,
             purchased_at: nowMs,
             status: 'ACTIVE',
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
+            timestamp: firestore_1.FieldValue.serverTimestamp()
         });
         const transactionRef = userRef.collection('transactions').doc();
         batch.set(transactionRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            timestamp: firestore_1.FieldValue.serverTimestamp(),
             type: 'RAFFLE_SEED',
             delta: -floorStake,
             message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${floorStake} stake`,

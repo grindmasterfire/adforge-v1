@@ -3,133 +3,82 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.dailyVanguardCalculation = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
-// Initialize admin SDK if not already initialized
+const stakePoints_1 = require("./stakePoints");
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
+const KNIGHT_SHARE = 0.05;
+const BANNERMAN_SHARE = 0.15;
 /**
- * Canon daily Vanguard calculation scheduled function.
- * Evaluates both Crew Vanguard (production/power-based) and Clan Vanguard (stake-based).
- * Executes daily at 00:00 UTC, performing atomic writes to assign system ranks.
- * Strict Constraint: Do NOT touch the role string — only write isKnight and isBannerman boolean fields.
+ * rankRoster
+ * Canon Vanguard Algebra: of a roster, the top 5% of the day's stakeholders
+ * are Knights and the next 15% Bannermen (ceil, so a full 450 clan gets 23 and
+ * 68). Slots are sized by the whole roster, but only members who actually
+ * staked that day can hold one — rank is earned by risk, never by default.
+ */
+function rankRoster(roster, out) {
+    const knightSlots = Math.ceil(roster.length * KNIGHT_SHARE);
+    const bannermanSlots = Math.ceil(roster.length * BANNERMAN_SHARE);
+    const stakers = roster.filter(m => m.stake > 0).sort((a, b) => b.stake - a.stake);
+    stakers.forEach((m, i) => {
+        if (i < knightSlots)
+            out.set(m.id, { isKnight: true, isBannerman: false, ref: m.ref });
+        else if (i < knightSlots + bannermanSlots)
+            out.set(m.id, { isKnight: false, isBannerman: true, ref: m.ref });
+    });
+}
+/**
+ * dailyVanguardCalculation — 00:00 UTC
+ * Ranks the day that just ended. A clan is the census for its members; a crew
+ * outside any clan is the census for its own. Everyone not re-ranked loses
+ * Knight/Bannerman, so the rank is a 24-hour lease (Ghosts and non-stakers
+ * drop out automatically). Only isKnight/isBannerman are written — never role.
  */
 exports.dailyVanguardCalculation = (0, scheduler_1.onSchedule)({
     schedule: '0 0 * * *',
     timeZone: 'UTC',
 }, async () => {
     const db = admin.firestore();
-    const userUpdates = new Map();
-    // 1. PROCESS ACTIVE CREWS WITH MORE THAN 2 MEMBERS (PRODUCTION-BASED)
-    const crewsSnap = await db.collection('crews')
-        .where('status', '==', 'ACTIVE')
-        .where('members_count', '>', 2)
-        .get();
-    for (const crewDoc of crewsSnap.docs) {
-        const crewId = crewDoc.id;
-        const usersSnap = await db.collection('users').where('crew_id', '==', crewId).get();
-        // Filter eligible members (exclude leadership ranks)
-        const eligibleUsers = usersSnap.docs
-            .map((doc) => ({
-            id: doc.id,
-            ref: doc.ref,
-            power: doc.data().power,
-            role: doc.data().role,
-        }))
-            .filter((u) => {
-            const role = u.role || 'Acolyte';
-            return !['Founder', 'Sergeant', 'Admin', 'Mod'].includes(role);
-        });
-        const eligibleCount = eligibleUsers.length;
-        if (eligibleCount === 0) {
-            continue; // Skip silently if no eligible pool
-        }
-        // Rank eligible members by power field descending
-        eligibleUsers.sort((a, b) => {
-            const pA = typeof a.power === 'number' ? a.power : 0;
-            const pB = typeof b.power === 'number' ? b.power : 0;
-            return pB - pA;
-        });
-        // Calculate slots (minimum of 1 slot each)
-        const knightSlots = Math.max(1, Math.floor(eligibleCount * 0.05));
-        const bannermanSlots = Math.max(1, Math.floor(eligibleCount * 0.15));
-        for (let i = 0; i < eligibleCount; i++) {
-            const u = eligibleUsers[i];
-            const isKnight = i < knightSlots;
-            const isBannerman = !isKnight && i < (knightSlots + bannermanSlots);
-            userUpdates.set(u.id, { isKnight, isBannerman, ref: u.ref });
-        }
-    }
-    // 2. PROCESS ACTIVE CLANS (STAKE-BASED)
-    const clansSnap = await db.collection('clans')
-        .where('status', '==', 'ACTIVE')
-        .get();
+    const yesterday = (0, stakePoints_1.utcDay)(Date.now()) - 1;
+    const ranked = new Map();
+    const toMember = (doc) => {
+        const d = doc.data();
+        return { id: doc.id, ref: doc.ref, stake: d.stake_day === yesterday ? Number(d.stake_points) || 0 : 0 };
+    };
+    const clansSnap = await db.collection('clans').where('status', '==', 'ACTIVE').get();
     for (const clanDoc of clansSnap.docs) {
-        const clanId = clanDoc.id;
-        const usersSnap = await db.collection('users').where('clan_id', '==', clanId).get();
-        // Filter eligible members (exclude leadership ranks)
-        const eligibleUsers = usersSnap.docs
-            .map((doc) => ({
-            id: doc.id,
-            ref: doc.ref,
-            stake_points: doc.data().stake_points,
-            role: doc.data().role,
-        }))
-            .filter((u) => {
-            const role = u.role || 'Acolyte';
-            return !['Founder', 'Sergeant', 'Admin', 'Mod'].includes(role);
-        });
-        const eligibleCount = eligibleUsers.length;
-        if (eligibleCount === 0) {
-            continue; // Skip silently if no eligible pool
-        }
-        // Rank eligible members by stake_points field descending
-        eligibleUsers.sort((a, b) => {
-            const sA = typeof a.stake_points === 'number' ? a.stake_points : 0;
-            const sB = typeof b.stake_points === 'number' ? b.stake_points : 0;
-            return sB - sA;
-        });
-        // Calculate slots
-        const knightSlots = Math.max(1, Math.floor(eligibleCount * 0.05));
-        const bannermanSlots = Math.max(1, Math.floor(eligibleCount * 0.15));
-        for (let i = 0; i < eligibleCount; i++) {
-            const u = eligibleUsers[i];
-            const isKnight = i < knightSlots;
-            const isBannerman = !isKnight && i < (knightSlots + bannermanSlots);
-            const existing = userUpdates.get(u.id);
-            if (existing) {
-                // Union policy: highest rank attained takes precedence
-                const combinedKnight = existing.isKnight || isKnight;
-                const combinedBannerman = (existing.isBannerman || isBannerman) && !combinedKnight;
-                userUpdates.set(u.id, {
-                    isKnight: combinedKnight,
-                    isBannerman: combinedBannerman,
-                    ref: u.ref
-                });
-            }
-            else {
-                userUpdates.set(u.id, { isKnight, isBannerman, ref: u.ref });
-            }
-        }
+        const members = await db.collection('users').where('clan_id', '==', clanDoc.id).get();
+        rankRoster(members.docs.map(toMember), ranked);
     }
-    // 3. ATOMICALLY BATCH WRITE THE SETTLED USER ROLES
+    const crewsSnap = await db.collection('crews').where('status', '==', 'ACTIVE').get();
+    for (const crewDoc of crewsSnap.docs) {
+        if (crewDoc.data().clan_id)
+            continue; // ranked with its clan
+        const members = await db.collection('users').where('crew_id', '==', crewDoc.id).get();
+        rankRoster(members.docs.filter(d => !d.data().clan_id).map(toMember), ranked);
+    }
+    // Strip yesterday's ranks from anyone not re-earned today
+    const [knights, bannermen] = await Promise.all([
+        db.collection('users').where('isKnight', '==', true).get(),
+        db.collection('users').where('isBannerman', '==', true).get()
+    ]);
+    const writes = new Map(ranked);
+    for (const doc of [...knights.docs, ...bannermen.docs]) {
+        if (!writes.has(doc.id))
+            writes.set(doc.id, { isKnight: false, isBannerman: false, ref: doc.ref });
+    }
     let batch = db.batch();
-    let counter = 0;
-    for (const status of userUpdates.values()) {
-        batch.update(status.ref, {
-            isKnight: status.isKnight,
-            isBannerman: status.isBannerman,
-        });
-        counter++;
-        // Commit when batch is full (500 maximum, safe boundary at 400)
-        if (counter >= 400) {
+    let count = 0;
+    for (const w of writes.values()) {
+        batch.update(w.ref, { isKnight: w.isKnight, isBannerman: w.isBannerman });
+        if (++count >= 400) {
             await batch.commit();
             batch = db.batch();
-            counter = 0;
+            count = 0;
         }
     }
-    if (counter > 0) {
+    if (count > 0)
         await batch.commit();
-    }
-    console.log(`[ VANGUARD_CALCULATION_COMPLETE | UPDATED ${userUpdates.size} USERS ]`);
+    console.log(`[ VANGUARD_CALCULATION_COMPLETE | RANKED ${ranked.size} | WRITTEN ${writes.size} ]`);
 });
 //# sourceMappingURL=vanguard.js.map

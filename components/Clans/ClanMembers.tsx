@@ -58,8 +58,8 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
           clan_role: data.clan_role || 'Member',
           weight: typeof data.weight === 'number' ? data.weight : getRoleWeight(role),
           power: typeof data.power === 'number' ? data.power : 0,
-          alliance_tickets: typeof data.alliance_tickets === 'number' ? data.alliance_tickets : 0,
-          public_tickets: typeof data.public_tickets === 'number' ? data.public_tickets : 0,
+          // Stake points expire at the UTC day boundary (functions/src/stakePoints.ts)
+          stake_today: data.stake_day === Math.floor(Date.now() / 86400000) ? Number(data.stake_points) || 0 : 0,
           crew_id: data.crew_id || '',
           crew_name: data.crew_name || '',
           is_council: data.is_council === true,

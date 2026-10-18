@@ -3,9 +3,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.seedCrewRaffle = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 const crypto = require("crypto");
 const raffleLimits_1 = require("./raffleLimits");
 const raffleBanCheck_1 = require("./raffleBanCheck");
+const stakePoints_1 = require("./stakePoints");
 const royalty_1 = require("./royalty");
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -58,11 +60,16 @@ exports.seedCrewRaffle = (0, https_1.onCall)(async (request) => {
     const raffleRef = db.collection('crew_raffles').doc();
     // Balance re-check + debit + drum creation in one transaction
     await db.runTransaction(async (txn) => {
-        const freshBalance = (await txn.get(userRef)).data()?.wallet_balance || 0;
+        const freshUser = (await txn.get(userRef)).data() || {};
+        const freshBalance = freshUser.wallet_balance || 0;
         if (freshBalance < stake) {
             throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
         }
-        txn.update(userRef, { wallet_balance: admin.firestore.FieldValue.increment(-stake) });
+        txn.update(userRef, {
+            wallet_balance: firestore_1.FieldValue.increment(-stake),
+            // Crew drums are not the clan hall: half-weight Vanguard stake
+            ...(0, stakePoints_1.stakeFields)(freshUser, stake, stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
+        });
         txn.set(raffleRef, {
             name: name.trim(),
             price,
@@ -85,10 +92,10 @@ exports.seedCrewRaffle = (0, https_1.onCall)(async (request) => {
             serial: generateTicketSerial(),
             purchased_at: nowMs,
             status: 'ACTIVE',
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
+            timestamp: firestore_1.FieldValue.serverTimestamp()
         });
         txn.set(userRef.collection('transactions').doc(), {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            timestamp: firestore_1.FieldValue.serverTimestamp(),
             type: 'RAFFLE_SEED',
             delta: -stake,
             message: `RAFFLE_SEED: Seeded crew monthly drum "${name.trim()}" with ${stake} stake`,

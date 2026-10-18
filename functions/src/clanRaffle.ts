@@ -1,8 +1,10 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import { assertSeedLimits } from './raffleLimits';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
+import { stakeFields, ALLIANCE_STAKE_WEIGHT } from './stakePoints';
 import { isRoyaltyMember } from './royalty';
 
 if (admin.apps.length === 0) {
@@ -95,12 +97,15 @@ export const seedClanRaffle = onCall(async (request) => {
   // One transaction: re-check the balance and debit atomically, so two
   // concurrent seeds can't both pass the check and overdraw the wallet.
   await db.runTransaction(async (batch) => {
-  const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+  const freshUser = (await batch.get(userRef)).data() || {};
+  const freshBalance = freshUser.wallet_balance || 0;
   if (freshBalance < floorStake) {
     throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
   }
   batch.update(userRef, {
-    wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+    wallet_balance: FieldValue.increment(-floorStake),
+    // Seeding is staking: counts toward today's Vanguard stake
+    ...stakeFields(freshUser, floorStake, ALLIANCE_STAKE_WEIGHT, Date.now())
   });
 
   batch.set(raffleRef, {
@@ -130,12 +135,12 @@ export const seedClanRaffle = onCall(async (request) => {
     serial: ticketSerial,
     purchased_at: nowMs,
     status: 'ACTIVE',
-    timestamp: admin.firestore.FieldValue.serverTimestamp()
+    timestamp: FieldValue.serverTimestamp()
   });
 
   const transactionRef = userRef.collection('transactions').doc();
   batch.set(transactionRef, {
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
     type: 'RAFFLE_SEED',
     delta: -floorStake,
     message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${floorStake} stake`,
