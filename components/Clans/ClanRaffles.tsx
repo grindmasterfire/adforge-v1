@@ -8,7 +8,7 @@ import { useClanRaffles } from './ClanRafflesData';
 
 interface ClanRafflesProps {
   viewerWeight: number;
-  onJoinRaffle: (id: string, qty: number) => void;
+  onJoinRaffle: (id: string, qty: number) => Promise<void> | void;
   clanId: string | undefined;
 }
 

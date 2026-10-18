@@ -6,7 +6,7 @@ interface ClanRaffleCardProps {
   raffle: MirroredPool;
   viewerWeight: number;
   currentTime: number;
-  onJoin: (id: string, qty: number) => void;
+  onJoin: (id: string, qty: number) => Promise<void> | void;
 }
 
 /**
@@ -30,6 +30,8 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
   const [qty, setQty] = useState<string>('');
   /* Local isSubmitting state to support active button labels and pending visual statuses */
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  // Server rejection text (insufficient balance, rank, closed drum) shown under the controls
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   // Calculates 75% jackpot payout based on the 75/15/10 cleave architecture
   const jackpot = Math.floor(raffle.pool * 0.75);
@@ -59,11 +61,13 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
   const handleStake = async () => {
     if (isGated || isSubmitting) return;
     setIsSubmitting(true);
+    setJoinError(null);
     try {
       const finalQty = parseInt(qty) || 1;
       await onJoin(raffle.id, finalQty);
-    } catch (_e) {
-      // error surfaces via handleFirestoreError inside onJoin
+      setQty('');
+    } catch (e: any) {
+      setJoinError(e?.message || 'Could not join this drum.');
     } finally {
       setTimeout(() => {
         setIsSubmitting(false);
@@ -224,6 +228,9 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
             );
           })()}
 
+          {joinError && (
+            <div className="text-[10px] font-black uppercase tracking-widest font-mono text-[#D32F2F] px-1">{joinError}</div>
+          )}
         </div>
       )}
 

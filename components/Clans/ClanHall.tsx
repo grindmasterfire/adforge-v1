@@ -7,7 +7,7 @@ import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 interface ClanHallProps {
   clan: ClanData;
   viewerWeight: number;
-  onJoinRaffle: (id: string, qty: number) => void;
+  onJoinRaffle: (id: string, qty: number) => Promise<void> | void;
 }
 
 /**

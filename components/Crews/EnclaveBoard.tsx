@@ -6,14 +6,6 @@ import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { EnclaveThread, ThreadList } from './ThreadList';
 import { ThreadCompose } from './ThreadCompose';
 
-/** Default offline / backup fallback strategy discussions when network is disconnected or visitor is unauthorized */
-const DEFAULT_OFFLINE_THREADS: EnclaveThread[] = [
-  { id: 'T1', category: 'ANNOUNCEMENT', title: 'NEW ENFORCEMENT LAW: 744H HARD-LOCK ACTIVE', author: 'FOUNDER PRIME', hash: '8F92A0284210', timestamp: '2026-03-01 09:00', replies: 5 },
-  { id: 'T2', category: 'RAID_PLANNING', title: 'SECTOR 9 PENETRATION STRATEGY', author: 'SERGEANT STRIKE', hash: 'K92Z11183342', timestamp: '2026-03-02 14:22', replies: 12 },
-  // Copy pass: internal "NODE" identifier replaced with user-facing author label
-  { id: 'T3', category: 'INTEL_LOG', title: 'VISITOR ROSTER AUDIT V1.3', author: 'Admin', hash: 'X0P492210012', timestamp: '2026-03-03 11:15', replies: 2 },
-];
-
 /**
  * EnclaveBoard Component (Strategy Board View)
  * Manages secure strategy thread discussion board, enforcing strict role gates.
@@ -41,12 +33,12 @@ const EnclaveBoard: React.FC = () => {
   /**
    * Secure Firestore Subscription: Enclave Threads
    * Fetches the 30 most recent threads published inside the enclave.
-   * If offline or unauthorized, falls back to offline stub placeholders to preserve UI flow.
+   * Unauthorized viewers get an empty board.
    */
   useEffect(() => {
-    // Security Guard: If unauthorized, fallback immediately to default stubs. No server requests allowed.
+    // Not in a crew or below Mod: show an empty board — no placeholder threads, no server read
     if (crewId === 'UNKNOWN' || viewerWeight < ROLE_WEIGHTS.Mod) {
-      setThreads(DEFAULT_OFFLINE_THREADS);
+      setThreads([]);
       return;
     }
 

@@ -1,5 +1,4 @@
-import { httpsCallable } from 'firebase/functions';
-import { functions, callFunction } from '../../logic/firebase';
+import { callFunction } from '../../logic/firebase';
 
 /**
  * handleClanSeedRaffle
@@ -19,21 +18,10 @@ export async function handleClanSeedRaffle(params: {
 
 /**
  * handleClanJoinRaffle
- * Purpose: Invokes the joinClanRaffle Cloud Function via httpsCallable for alliance raffles.
- * 
- * @param {string} id - The raffle ID mapping.
- * @param {number} qty - The quantity of tickets to acquire.
+ * Clan drums live in clan_raffles; the single joinRaffle callable checks both
+ * collections, enforces clan membership and debits inside a transaction.
+ * Errors are rethrown so the card can show them.
  */
 export async function handleClanJoinRaffle(id: string, qty: number): Promise<void> {
-  try {
-    // NOT MIGRATED (Sprint 21): joinClanRaffle was deleted from GCP last
-    // sprint and has no deployed endpoint. Left on httpsCallable, which
-    // will fail the same way callFunction would — do not convert until
-    // a replacement endpoint exists.
-    const joinRaffle = httpsCallable(functions, 'joinClanRaffle');
-    // Execute transactional call passing specified arguments
-    await joinRaffle({ raffleId: id, quantity: qty });
-  } catch (err: any) {
-    // Error silently absorbed — endpoint intentionally dormant (Sprint 21)
-  }
+  await callFunction('joinRaffle', { raffleId: id, quantity: qty });
 }
