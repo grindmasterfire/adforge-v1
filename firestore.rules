@@ -371,9 +371,19 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update, delete: if false;
 
+      // Community Marks: only the elite hierarchy (Founders, Sergeants, Knights)
+      // may vouch, in their own name, with a short note stamped now.
       match /marks/{markId} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null;
+        allow create: if request.auth != null
+          && isOwnAuthorship(request.resource.data)
+          && request.resource.data.keys().hasOnly(['uid', 'author', 'role', 'isKnight', 'intel', 'created_at'])
+          && request.resource.data.intel is string
+          && request.resource.data.intel.size() > 0 && request.resource.data.intel.size() <= 140
+          && request.resource.data.created_at == request.time
+          && request.resource.data.isKnight == (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isKnight', false) == true)
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Founder', 'Sergeant']
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isKnight', false) == true);
         allow update, delete: if false;
       }
     }

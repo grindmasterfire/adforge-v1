@@ -13,6 +13,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'users', 'u1'), { alias: 'One', role: 'Acolyte', world_wall_signed: true });
   await setDoc(doc(db, 'users', 'u2'), { alias: 'Two', role: 'Acolyte', world_wall_signed: true });
   await setDoc(doc(db, 'world_wall', 'MAIN', 'posts', 'P1'), { uid: 'u2', author: 'Two', content: 'hi', flagCount: 9, isVisible: true });
+  await setDoc(doc(db, 'users', 'sarge'), { alias: 'Sarge', role: 'Sergeant' });
+  await setDoc(doc(db, 'users', 'kn'), { alias: 'Kn', role: 'Acolyte', isKnight: true });
+  await setDoc(doc(db, 'b_class_outposts', 'B1'), { name: 'Route' });
   await setDoc(doc(db, 'breadloop_windows', '2026-10-18-01-20', 'seats', 'u1'), { chat_room_id: '2026-10-18-01-20-ROOM-1' });
 });
 
@@ -67,6 +70,13 @@ await t('seated chat allowed', assertSucceeds(addDoc(chat('u1', '2026-10-18-01-2
 await t('own block allowed', assertSucceeds(setDoc(doc(as('u1'), 'users', 'u1', 'blocks', 'u2'), { targetUid: 'u2', timestamp: serverTimestamp() })));
 await t('own mute allowed', assertSucceeds(setDoc(doc(as('u1'), 'users', 'u1', 'mutes', 'u2'), { targetUid: 'u2', expiry: Date.now() })));
 await t('write into other user blocks blocked', assertFails(setDoc(doc(as('u1'), 'users', 'u2', 'blocks', 'u1'), { targetUid: 'u1', timestamp: serverTimestamp() })));
+const mark = (uid, author, role, isKnight, over = {}) => addDoc(collection(as(uid), 'b_class_outposts', 'B1', 'marks'), { uid, author, role, isKnight, intel: 'STABLE SIGNAL', created_at: serverTimestamp(), ...over });
+await t('Sergeant can leave a mark', assertSucceeds(mark('sarge', 'Sarge', 'Sergeant', false)));
+await t('Knight can leave a mark', assertSucceeds(mark('kn', 'Kn', 'Acolyte', true)));
+await t('Acolyte mark blocked', assertFails(mark('u1', 'One', 'Acolyte', false)));
+await t('Acolyte posing as Knight blocked', assertFails(mark('u1', 'One', 'Acolyte', true)));
+await t('mark in someone else\'s name blocked', assertFails(mark('sarge', 'Kn', 'Sergeant', false)));
+await t('oversized mark blocked', assertFails(mark('sarge', 'Sarge', 'Sergeant', false, { intel: 'x'.repeat(141) })));
 
 await env.cleanup();
 console.log(`\n${pass} passed, ${fail} failed`);

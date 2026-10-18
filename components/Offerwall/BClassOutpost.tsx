@@ -1,21 +1,14 @@
+import { BClassMarks } from './BClassMarks';
 import React, { useState, useEffect } from 'react';
 import { AcolyteData } from '../../types';
 import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-
-interface CommunityMark {
-  alias: string;
-  role: 'Founder' | 'Sergeant' | 'Mod' | 'Admin' | 'Acolyte';
-  isTop100?: boolean;
-  intel: string;
-}
 
 interface OutpostRoute {
   id: string;
   name: string;
   category: string;
   link: string;
-  marks: CommunityMark[];
 }
 
 interface BClassOutpostProps {
@@ -32,7 +25,7 @@ type BClassTab = 'CONCERNING' | 'SPONSORS';
  *   to AdForge) and Reward Law (0 AdCoins to Acolytes) - B-Class links
  *   pay real external money, never AdCoins.
  * SPONSORS tab: live directory read from Firestore 'b_class_outposts'
- *   collection. Each outpost carries a marks[] array (Community Marks -
+ *   collection. Each outpost has a marks subcollection (Community Marks -
  *   see CommunityNotes/IntelSolder.tsx for the write path). Empty state
  *   is expected until outposts are seeded - not a bug.
  * Sprint 14: CONCERNING rewritten from bulleted/sectioned canon dump to
@@ -56,8 +49,7 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
             id: data.id || docSnap.id,
             name: data.name || '',
             category: data.category || '',
-            link: data.link || '',
-            marks: data.marks || []
+            link: data.link || ''
           });
         });
         setOutposts(list);
@@ -68,17 +60,6 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
     fetchOutposts();
   }, []);
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'Founder': return 'text-[#FFD600]';
-      case 'Sergeant': return 'text-[#D32F2F]';
-      case 'Mod': return 'text-[#FF5E00]';
-      default: return 'text-white/75';
-    }
-  };
-
-  const isElite = (mark: CommunityMark) => 
-    mark.role === 'Founder' || mark.role === 'Sergeant' || mark.isTop100;
 
   return (
     <div className="flex flex-col gap-10 animate-in fade-in duration-700">
@@ -134,32 +115,7 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
                 <span className="text-[9px] text-white/60 font-mono font-bold px-2 py-1 bg-black/40 rounded">#{route.id}</span>
               </div>
 
-              <div className="flex flex-col gap-4">
-                <span className="text-[9px] text-white/60 uppercase font-black tracking-[0.4em] italic px-1">Route Intelligence</span>
-                <div className="flex flex-col gap-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                  {route.marks.map((mark, midx) => (
-                    <div 
-                      key={midx} 
-                      className={`bg-black/60 p-5 rounded-[12px] border border-white/5 flex flex-col gap-2 transition-all hover:bg-black ${isElite(mark) ? 'border-[#FFF200]/30 shadow-[0_0_20px_rgba(255,242,0,0.15)] animate-glow' : ''}`}
-                    >
-                      <div className="flex justify-between items-center font-mono">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] font-black uppercase tracking-widest ${getRoleColor(mark.role)}`}>
-                            [{mark.role.toUpperCase()}] {mark.alias}
-                          </span>
-                          {mark.isTop100 && (
-                            <span className="text-[7px] text-black bg-[#FFF200] px-1.5 py-0.5 font-black rounded-[2px]">TOP 100</span>
-                          )}
-                        </div>
-                        <span className="text-[8px] text-[#00FF00]/40 uppercase font-bold">VOUCHED</span>
-                      </div>
-                      <p className="text-[12px] text-white/80 leading-relaxed italic font-mono uppercase tracking-wide">
-                        "{mark.intel}"
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <BClassMarks outpostId={route.id} acolyte={acolyte} />
 
               <div className="mt-auto">
                 <button 

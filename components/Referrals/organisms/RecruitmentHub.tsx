@@ -42,7 +42,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
     try {
       await navigator.share({
         title: 'Join me on AdForge',
-        text: `We both get 1,000 coins when you earn your first 5,000. Sign up here: ${adLink}`,
+        text: `We both get 1,000 coins when you cash out your first 5,000. Sign up here: ${adLink}`,
         url: adLink,
       });
     } catch (err) {
@@ -52,14 +52,14 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
 
   // SMS share with pre-filled pitch; opens native SMS client
   const handleSMS = () => {
-    const smsBody = `Hey, join me on AdForge. We both get 1,000 coins when you earn your first 5,000. Sign up here: ${adLink}`;
+    const smsBody = `Hey, join me on AdForge. We both get 1,000 coins when you cash out your first 5,000. Sign up here: ${adLink}`;
     window.location.href = `sms:?body=${encodeURIComponent(smsBody)}`;
   };
 
   // Email share with pre-filled subject and body; opens default mail client
   const handleEmail = () => {
     const emailSubject = 'Join me on AdForge — we both get paid';
-    const emailBody = `Hey,%0D%0A%0D%0AJoin me on AdForge. We both get 1,000 coins when you earn your first 5,000 coins.%0D%0A%0D%0ASign up here: ${adLink}%0D%0A%0D%0ASee you inside.`;
+    const emailBody = `Hey,%0D%0A%0D%0AJoin me on AdForge. We both get 1,000 coins when you cash out your first 5,000 coins.%0D%0A%0D%0ASign up here: ${adLink}%0D%0A%0D%0ASee you inside.`;
     window.location.href = `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${emailBody}`;
   };
 

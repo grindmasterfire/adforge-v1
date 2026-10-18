@@ -124,7 +124,7 @@ const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle, c
                 Commoner Alliance Drum
               </h5>
               <p className="text-[10px] text-[#FAFAFA] leading-relaxed">
-                The Commoner drum is open to every member in the federation — no rank required. Ticket price is set by whoever seeds it, same as any public drum. The 744-hour timer starts the moment the first ticket is purchased. If the federation dissolves before the draw, your tickets stay in your wallet and the drum runs to completion on schedule.
+                The Commoner drum is open to every member in the federation — no rank required. Ticket price is set by whoever seeds it, same as any public drum. The 744-hour timer starts the moment the drum is seeded. If the federation dissolves before the draw, your tickets stay in your wallet and the drum runs to completion on schedule.
               </p>
             </div>
             
@@ -133,7 +133,7 @@ const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle, c
                 Royalty Alliance Drum
               </h5>
               <p className="text-[10px] text-[#FAFAFA] leading-relaxed">
-                The Royalty drum is restricted to Bannermen and above. Higher entry price, larger jackpot pool, same 744-hour cycle. Rank is verified at the moment you attempt to join — if your standing changes after you've already staked, your existing tickets remain valid. Same dissolution protection applies.
+                The Royalty drum is for royalty only — Bannermen, Knights, Mods, Admins, Sergeants and Kings — with tickets and stakes up to 10,000 coins. Higher entry price, larger jackpot pool, same 744-hour cycle. Rank is verified at the moment you attempt to join — if your standing changes after you've already staked, your existing tickets remain valid. Same dissolution protection applies.
               </p>
             </div>
           </div>
