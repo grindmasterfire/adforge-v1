@@ -70,7 +70,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
         <button 
           onClick={() => setActiveTab('FINANCIAL')}
           className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all truncate px-2 ${
-            activeTab === 'FINANCIAL' ? 'bg-[#21222C] text-white' : 'text-white/30 hover:text-white'
+            activeTab === 'FINANCIAL' ? 'bg-[#21222C] text-white' : 'text-white/65 hover:text-white'
           }`}
         >
           FINANCIAL HISTORY
@@ -78,7 +78,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
         <button 
           onClick={() => setActiveTab('RAFFLE')}
           className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all truncate px-2 ${
-            activeTab === 'RAFFLE' ? 'bg-[#21222C] text-white' : 'text-white/30 hover:text-white'
+            activeTab === 'RAFFLE' ? 'bg-[#21222C] text-white' : 'text-white/65 hover:text-white'
           }`}
         >
           RAFFLE WALLET
@@ -88,7 +88,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
       {/* VIEWPORT AREA */}
       <div className="bg-[#21222C]/70 backdrop-blur-md border border-white/5 rounded-b-[12px] p-6 shadow-2xl min-h-0">
         <div className="flex justify-between items-center mb-6 px-2">
-          <h4 className="text-[11px] text-white/50 uppercase tracking-[0.4em] font-black italic">
+          <h4 className="text-[11px] text-white/80 uppercase tracking-[0.4em] font-black italic">
             {activeTab === 'FINANCIAL' ? 'Transaction History' : 'Raffle Wallet'}
           </h4>
           <button 
@@ -110,7 +110,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
                       {t.id.slice(0, 12).toUpperCase()}
                     </span>
                     {formatTimestamp(t.timestamp) && (
-                      <span className="text-[8px] text-white/40 font-mono mt-0.5 uppercase">
+                      <span className="text-[8px] text-white/75 font-mono mt-0.5 uppercase">
                         {formatTimestamp(t.timestamp)}
                       </span>
                     )}
@@ -119,7 +119,7 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
                     <span className={`font-black text-sm ${t.delta >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                       {t.delta >= 0 ? '+' : ''}{t.delta.toLocaleString()}
                     </span>
-                    <span className="text-[7px] text-white/20 uppercase">COINS</span>
+                    <span className="text-[7px] text-white/60 uppercase">COINS</span>
                   </div>
                 </div>
               ))
@@ -136,14 +136,14 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
                       <span className="text-[11px] text-[#FFD600] font-black font-mono tracking-tighter">
                         {ticket.drumId}
                       </span>
-                      <span className="text-white/20 font-mono">|</span>
+                      <span className="text-white/60 font-mono">|</span>
                       <span className="text-[11px] text-[#FF6D00] font-black font-mono tracking-tighter">
                         {ticket.id}
                       </span>
                     </div>
                     {/* SECONDARY LINE: EVENT | OWNER */}
                     <div className="flex justify-between items-center border-t border-white/5 pt-2">
-                      <span className="text-[9px] text-white/40 uppercase font-black tracking-widest">
+                      <span className="text-[9px] text-white/75 uppercase font-black tracking-widest">
                         EVENT: {ticket.event} | OWNER: {permanentHash}
                       </span>
                       <span className="text-[7px] text-white/10 uppercase font-bold italic font-mono">

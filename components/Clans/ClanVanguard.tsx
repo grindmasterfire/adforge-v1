@@ -65,7 +65,7 @@ export const ClanVanguard: React.FC<{ members: ClanMember[] }> = ({ members }) =
               <span className="text-lg font-black text-white uppercase tracking-widest truncate w-full">
                 {knight.alias}
               </span>
-              <span className="text-[8px] text-white/40 font-mono">#{knight.uid.slice(0, 8).toUpperCase()}</span>
+              <span className="text-[8px] text-white/75 font-mono">#{knight.uid.slice(0, 8).toUpperCase()}</span>
             </div>
             <div className="bg-[#FFF200] text-black px-6 py-2 rounded-[4px] font-black text-[10px] uppercase tracking-widest shadow-xl">
               KNIGHT_STATUS_VERIFIED
@@ -76,7 +76,7 @@ export const ClanVanguard: React.FC<{ members: ClanMember[] }> = ({ members }) =
 
       <div className="bg-black/40 border border-white/5 p-6 rounded-[12px] flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-[9px] text-white/20 uppercase font-black tracking-widest">
+          <span className="text-[9px] text-white/60 uppercase font-black tracking-widest">
             Bannerman Status ({bannermen.length} Souls):
           </span>
           <div className="flex -space-x-2 mt-2">
@@ -86,7 +86,7 @@ export const ClanVanguard: React.FC<{ members: ClanMember[] }> = ({ members }) =
               </div>
             ))}
             {bannermen.length > 15 && (
-              <div className="w-8 h-8 rounded-full bg-black/80 border border-white/10 flex items-center justify-center text-[9px] font-black text-white/40 italic">
+              <div className="w-8 h-8 rounded-full bg-black/80 border border-white/10 flex items-center justify-center text-[9px] font-black text-white/75 italic">
                 +{bannermen.length - 15}
               </div>
             )}

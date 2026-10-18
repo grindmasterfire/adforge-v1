@@ -87,7 +87,7 @@ export const CreateThreadModal: React.FC<CreateThreadModalProps> = ({
           <button 
             type="button"
             onClick={onClose}
-            className="text-white/40 hover:text-white text-[10px] font-black uppercase tracking-wide transition-colors"
+            className="text-white/75 hover:text-white text-[10px] font-black uppercase tracking-wide transition-colors"
           >
             Close
           </button>
@@ -103,7 +103,7 @@ export const CreateThreadModal: React.FC<CreateThreadModalProps> = ({
         {/* Form Controls */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[8px] font-black uppercase tracking-wider text-white/30">
+            <label className="text-[8px] font-black uppercase tracking-wider text-white/65">
               Classification
             </label>
             <select 
@@ -118,7 +118,7 @@ export const CreateThreadModal: React.FC<CreateThreadModalProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[8px] font-black uppercase tracking-wider text-white/30">
+            <label className="text-[8px] font-black uppercase tracking-wider text-white/65">
               Thread Title
             </label>
             <input 
@@ -132,7 +132,7 @@ export const CreateThreadModal: React.FC<CreateThreadModalProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[8px] font-black uppercase tracking-wider text-white/30">
+            <label className="text-[8px] font-black uppercase tracking-wider text-white/65">
               Initial Briefing
             </label>
             <textarea 
@@ -149,14 +149,14 @@ export const CreateThreadModal: React.FC<CreateThreadModalProps> = ({
             <button 
               type="button"
               onClick={onClose}
-              className="bg-white/5 hover:bg-white/10 text-white/40 hover:text-white px-4 py-2 rounded-[6px] text-[8px] font-black uppercase tracking-wide transition-all"
+              className="bg-white/5 hover:bg-white/10 text-white/75 hover:text-white px-4 py-2 rounded-[6px] text-[8px] font-black uppercase tracking-wide transition-all"
             >
               Cancel
             </button>
             <button 
               type="submit"
               disabled={!title.trim() || !initialMsg.trim() || isSubmitting}
-              className="bg-[#D32F2F] hover:bg-red-700 disabled:bg-red-950/40 text-white disabled:text-white/20 px-5 py-2 rounded-[6px] text-[8px] font-black uppercase tracking-wider transition-all border-b-2 border-red-900/60"
+              className="bg-[#D32F2F] hover:bg-red-700 disabled:bg-red-950/40 text-white disabled:text-white/60 px-5 py-2 rounded-[6px] text-[8px] font-black uppercase tracking-wider transition-all border-b-2 border-red-900/60"
             >
               {isSubmitting ? 'TRANSMITTING...' : 'TRANSMIT THREAD'}
             </button>

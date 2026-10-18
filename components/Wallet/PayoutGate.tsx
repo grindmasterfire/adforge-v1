@@ -149,7 +149,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
       {!isLocked || (isArchitect && !isConstructionPhase) ? (
         <div className="w-full bg-[#21222C]/70 backdrop-blur-md p-5 border border-[#D32F2F] shadow-[0_0_20px_rgba(0,0,0,0.4)] rounded-[12px] flex flex-col gap-4">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] text-white/30 uppercase tracking-[0.3em] font-black">Withdrawal Amount</span>
+            <span className="text-[10px] text-white/65 uppercase tracking-[0.3em] font-black">Withdrawal Amount</span>
             <span className="text-sm font-black text-[#FAFAFA]">{withdrawAmount.toLocaleString()} coins</span>
           </div>
           <input
@@ -162,12 +162,12 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
           />
           <div className="flex justify-between items-end gap-2 text-[11px]">
             <div className="flex flex-col gap-1">
-              <span className="text-white/50 uppercase tracking-[0.2em]">USD</span>
+              <span className="text-white/80 uppercase tracking-[0.2em]">USD</span>
               <span className="font-black text-white">${usdAmount.toFixed(2)}</span>
             </div>
             {selectedMethod === 'GOOGLE_PLAY' && (
               <div className="flex flex-col gap-1 text-right">
-                <span className="text-white/50 uppercase tracking-[0.2em]">Google Play Bonus</span>
+                <span className="text-white/80 uppercase tracking-[0.2em]">Google Play Bonus</span>
                 <span className="font-black text-[#4285F4]">${googlePlayBonus.toFixed(2)}</span>
               </div>
             )}

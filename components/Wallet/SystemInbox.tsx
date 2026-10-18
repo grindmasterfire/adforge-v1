@@ -125,14 +125,14 @@ const SystemInbox: React.FC = () => {
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-500">
       <div className="flex flex-col border border-[#D32F2F] bg-[#21222C]/40 rounded-[12px] overflow-hidden shadow-2xl">
-        <div className="grid grid-cols-[100px_120px_1fr] bg-black/40 p-4 text-[9px] font-black text-white/30 uppercase tracking-widest border-b border-white/10 font-mono">
+        <div className="grid grid-cols-[100px_120px_1fr] bg-black/40 p-4 text-[9px] font-black text-white/65 uppercase tracking-widest border-b border-white/10 font-mono">
           <span>TIME</span>
           <span>SERIAL</span>
           <span>MESSAGE</span>
         </div>
         <div className="flex flex-col max-h-[400px] overflow-y-auto custom-scrollbar">
           {messages.length === 0 ? (
-            <div className="p-8 text-center text-[10px] text-white/40 italic font-mono">
+            <div className="p-8 text-center text-[10px] text-white/75 italic font-mono">
               NO SYSTEM ALERTS
             </div>
           ) : (
@@ -141,7 +141,7 @@ const SystemInbox: React.FC = () => {
                 key={i} 
                 className={`grid grid-cols-[100px_120px_1fr] p-4 text-[10px] items-center border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors group font-mono ${msg.isNew ? 'bg-[#FFD600]/5' : ''}`}
               >
-                <span className="text-white/40">{msg.timestamp}</span>
+                <span className="text-white/75">{msg.timestamp}</span>
                 <span className="text-[#FFD600] font-bold">{msg.hash}</span>
                 <div className="flex items-center gap-3">
                   <span className="text-white/80 uppercase tracking-wide truncate">{msg.text}</span>

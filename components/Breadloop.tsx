@@ -210,7 +210,7 @@ const Breadloop: React.FC = () => {
         ) : (
           <div className="flex flex-col gap-3 font-mono text-center">
             <span className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto" />
-            <span className="text-[10px] text-white/40 uppercase font-black tracking-widest mt-2">
+            <span className="text-[10px] text-white/75 uppercase font-black tracking-widest mt-2">
               SIGNAL_SYNAPSE_TUNING...
             </span>
           </div>

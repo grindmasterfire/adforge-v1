@@ -55,12 +55,12 @@ export const ClanInput: React.FC<ClanInputProps> = ({ onSend, isSummoned }) => {
         - Stacking vertically ('flex-col gap-2') lets elements expand naturally to full width.
       */}
       <div className="flex flex-col gap-2 px-1">
-        <label className={`text-[10px] font-black uppercase tracking-[0.4em] ${isSummoned ? 'text-[#D32F2F] animate-pulse' : 'text-white/40'}`}>
+        <label className={`text-[10px] font-black uppercase tracking-[0.4em] ${isSummoned ? 'text-[#D32F2F] animate-pulse' : 'text-white/75'}`}>
           {isSummoned ? 'Interrogation Lock Active' : 'Transmit Federation Signal'}
         </label>
         
         <div className="flex items-center justify-between">
-          <span className={`text-[9px] font-black uppercase tracking-widest ${forcedEnclave ? 'text-[#FF5E00]' : 'text-white/20'}`}>
+          <span className={`text-[9px] font-black uppercase tracking-widest ${forcedEnclave ? 'text-[#FF5E00]' : 'text-white/60'}`}>
             Enclave Only
           </span>
           {/* TOGGLE: PHYSICALLY DISABLED IF SUMMONED */}

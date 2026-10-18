@@ -160,7 +160,7 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
         {cooldownTimeLeft ? (
           <div className="w-full flex flex-col items-center p-4 bg-yellow-950/20 border border-[#FFD600]/10 rounded-lg text-center font-mono">
             <div className="text-[#FFD600] font-black text-2xl tracking-wider mb-1">{cooldownTimeLeft}</div>
-            <div className="text-[10px] text-white/40 uppercase tracking-widest">NEXT ELIGIBLE SESSION IN {cooldownTimeLeft}</div>
+            <div className="text-[10px] text-white/75 uppercase tracking-widest">NEXT ELIGIBLE SESSION IN {cooldownTimeLeft}</div>
           </div>
         ) : acolyte.breadloop_today && acolyte.breadloop_today >= 6 ? (
           <div className="w-full flex flex-col items-center p-4 bg-red-950/20 border border-[#D32F2F]/20 rounded-lg text-center text-[#D32F2F] font-mono">
@@ -171,16 +171,16 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
             <button
               onClick={handleConfirmSeat}
               disabled={isConfirming}
-              className="w-full bg-[#FF6D00] hover:bg-[#FFD600] text-white hover:text-[#101014] font-black tracking-widest uppercase py-3 border border-transparent rounded cursor-pointer disabled:bg-white/5 disabled:text-white/20 disabled:cursor-not-allowed transition-all font-mono text-sm loading-none"
+              className="w-full bg-[#FF6D00] hover:bg-[#FFD600] text-white hover:text-[#101014] font-black tracking-widest uppercase py-3 border border-transparent rounded cursor-pointer disabled:bg-white/5 disabled:text-white/60 disabled:cursor-not-allowed transition-all font-mono text-sm loading-none"
             >
               {isConfirming ? 'RESERVING SEAT...' : 'CONFIRM MY SEAT'}
             </button>
-            <div className="text-[10px] text-white/40 uppercase tracking-widest mt-2 font-mono">ONCE CONFIRMED YOU CANNOT LEAVE THIS SESSION</div>
+            <div className="text-[10px] text-white/75 uppercase tracking-widest mt-2 font-mono">ONCE CONFIRMED YOU CANNOT LEAVE THIS SESSION</div>
           </div>
         ) : (
           <div className="w-full flex flex-col items-center p-4 bg-green-950/20 border border-[#1DE9B6]/10 rounded-lg text-center font-mono">
             <div className="text-[#FFD600] font-black text-sm tracking-widest uppercase">[ SEAT CONFIRMED — CURTAIN RISES IN {countdown} ]</div>
-            <div className="text-[10px] text-white/40 uppercase tracking-widest mt-1">YOUR 4-HOUR CLOCK IS NOW RUNNING</div>
+            <div className="text-[10px] text-white/75 uppercase tracking-widest mt-1">YOUR 4-HOUR CLOCK IS NOW RUNNING</div>
           </div>
         )}
       </div>

@@ -30,11 +30,11 @@ export const ClanInventory: React.FC = () => {
       */}
       <div className="flex flex-col gap-1 px-2 border-b border-white/5 pb-4">
         <h4 className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic">Personal Alliance Inventory</h4>
-        <span className="text-[8px] text-white/20 uppercase font-black">Secure Storage: Online</span>
+        <span className="text-[8px] text-white/60 uppercase font-black">Secure Storage: Online</span>
       </div>
 
       <div className="flex flex-col border border-white/5 rounded-[12px] overflow-hidden bg-[#16161E]/40 shadow-2xl">
-        <div className="grid grid-cols-3 bg-black/40 p-5 text-[9px] font-black text-white/30 uppercase tracking-widest border-b border-white/10">
+        <div className="grid grid-cols-3 bg-black/40 p-5 text-[9px] font-black text-white/65 uppercase tracking-widest border-b border-white/10">
           <span>Drum</span>
           <span className="text-center">Hash</span>
           <span className="text-right">Status</span>
@@ -54,7 +54,7 @@ export const ClanInventory: React.FC = () => {
               <span className="text-center font-bold text-[#FFD600]">
                 {ticket.ticketId.length > 8 ? `${ticket.ticketId.slice(0, 8)}...` : ticket.ticketId}
               </span>
-              <span className={`text-right font-black ${ticket.status === 'ACTIVE' ? 'text-green-500 animate-pulse' : 'text-white/40'}`}>
+              <span className={`text-right font-black ${ticket.status === 'ACTIVE' ? 'text-green-500 animate-pulse' : 'text-white/75'}`}>
                 {ticket.status}
               </span>
             </div>
@@ -72,7 +72,7 @@ export const ClanInventory: React.FC = () => {
         and prevent forced vertical lines on narrow devices.
       */}
       <div className="p-5 bg-black/60 border border-white/10 rounded-[12px] text-center shadow-inner">
-        <p className="text-[9px] text-white/20 font-mono uppercase leading-loose tracking-[0.2em] italic max-w-2xl mx-auto">
+        <p className="text-[9px] text-white/60 font-mono uppercase leading-loose tracking-[0.2em] italic max-w-2xl mx-auto">
           "THE ALLIANCE VAULT IS SECURED BY THE PERSISTENCE LAW. TICKET SERIALS ARE ACCOUNT-BOUND AND RETAIN VALIDITY ACROSS UNIT SEVERANCE."
         </p>
       </div>

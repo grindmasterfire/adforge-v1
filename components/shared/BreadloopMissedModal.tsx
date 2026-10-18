@@ -61,7 +61,7 @@ export const BreadloopMissedModal: React.FC<BreadloopMissedModalProps> = ({
           </p>
 
           {/* Educational rules layout with desaturated Ash Grey styling */}
-          <div className="flex flex-col gap-1.5 border-t border-white/5 pt-3 text-[10px] text-white/50 uppercase font-semibold leading-relaxed" id="modal-educational-stats">
+          <div className="flex flex-col gap-1.5 border-t border-white/5 pt-3 text-[10px] text-white/80 uppercase font-semibold leading-relaxed" id="modal-educational-stats">
             <div className="flex gap-2 items-center">
               <span className="h-1.5 w-1.5 bg-[#FF6D00] rounded-full shrink-0" />
               <span>THE NEXT SHOWING FIRES EVERY 10 MINUTES.</span>

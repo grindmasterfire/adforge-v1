@@ -42,7 +42,7 @@ const Login: React.FC = () => {
       {import.meta.env.DEV && (
         <button
           onClick={handleDevLogin}
-          className="text-xs text-white/20 mt-2 underline"
+          className="text-xs text-white/60 mt-2 underline"
         >
           DEV LOGIN
         </button>

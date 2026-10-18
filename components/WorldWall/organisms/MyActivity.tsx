@@ -76,7 +76,7 @@ const MyActivity: React.FC = () => {
       <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
         {(['APPLICATIONS', 'FRIENDS', 'FOLLOWING', 'SEE LESS', 'BLOCKS'] as const).map(t => (
           <button key={t} onClick={() => setActiveTab(t)}
-            className={`px-6 py-3 text-[10px] font-black uppercase tracking-widest transition-all rounded-[8px] border ${activeTab === t ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/30'}`}>
+            className={`px-6 py-3 text-[10px] font-black uppercase tracking-widest transition-all rounded-[8px] border ${activeTab === t ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/65'}`}>
             {t}
           </button>
         ))}
@@ -89,8 +89,8 @@ const MyActivity: React.FC = () => {
             {apps.map(app => (
               <div key={app.id} className="bg-black/60 border border-white/20 rounded-[12px] p-5 flex items-center justify-between">
                 <div className="flex flex-col gap-1">
-                  <span className="text-[11px] font-black text-white uppercase">{app.alias} | <span className="text-white/40">{app.hash}</span></span>
-                  <span className="text-[8px] text-white/30 uppercase font-bold italic">{app.type} INVITATION</span>
+                  <span className="text-[11px] font-black text-white uppercase">{app.alias} | <span className="text-white/75">{app.hash}</span></span>
+                  <span className="text-[8px] text-white/65 uppercase font-bold italic">{app.type} INVITATION</span>
                 </div>
                 {/* acceptApplication wires to acceptCrewApplication Cloud Function via socialSlice */}
                 <button onClick={() => acceptApplication(app.id)} className="bg-[#FF5E00] text-white px-6 py-2 rounded-[6px] text-[9px] font-black uppercase shadow-xl active:scale-95">ACCEPT</button>
@@ -115,9 +115,9 @@ const MyActivity: React.FC = () => {
                       <span className="text-[11px] font-black uppercase tracking-widest">{t.title}</span>
                       {hasMention && <span className="bg-black text-[#FFF200] px-1.5 py-0.5 rounded text-[7px] font-black uppercase">MENTION</span>}
                     </div>
-                    <span className={`text-[8px] uppercase font-black ${hasMention ? 'text-black/60' : 'text-white/30'}`}>{t.board} | LAST ACTIVITY: {t.timestamp}</span>
+                    <span className={`text-[8px] uppercase font-black ${hasMention ? 'text-black/60' : 'text-white/65'}`}>{t.board} | LAST ACTIVITY: {t.timestamp}</span>
                   </div>
-                  <button className={`text-[8px] font-black uppercase tracking-widest ${hasMention ? 'text-black/40 hover:text-black' : 'text-white/20 hover:text-white'}`}>UNFOLLOW</button>
+                  <button className={`text-[8px] font-black uppercase tracking-widest ${hasMention ? 'text-black/40 hover:text-black' : 'text-white/60 hover:text-white'}`}>UNFOLLOW</button>
                 </div>
               );
             })}
@@ -130,7 +130,7 @@ const MyActivity: React.FC = () => {
             {mutes.map(m => (
               <div key={m.uid} className="bg-black/60 border border-white/10 rounded-[12px] p-5 flex items-center justify-between">
                 <span className="text-[11px] font-black text-white/60 uppercase">{m.uid.slice(0, 12).toUpperCase()}</span>
-                <span className="text-[9px] text-white/30 uppercase font-bold">MUTED UNTIL {new Date(m.expiry).toLocaleDateString()}</span>
+                <span className="text-[9px] text-white/65 uppercase font-bold">MUTED UNTIL {new Date(m.expiry).toLocaleDateString()}</span>
               </div>
             ))}
           </div>

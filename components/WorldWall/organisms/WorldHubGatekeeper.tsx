@@ -77,7 +77,7 @@ const WorldHubGatekeeper: React.FC<GatekeeperProps> = ({ onAccept, onExit }) => 
         <footer className="p-8 bg-[#0a0a0c] border-t border-white/5 flex flex-col gap-4">
           <button 
             onClick={onExit} 
-            className="px-6 py-4 text-white/40 hover:text-[#D32F2F] font-black uppercase text-xs tracking-widest transition-colors"
+            className="px-6 py-4 text-white/75 hover:text-[#D32F2F] font-black uppercase text-xs tracking-widest transition-colors"
           >
             ← EXIT WORLDWALL
           </button>

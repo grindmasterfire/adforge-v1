@@ -108,7 +108,7 @@ const EnclaveBoard: React.FC = () => {
   return (
     <div className="flex flex-col gap-2.5 font-mono h-full overflow-hidden bg-black/40 border border-white/5 rounded-[8px] p-3 shadow-2xl">
       <div className="flex items-center justify-between border-b border-white/10 pb-2.5 shrink-0">
-        <h4 className="text-[9px] font-black uppercase tracking-wider text-white/40 italic">STRATEGY LEDGER ENCLAVE</h4>
+        <h4 className="text-[9px] font-black uppercase tracking-wider text-white/75 italic">STRATEGY LEDGER ENCLAVE</h4>
         <button 
           onClick={() => setShowCreateModal(true)}
           className="bg-white/5 border border-white/10 text-white px-2.5 py-1 rounded-[4px] text-[8px] font-black uppercase hover:bg-white/10 transition-all cursor-pointer"

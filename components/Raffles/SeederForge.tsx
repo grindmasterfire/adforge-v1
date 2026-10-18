@@ -39,24 +39,24 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
       <div className="bg-[#101014] border-2 border-[#FFD600] w-full max-w-lg p-6 my-4 rounded-[12px] flex flex-col gap-6 shadow-[0_0_150px_rgba(255,214,0,0.15)] font-mono animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto no-scrollbar">
         <div className="flex justify-between items-center border-b border-white/5 pb-4">
           <h3 className="text-sm font-black text-[#FFD700] uppercase tracking-[0.3em]">RAFFLE SEEDER</h3>
-          <button onClick={onClose} className="text-white/40 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest">NEVERMIND</button>
+          <button onClick={onClose} className="text-white/75 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest">NEVERMIND</button>
         </div>
 
         <div className="flex flex-col gap-6">
           {/* NAME YOUR DRUM */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">NAME YOUR DRUM</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">NAME YOUR DRUM</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value.toUpperCase())}
               placeholder="e.g. Alpha Strike"
-              className="bg-black border border-white/10 p-5 rounded-[8px] text-lg font-black text-[#FFF200] outline-none focus:border-[#FFD700] shadow-inner uppercase font-mono placeholder:text-white/20"
+              className="bg-black border border-white/10 p-5 rounded-[8px] text-lg font-black text-[#FFF200] outline-none focus:border-[#FFD700] shadow-inner uppercase font-mono placeholder:text-white/60"
             />
           </div>
 
           {/* TYPE SELECTOR (CHROMATIC SOLDER) */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">DRUM TYPE</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">DRUM TYPE</label>
             <div className="grid grid-cols-2 gap-2">
               {((allowedTypes || ['CAPPED', 'DAILY_UNCAPPED', 'WEEKLY', 'MEGA_21']) as RaffleType[]).map(t => {
                 const config = TIER_CONFIG[t];
@@ -71,7 +71,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
                         setPrice(maxPrice.toString());
                       }
                     }}
-                    className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all ${type === t ? `bg-white/5 ${config?.border || 'border-white'} ${config?.text || 'text-white'} shadow-lg` : 'bg-black/40 border-white/5 text-white/40 hover:text-white'}`}
+                    className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all ${type === t ? `bg-white/5 ${config?.border || 'border-white'} ${config?.text || 'text-white'} shadow-lg` : 'bg-black/40 border-white/5 text-white/75 hover:text-white'}`}
                   >
                     {config?.label || t.replace(/_/g, ' ')}
                   </button>
@@ -82,7 +82,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
 
           {/* TICKET PRICE INPUT */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">TICKET PRICE</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">TICKET PRICE</label>
             <input 
               type="text"
               inputMode="numeric"
@@ -99,15 +99,15 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
                 }
               }}
               placeholder=""
-              className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/20"
+              className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/60"
             />
           </div>
 
           {/* OPENING STAKE */}
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-baseline">
-              <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-              <span className="text-[8px] text-white/20 uppercase tracking-widest font-mono">Minimum 1,000 coins ($1.00)</span>
+              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+              <span className="text-[8px] text-white/60 uppercase tracking-widest font-mono">Minimum 1,000 coins ($1.00)</span>
             </div>
             <input
               type="text"
@@ -119,7 +119,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
                 setStake(val);
               }}
               placeholder=""
-              className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/20"
+              className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/60"
             />
             {isStakeBelowMin && (
               <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">

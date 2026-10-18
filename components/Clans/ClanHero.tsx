@@ -41,7 +41,7 @@ export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId, 
 
       {/* HORIZONTAL SCROLLABLE CREW STRIP */}
       <div className="flex flex-col gap-2" id="crew-strip-section">
-        <span className="text-[10px] text-white/30 uppercase font-black tracking-[0.2em] italic mb-1">Constituent Satellites</span>
+        <span className="text-[10px] text-white/65 uppercase font-black tracking-[0.2em] italic mb-1">Constituent Satellites</span>
         <div className="overflow-x-auto no-scrollbar flex flex-row gap-3 pb-2 w-full" id="crew-horizontal-strip">
           {satellites.map((crew, idx) => {
             const isActive = crew.members > 0;
@@ -76,7 +76,7 @@ export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId, 
                     </span>
                   </>
                 ) : (
-                  <span className="text-[9px] text-white/20 font-bold uppercase tracking-wider">
+                  <span className="text-[9px] text-white/60 font-bold uppercase tracking-wider">
                     VACANT
                   </span>
                 )}
@@ -100,18 +100,18 @@ export const ClanHero: React.FC<ClanHeroProps> = ({ vitals, satellites, clanId, 
       {/* VITALS PANEL */}
       <div className="flex-1 flex flex-col justify-center gap-6 min-w-0" id="clan-hero-vitals">
         <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[10px] text-white/20 uppercase font-black tracking-[0.4em]">Unit Identity</span>
+          <span className="text-[10px] text-white/60 uppercase font-black tracking-[0.4em]">Unit Identity</span>
           <h2 className="text-2xl font-black text-[#FFD600] uppercase tracking-tight break-words leading-tight italic">{vitals.name.replace(/_/g, ' ')}</h2>
-          <span className="text-[8px] text-white/40 font-mono tracking-widest break-all whitespace-normal block">{vitals.id.replace(/_/g, ' ')}</span>
+          <span className="text-[8px] text-white/75 font-mono tracking-widest break-all whitespace-normal block">{vitals.id.replace(/_/g, ' ')}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4">
           <div className="flex flex-col border-l-2 border-[#FFD600] pl-4">
-            <span className="text-[9px] text-white/30 uppercase font-black tracking-widest mb-1 italic">Active Crews</span>
+            <span className="text-[9px] text-white/65 uppercase font-black tracking-widest mb-1 italic">Active Crews</span>
             <span className="text-lg font-black text-[#FFD600] tracking-tight">{vitals.activeCrews} / {FEDERATION_ALGEBRA.MAX_CREWS}</span>
           </div>
           <div className="flex flex-col border-l-2 border-[#FAFAFA] pl-4">
-            <span className="text-[9px] text-white/30 uppercase font-black tracking-widest mb-1 italic">Vanguard Strength</span>
+            <span className="text-[9px] text-white/65 uppercase font-black tracking-widest mb-1 italic">Vanguard Strength</span>
             <span className="text-lg font-black text-[#FAFAFA] tracking-tight">{vitals.vanguardStrength} SOULS</span>
           </div>
         </div>

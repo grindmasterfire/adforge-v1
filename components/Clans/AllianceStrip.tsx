@@ -81,7 +81,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
     if (isKing) return 'text-[#FFD600]'; // Gold
     if (isSergeant) return 'text-[#D32F2F]'; // Red
     if (isModmin) return 'text-[#FF5E00]'; // Orange
-    return 'text-white/40';
+    return 'text-white/75';
   };
 
   return (
@@ -94,7 +94,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
             ? 'border-[#FFF200] shadow-[0_0_15px_rgba(255,242,0,0.3)] bg-[#FFF200]/5 text-[#FFF200]' 
             : isSergeant 
               ? 'border-[#D32F2F] bg-[#D32F2F]/5 text-[#D32F2F]'
-              : 'border-white/10 text-white/40'
+              : 'border-white/10 text-white/75'
         }`}>
           {isKing ? '👑' : (isSergeant ? '🎖️' : (isModmin ? '🛡️' : '👤'))}
         </div>
@@ -114,7 +114,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
               {displayRank}
             </span>
             <div className="w-1 h-1 bg-white/10 rounded-full" />
-            <span className="text-[8px] text-white/20 uppercase font-black font-mono tracking-tighter">
+            <span className="text-[8px] text-white/60 uppercase font-black font-mono tracking-tighter">
               Power Redacted
             </span>
           </div>
@@ -177,10 +177,10 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
             onClick={async () => { await callFunction('clanMuteMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
             className={`px-3 py-1.5 border rounded-[6px] text-[8px] font-black uppercase transition-all ${
               isMuteImmune && !isArchitect
-                ? 'opacity-20 border-white/5 text-white/20 cursor-not-allowed'
+                ? 'opacity-20 border-white/5 text-white/60 cursor-not-allowed'
                 : (member as any).isMuted 
                   ? 'bg-[#FFFF00] text-black border-[#FFFF00]' 
-                  : 'border-white/10 text-white/40 hover:text-white'
+                  : 'border-white/10 text-white/75 hover:text-white'
             }`}
           >
             {(member as any).isMuted ? 'Unmute' : 'Mute'}

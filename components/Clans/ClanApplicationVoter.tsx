@@ -55,7 +55,7 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center font-mono text-[10px] text-white/30 uppercase tracking-widest leading-loose">
+      <div className="p-8 text-center font-mono text-[10px] text-white/65 uppercase tracking-widest leading-loose">
         RETRIEVING DIPLOMATIC APPLICATIONS...
       </div>
     );
@@ -63,7 +63,7 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
 
   if (apps.length === 0) {
     return (
-      <div className="p-8 bg-black/20 border border-white/5 rounded-[12px] text-center font-mono text-[10px] text-white/30 uppercase tracking-widest leading-loose">
+      <div className="p-8 bg-black/20 border border-white/5 rounded-[12px] text-center font-mono text-[10px] text-white/65 uppercase tracking-widest leading-loose">
         No pending alliance treaties detected.
       </div>
     );
@@ -94,11 +94,11 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
             <div key={app.id} className="bg-black/40 border border-white/10 p-6 rounded-[12px] flex flex-col gap-4 shadow-inner">
               <div className="flex justify-between items-start border-b border-white/5 pb-4">
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[9px] text-white/30 uppercase font-bold tracking-widest">APPLYING_CREW</span>
+                  <span className="text-[9px] text-white/65 uppercase font-bold tracking-widest">APPLYING_CREW</span>
                   <span className="text-sm font-black text-[#FFD700] uppercase">{app.crew_name}</span>
                 </div>
                 <div className="flex flex-col text-right gap-0.5">
-                  <span className="text-[9px] text-white/30 uppercase font-bold tracking-widest">VOTE_TALLY</span>
+                  <span className="text-[9px] text-white/65 uppercase font-bold tracking-widest">VOTE_TALLY</span>
                   <div className="flex gap-3 text-[10px] font-bold">
                     <span className="text-green-500">FOR: {app.votes_for || 0}</span>
                     <span className="text-[#D32F2F]">AGAINST: {app.votes_against || 0}</span>
@@ -107,7 +107,7 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
               </div>
 
               <div className="bg-black/50 p-4 border border-white/5 rounded-[8px]">
-                <p className="text-[9px] text-white/30 uppercase font-bold tracking-widest mb-1.5">TREATY_PROPOSAL_STATEMENT</p>
+                <p className="text-[9px] text-white/65 uppercase font-bold tracking-widest mb-1.5">TREATY_PROPOSAL_STATEMENT</p>
                 <p className="text-[11px] text-[#FAFAFA]/80 uppercase leading-relaxed font-mono whitespace-pre-wrap">
                   {app.statement || 'NO STATEMENT PROVIDED'}
                 </p>
@@ -116,7 +116,7 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
               {isFounder ? (
                 <div className="flex gap-4">
                   {hasVoted ? (
-                    <div className="w-full text-center py-3 bg-white/5 border border-white/10 rounded-[6px] text-[10px] font-black text-white/40 uppercase tracking-widest">
+                    <div className="w-full text-center py-3 bg-white/5 border border-white/10 rounded-[6px] text-[10px] font-black text-white/75 uppercase tracking-widest">
                       [ ✓ DIPLOMATIC_BALLOT_CAST ]
                     </div>
                   ) : (
@@ -139,7 +139,7 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
                   )}
                 </div>
               ) : (
-                <div className="text-[9px] text-white/30 text-center uppercase tracking-widest italic">
+                <div className="text-[9px] text-white/65 text-center uppercase tracking-widest italic">
                   ONLY CREW KINGS (FOUNDERS) OF DOCKED MEMBER UNITS HOLD TREATY SIGNATORY POWER.
                 </div>
               )}

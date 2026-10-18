@@ -68,7 +68,7 @@ export const HotlineSessionHistory: React.FC<HotlineSessionHistoryProps> = ({ ui
 
   return (
     <div className="flex flex-col gap-3 mt-4">
-      <span className="text-[9px] text-white/30 uppercase font-black tracking-widest px-1">Past Sessions</span>
+      <span className="text-[9px] text-white/65 uppercase font-black tracking-widest px-1">Past Sessions</span>
 
       {sessions.map((s) => (
         <HotlineSessionCard
@@ -81,7 +81,7 @@ export const HotlineSessionHistory: React.FC<HotlineSessionHistoryProps> = ({ ui
       ))}
 
       {sessions.length === 0 && !loadingMore && (
-        <div className="text-[9px] text-white/20 uppercase text-center py-4 font-mono">No past sessions yet.</div>
+        <div className="text-[9px] text-white/60 uppercase text-center py-4 font-mono">No past sessions yet.</div>
       )}
 
       {hasMore && (

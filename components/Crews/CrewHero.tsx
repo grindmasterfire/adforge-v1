@@ -36,15 +36,15 @@ export const ZenithHUD: React.FC<ZenithHUDProps> = ({ data, onShowCharter, isEmb
     {/* ROW 2: VITALS GRID */}
     <div className="grid grid-cols-3 gap-1.5 border-t border-white/5 pt-2.5 w-full">
       <div className="flex flex-col bg-white/5 py-1.5 px-1 rounded border border-white/5 items-center text-center">
-        <span className="text-[7px] text-white/30 uppercase font-black tracking-wider">POWER</span>
+        <span className="text-[7px] text-white/65 uppercase font-black tracking-wider">POWER</span>
         <span className="text-xs font-black text-[#FFFF00] tracking-tighter">{data.total_power.toLocaleString()}</span>
       </div>
       <div className="flex flex-col bg-white/5 py-1.5 px-1 rounded border border-white/5 items-center text-center">
-        <span className="text-[7px] text-white/30 uppercase font-black tracking-wider">POPS</span>
+        <span className="text-[7px] text-white/65 uppercase font-black tracking-wider">POPS</span>
         <span className="text-xs font-black text-[#FAFAFA] tracking-tighter">{data.members_count}/50</span>
       </div>
       <div className="flex flex-col bg-white/5 py-1.5 px-1 rounded border border-white/5 items-center text-center">
-        <span className="text-[7px] text-white/30 uppercase font-black tracking-wider">MULT</span>
+        <span className="text-[7px] text-white/65 uppercase font-black tracking-wider">MULT</span>
         <span className="text-xs font-black text-[#FFD700] tracking-tighter">{data.multiplier.toFixed(4)}x</span>
       </div>
     </div>

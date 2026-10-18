@@ -51,7 +51,7 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
           >
             {post.author}
           </button>
-          <span className="text-[8px] text-white/20">#{hashDisplay}</span>
+          <span className="text-[8px] text-white/60">#{hashDisplay}</span>
           <div className="flex gap-1 items-center">
             {targetMember?.isVanguard && (
               <span className="text-[10px]" title={targetMember.vanguardType}>
@@ -109,7 +109,7 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
           )}
           <button 
             onClick={() => setDrawerOpen(false)}
-            className="text-[7px] text-white/20 p-2 uppercase italic text-center"
+            className="text-[7px] text-white/60 p-2 uppercase italic text-center"
           >
             CLOSE DRAWER
           </button>

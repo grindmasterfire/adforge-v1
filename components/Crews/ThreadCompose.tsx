@@ -116,7 +116,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
 
         <form onSubmit={handleCreate} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-black uppercase tracking-widest text-white/40">Category</label>
+            <label className="text-[9px] font-black uppercase tracking-widest text-white/75">Category</label>
             <select 
               value={newCategory}
               onChange={e => setNewCategory(e.target.value as any)}
@@ -129,7 +129,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-black uppercase tracking-widest text-white/40">Thread Brief / Title</label>
+            <label className="text-[9px] font-black uppercase tracking-widest text-white/75">Thread Brief / Title</label>
             <input 
               type="text"
               value={newTitle}
@@ -141,7 +141,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-black uppercase tracking-widest text-white/40">Full Instructions Overview</label>
+            <label className="text-[9px] font-black uppercase tracking-widest text-white/75">Full Instructions Overview</label>
             <textarea 
               value={initialMsg}
               onChange={e => setInitialMsg(e.target.value)}
@@ -156,7 +156,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white px-5 py-2.5 rounded-[6px] text-[9px] font-black uppercase disabled:opacity-30"
+              className="bg-white/5 hover:bg-white/10 text-white/80 hover:text-white px-5 py-2.5 rounded-[6px] text-[9px] font-black uppercase disabled:opacity-30"
             >
               CANCEL
             </button>

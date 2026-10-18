@@ -105,7 +105,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
     if (role === 'Mod') return 'text-[#FFFF00]';
     if (role === 'Knight') return 'text-[#FFFF00]';
     if (role === 'Bannerman') return 'text-white';
-    return 'text-white/40';
+    return 'text-white/75';
   };
 
   return (
@@ -140,7 +140,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
                     <div className="w-1.5 h-1.5 rounded-full bg-[#FFFF00] animate-pulse" />
                     <div className="flex flex-col">
                       <span className={`text-[10px] font-black uppercase ${getRankColor(m.role)}`}>{m.alias}</span>
-                      <span className="text-[7px] text-white/20 uppercase font-bold">
+                      <span className="text-[7px] text-white/60 uppercase font-bold">
                         {isVisitor ? 'SUMMONED GUEST' : m.role}
                       </span>
                     </div>
@@ -148,7 +148,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
                   
                   {selectedNode === m.uid && m.uid !== viewerUid && (
                     <div className="flex gap-2 animate-in fade-in slide-in-from-right-2 duration-200">
-                      <button onClick={() => onAction(m.uid, m.isMuted ? 'UNMUTE' : 'MUTE')} className="text-[7px] font-black text-white/40 hover:text-white uppercase transition-colors">{m.isMuted ? 'UNMUTE' : 'MUTE'}</button>
+                      <button onClick={() => onAction(m.uid, m.isMuted ? 'UNMUTE' : 'MUTE')} className="text-[7px] font-black text-white/75 hover:text-white uppercase transition-colors">{m.isMuted ? 'UNMUTE' : 'MUTE'}</button>
                       {(isVisitor || m.weight < ROLE_WEIGHTS.Mod) && viewerWeight >= ROLE_WEIGHTS.Mod && (
                         <button 
                           onClick={(e) => { e.stopPropagation(); onAction(m.uid, 'BANISH'); }} 
@@ -173,7 +173,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
             <div key={msg.id} className="flex flex-col gap-0.5 max-w-[90%] animate-in slide-in-from-bottom-2 duration-300">
               <div className="flex items-center gap-1.5">
                 <span className={`text-[9px] font-black uppercase ${getRankColor(msg.role)}`}>{msg.author}</span>
-                <span className="text-[7px] text-white/20 font-bold">#{msg.hash}</span>
+                <span className="text-[7px] text-white/60 font-bold">#{msg.hash}</span>
               </div>
               <div className="bg-white/5 border border-white/5 p-2 px-3 rounded-[8px] shadow backdrop-blur-md">
                 <p className="text-[10px] text-white/95 leading-normal uppercase tracking-wider">{msg.content}</p>

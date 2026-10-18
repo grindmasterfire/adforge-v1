@@ -32,7 +32,7 @@ const SovereigntyAbdication: React.FC<SovereigntyAbdicationProps> = ({
 
   return (
     <div className="bg-[#101014]/80 backdrop-blur-md border border-white/10 p-4 rounded-[8px] flex flex-col gap-4 font-mono shadow-xl">
-      <h4 className="text-[10px] font-black text-white/40 uppercase tracking-widest border-b border-white/5 pb-2.5">ATOMIC_HANDSHAKE_PROTOCOL</h4>
+      <h4 className="text-[10px] font-black text-white/75 uppercase tracking-widest border-b border-white/5 pb-2.5">ATOMIC_HANDSHAKE_PROTOCOL</h4>
 
       <div className="flex flex-col gap-4 relative"> {/* Mobile-only layout optimization: strict vertically-stacked step layout */}
         <div className={`flex flex-col gap-2.5 ${handshakeStatus !== 'NULL' ? 'opacity-30' : ''}`}>
@@ -60,7 +60,7 @@ const SovereigntyAbdication: React.FC<SovereigntyAbdicationProps> = ({
         </div>
 
         <div className="flex flex-col gap-2 py-3 border-y border-white/5">
-          <span className="text-[8px] text-white/30 font-black uppercase tracking-wider">STEP 2: STATUS</span>
+          <span className="text-[8px] text-white/65 font-black uppercase tracking-wider">STEP 2: STATUS</span>
           <div className="flex justify-between items-center w-full">
             <div className={`text-sm font-black uppercase tracking-wider ${handshakeStatus === 'NULL' ? 'text-white/10' : 'text-[#FFD700] animate-pulse'}`}>
               {handshakeStatus}
@@ -73,7 +73,7 @@ const SovereigntyAbdication: React.FC<SovereigntyAbdicationProps> = ({
 
         <div className={`flex flex-col gap-2.5 ${handshakeStatus !== 'ACCEPTED' ? 'opacity-10' : ''}`}>
           <span className="text-[8px] text-white font-black uppercase tracking-wider">STEP 3: THE SEAL</span>
-          <p className="text-[8px] text-white/30 uppercase italic">AWAITING_RECIPIENT_HANDSHAKE</p>
+          <p className="text-[8px] text-white/65 uppercase italic">AWAITING_RECIPIENT_HANDSHAKE</p>
           <button 
             onClick={onSeal}
             disabled={handshakeStatus !== 'ACCEPTED'}

@@ -40,11 +40,11 @@ const CrewInput: React.FC<CrewInputProps> = ({ acolyte, onSend }) => {
   return (
     <div className="bg-black/60 backdrop-blur-xl border border-[#FF5E00]/30 p-3 rounded-[8px] flex flex-col gap-2.5 shadow-lg font-mono">
       <div className="flex justify-between items-center px-1">
-        <label className={`text-[9px] font-black uppercase tracking-widest ${isSummoned ? 'text-[#D32F2F] animate-pulse' : 'text-white/40'}`}>
+        <label className={`text-[9px] font-black uppercase tracking-widest ${isSummoned ? 'text-[#D32F2F] animate-pulse' : 'text-white/75'}`}>
           {isSummoned ? 'STATUS: INTERROGATION ACTIVE' : 'TRANSMIT SIGNAL'}
         </label>
         <div className="flex items-center gap-3">
-          <span className={`text-[8px] font-black uppercase tracking-widest ${forcedEnclave ? 'text-[#D32F2F]' : 'text-white/30'}`}>
+          <span className={`text-[8px] font-black uppercase tracking-widest ${forcedEnclave ? 'text-[#D32F2F]' : 'text-white/65'}`}>
             ENCLAVE ONLY
           </span>
           {/* TOGGLE: PHYSICALLY DISABLED IF SUMMONED */}
@@ -70,7 +70,7 @@ const CrewInput: React.FC<CrewInputProps> = ({ acolyte, onSend }) => {
       />
 
       <div className="flex justify-between items-center">
-        <span className={`text-[8px] font-black ${content.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/20'}`}>
+        <span className={`text-[8px] font-black ${content.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/60'}`}>
           {content.length} / 2000
         </span>
         <button

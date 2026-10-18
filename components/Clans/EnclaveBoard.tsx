@@ -153,11 +153,11 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
       {/* SECTION HEADER (Stretched with generous negative space to fit 375px touchscreen layout) */}
       <div className="flex flex-col gap-3 border-b border-white/10 pb-4">
         <div className="flex flex-col gap-1">
-          <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 italic">
+          <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/75 italic">
             Alliance Strategic Ledger
           </h4>
           <div>
-            <span className="text-[7px] bg-white/5 px-1.5 py-0.5 rounded text-white/30 font-black uppercase tracking-wider">
+            <span className="text-[7px] bg-white/5 px-1.5 py-0.5 rounded text-white/65 font-black uppercase tracking-wider">
               Federation Grade
             </span>
           </div>
@@ -183,7 +183,7 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
       ) : loading ? (
         <div className="flex-1 flex flex-col items-center justify-center py-12 text-center min-h-[150px]">
           <div className="w-4 h-4 border-2 border-t-transparent border-[#FFD600] rounded-full animate-spin mb-2" />
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-widest animate-pulse">
+          <span className="text-[8px] text-white/65 uppercase font-black tracking-widest animate-pulse">
             Syncing Ledger Channels...
           </span>
         </div>

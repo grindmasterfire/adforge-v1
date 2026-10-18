@@ -45,7 +45,7 @@ const SovereigntyDissolution: React.FC<SovereigntyDissolutionProps> = ({
     <div className="bg-[#101014] border-2 border-[#D32F2F]/20 p-10 rounded-[12px] flex flex-col gap-8 font-mono shadow-[inset_0_0_50px_rgba(211,47,47,0.05)]">
       <div className="flex justify-between items-center border-b border-white/5 pb-8">
         <h4 className="text-xl font-black text-[#D32F2F] uppercase tracking-[0.4em]">DECOMMISSIONING CONSOLE</h4>
-        <div className="text-[10px] text-white/30 font-black uppercase tracking-widest">PROTOCOL 168H ENFORCED</div>
+        <div className="text-[10px] text-white/65 font-black uppercase tracking-widest">PROTOCOL 168H ENFORCED</div>
       </div>
 
       <div className="grid grid-cols-1 gap-10"> {/* Mobile-only layout optimization: strict 1-column layout without responsive breakpoints */}
@@ -69,7 +69,7 @@ const SovereigntyDissolution: React.FC<SovereigntyDissolutionProps> = ({
                 {formatTimer(timeLeft)}
               </div>
               <div className="bg-black/60 p-4 border border-white/10 rounded-[8px] flex justify-between items-center text-[10px]">
-                <span className="text-white/40 font-black uppercase tracking-widest italic">TIE STABILITY MATH</span>
+                <span className="text-white/75 font-black uppercase tracking-widest italic">TIE STABILITY MATH</span>
                 <span className={isTieActive ? 'text-green-500' : 'text-[#D32F2F]'}>
                   {isTieActive ? 'STABILITY MAINTAINED' : 'DISSOLUTION PENDING'}
                 </span>
@@ -79,8 +79,8 @@ const SovereigntyDissolution: React.FC<SovereigntyDissolutionProps> = ({
         </div>
 
         <div className="flex flex-col gap-4 p-6 bg-black/40 border border-white/5 rounded-[8px]">
-          <h5 className="text-[10px] text-white/40 uppercase font-black tracking-widest">CONSTITUTIONAL BYLAWS</h5>
-          <p className="text-[9px] text-white/20 leading-loose uppercase italic">
+          <h5 className="text-[10px] text-white/75 uppercase font-black tracking-widest">CONSTITUTIONAL BYLAWS</h5>
+          <p className="text-[9px] text-white/60 leading-loose uppercase italic">
             - DISSOLUTION REQUIRES 168H COOLDOWN (7 DAYS).<br/>
             - TIE-LAW: IF (VOTES_FOR &lt;= VOTES_AGAINST) THEN STATUS = STABILITY.<br/>
             - ABORTION IS HARD-LOCKED TO THE FOUNDER: {originalFounderId.slice(0, 8)}...<br/>

@@ -124,14 +124,14 @@ const ClanSignal: React.FC<ClanSignalProps> = ({ isMember, isSummoned, clanId })
                     <span className={`font-black uppercase tracking-wider ${isFounder ? 'text-[#FFD600]' : 'text-white/70'}`}>
                       {msg.author}
                     </span>
-                    <span className="text-white/30 uppercase text-[7px] px-1 bg-white/5 rounded">
+                    <span className="text-white/65 uppercase text-[7px] px-1 bg-white/5 rounded">
                       {msg.role}
                     </span>
                     <span className="text-white/15 text-[7px] font-mono">
                       {msg.eternal_hash}
                     </span>
                   </div>
-                  <span className="text-white/20 uppercase italic">
+                  <span className="text-white/60 uppercase italic">
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -151,7 +151,7 @@ const ClanSignal: React.FC<ClanSignalProps> = ({ isMember, isSummoned, clanId })
           
           {/* CONTROL TOGGLE ROW */}
           <div className="flex items-center justify-between py-1 border-b border-white/5 max-h-8">
-            <span className="text-[9px] uppercase tracking-widest text-white/40">
+            <span className="text-[9px] uppercase tracking-widest text-white/75">
               Transmit Signal
             </span>
             <button
@@ -176,7 +176,7 @@ const ClanSignal: React.FC<ClanSignalProps> = ({ isMember, isSummoned, clanId })
 
           {/* SEND TRIGGERS */}
           <div className="flex items-center justify-between">
-            <span className="text-[8px] text-white/20 font-mono">
+            <span className="text-[8px] text-white/60 font-mono">
               {input.length}/140
             </span>
             <button

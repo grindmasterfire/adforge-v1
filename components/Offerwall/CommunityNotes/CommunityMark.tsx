@@ -14,7 +14,7 @@ const CommunityMark: React.FC<{ mark: MarkData }> = ({ mark }) => {
       case 'SERGEANT': return 'text-[#D32F2F]';
       case 'MOD':
       case 'ADMIN': return 'text-[#FF5E00]';
-      default: return 'text-white/40';
+      default: return 'text-white/75';
     }
   };
 

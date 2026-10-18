@@ -136,7 +136,7 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
 
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar space-y-4">
           <div className="flex flex-col gap-2">
-            <span className="text-[9px] text-white/20 uppercase font-black tracking-[0.5em] px-2 mb-2 italic">
+            <span className="text-[9px] text-white/60 uppercase font-black tracking-[0.5em] px-2 mb-2 italic">
               {isCrewDeck ? 'Unit Officers' : 'Primary Roster'}
             </span>
             <div className="flex flex-col gap-2">
@@ -168,7 +168,7 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
                 </button>
               ) : (
                 <>
-                  <span className="text-[9px] text-white/20 uppercase font-black tracking-[0.5em] px-2 mb-2 italic">Commoner Nodes</span>
+                  <span className="text-[9px] text-white/60 uppercase font-black tracking-[0.5em] px-2 mb-2 italic">Commoner Nodes</span>
                   <div className="flex flex-col gap-2">
                     {acolytes.map(m => (
                       <AllianceStrip 
@@ -184,7 +184,7 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
                   </div>
                   <button 
                     onClick={() => setShowAll(false)}
-                    className="text-white/20 hover:text-white uppercase text-[8px] font-black tracking-widest pt-4 transition-colors font-mono"
+                    className="text-white/60 hover:text-white uppercase text-[8px] font-black tracking-widest pt-4 transition-colors font-mono"
                   >
                     Minimize acolyte tray
                   </button>

@@ -82,7 +82,7 @@ export const VanguardCarousel: React.FC<{ members: ScoredMember[] }> = ({ member
              <div className={`w-12 h-12 bg-white/5 rounded-full flex items-center justify-center border text-xl ${v.vanguardType === 'KNIGHT' ? 'border-[#FFFF00]' : 'border-white/40'}`}>{v.vanguardType === 'KNIGHT' ? '⚔️' : '🚩'}</div>
              <span className="text-xs font-black text-white uppercase tracking-wider truncate w-full">{v.alias}</span>
              <div className="flex flex-col gap-0.5">
-                <span className="text-[8px] text-white/30 uppercase font-black tracking-wider">HILL_SCORE</span>
+                <span className="text-[8px] text-white/65 uppercase font-black tracking-wider">HILL_SCORE</span>
                 <span className={`text-lg font-black ${v.vanguardType === 'KNIGHT' ? 'text-[#FFFF00]' : 'text-white'}`}>{v.hillScore.toLocaleString()}</span>
              </div>
           </div>

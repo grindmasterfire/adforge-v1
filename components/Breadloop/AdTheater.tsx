@@ -88,14 +88,14 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
               REWARDED EXPOSURE ACTIVE
             </span>
           </div>
-          <span className="text-[10px] text-white/40 uppercase font-bold">
+          <span className="text-[10px] text-white/75 uppercase font-bold">
             AD {currentAd.id} OF {ads.length}
           </span>
         </div>
 
         {/* SPONSOR CONTENT (BODY) */}
         <div className="relative z-10 my-auto flex flex-col gap-3 text-center py-8 bg-black/50 rounded-[12px] p-4">
-          <span className="text-[10px] text-white/30 uppercase tracking-[0.4em] font-extrabold">
+          <span className="text-[10px] text-white/65 uppercase tracking-[0.4em] font-extrabold">
             PRESENTED BY // {currentAd.sponsor}
           </span>
           <h1 className="text-2xl font-black text-white px-4 leading-normal uppercase tracking-wide">
@@ -123,7 +123,7 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
       <div className="flex justify-between items-center px-2">
         <button
           onClick={onExitSession}
-          className="text-[10px] text-white/30 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent border border-white/10 px-4 py-2 rounded"
+          className="text-[10px] text-white/65 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent border border-white/10 px-4 py-2 rounded"
           id="btn-theater-exit"
         >
           ABANDON STREAM

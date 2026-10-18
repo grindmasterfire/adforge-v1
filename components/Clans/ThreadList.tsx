@@ -53,10 +53,10 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, onSelectThread 
   if (threads.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4 border border-white/5 bg-black/20 rounded-[8px] text-center">
-        <span className="text-[10px] text-white/40 font-bold uppercase tracking-wider mb-1">
+        <span className="text-[10px] text-white/75 font-bold uppercase tracking-wider mb-1">
           No Alliance Threads
         </span>
-        <p className="text-[8px] text-white/20 uppercase tracking-widest leading-relaxed">
+        <p className="text-[8px] text-white/60 uppercase tracking-widest leading-relaxed">
           The registry is currently clear of open treaties.
         </p>
       </div>
@@ -85,7 +85,7 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, onSelectThread 
             </div>
 
             {/* Metadata Section - Stacked for narrow screen breathing room */}
-            <div className="flex flex-col gap-1 text-[8px] font-bold text-white/30 uppercase italic tracking-wide">
+            <div className="flex flex-col gap-1 text-[8px] font-bold text-white/65 uppercase italic tracking-wide">
               <div className="flex items-center gap-1">
                 <span className="text-white/15">Unit Origin:</span>
                 <span className="text-[#FFD600]/60">{t.origin_unit}</span>

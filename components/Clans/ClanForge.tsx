@@ -56,7 +56,7 @@ const ClanForge: React.FC = () => {
         <span className="text-6xl animate-pulse">🔒</span>
         <h2 className="text-xl font-black text-[#D32F2F] uppercase tracking-widest">FORGE LOCKED</h2>
         <div className="flex flex-col gap-3 w-full">
-          <p className="text-white/40 uppercase text-[9px] tracking-widest leading-relaxed">
+          <p className="text-white/75 uppercase text-[9px] tracking-widest leading-relaxed">
             LEADERSHIP REQUIRES A <span className="text-white font-black">{forgeThreshold.toLocaleString()} STAKE LEVEL</span> THRESHOLD.
           </p>
           <div className="bg-white/5 p-3 border border-white/10 rounded-[6px]">
@@ -74,7 +74,7 @@ const ClanForge: React.FC = () => {
         <span className="text-6xl animate-pulse">👑</span>
         <h2 className="text-xl font-black text-[#FF6D00] uppercase tracking-widest">FOUNDER REQUIRED</h2>
         <div className="flex flex-col gap-3 w-full">
-          <p className="text-white/40 uppercase text-[9px] tracking-widest leading-relaxed">
+          <p className="text-white/75 uppercase text-[9px] tracking-widest leading-relaxed">
             ONLY AN ACTIVE <span className="text-white font-black">CREW FOUNDER</span> HAS THE AUTHORIZATION TO FORGE A CLAN.
           </p>
           <div className="bg-white/5 p-3 border border-white/10 rounded-[6px]">
@@ -92,21 +92,21 @@ const ClanForge: React.FC = () => {
       <div className="flex flex-col gap-3 bg-[#16161E] border border-white/10 p-4 rounded-[8px] shadow-xl">
         <div className="flex flex-col gap-1 text-center">
           <h3 className="text-lg font-black text-white uppercase tracking-wider italic">FEDERATION FORGE</h3>
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">
+          <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">
             STAGE: {step === 'IDENTITY' ? '1. INITIAL IDENTITY' : '2. VISUAL LAB'}
           </span>
         </div>
         <div className="flex gap-2 w-full">
           <button 
             onClick={() => setStep('IDENTITY')} 
-            className={`flex-1 py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${step === 'IDENTITY' ? 'bg-white text-black shadow-md' : 'text-white/40 bg-white/5 hover:text-white'}`}
+            className={`flex-1 py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${step === 'IDENTITY' ? 'bg-white text-black shadow-md' : 'text-white/75 bg-white/5 hover:text-white'}`}
           >
             1. IDENTITY
           </button>
           <button 
             onClick={() => setStep('VISUALS')} 
             disabled={!isArchitect && !forgeData.name.trim()} 
-            className={`flex-1 py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${step === 'VISUALS' ? 'bg-white text-black shadow-md' : 'text-white/40 bg-white/5 hover:text-white disabled:opacity-20'}`}
+            className={`flex-1 py-2 rounded-[4px] text-[9px] font-black uppercase tracking-widest transition-all ${step === 'VISUALS' ? 'bg-white text-black shadow-md' : 'text-white/75 bg-white/5 hover:text-white disabled:opacity-20'}`}
           >
             2. VISUAL LAB
           </button>
@@ -145,7 +145,7 @@ const ClanForge: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end">
                 <label className="text-[9px] text-[#FF5E00] font-black uppercase tracking-widest">ALLIANCE CHARTER</label>
-                <span className="text-[8px] text-white/20 font-black">{forgeData.manifesto.length} / 8000 CHARS</span>
+                <span className="text-[8px] text-white/60 font-black">{forgeData.manifesto.length} / 8000 CHARS</span>
               </div>
               <textarea 
                 value={forgeData.manifesto} 
@@ -166,7 +166,7 @@ const ClanForge: React.FC = () => {
                 <h2 className="text-xl font-black uppercase tracking-tight truncate italic" style={{ color: forgeData.hue1 }}>{forgeData.name || (isArchitect ? 'ARCHITECT AUDIT NAME' : 'CLAN NAME')}</h2>
                 {/* Copy pass: internal "NODES" identifier replaced with user-facing "Crews" */}
                 <span className="text-[10px] font-black uppercase tracking-widest mt-1" style={{ color: forgeData.hue2 }}>Docked Crews: 450</span>
-                <p className="text-white/40 text-[9px] italic line-clamp-2 mt-1 leading-relaxed">"{forgeData.motto || (isArchitect ? 'AUDIT MOTTO PLACEHOLDER' : 'NO MOTTO DEFINED')}"</p>
+                <p className="text-white/75 text-[9px] italic line-clamp-2 mt-1 leading-relaxed">"{forgeData.motto || (isArchitect ? 'AUDIT MOTTO PLACEHOLDER' : 'NO MOTTO DEFINED')}"</p>
               </div>
             </div>
 
@@ -179,7 +179,7 @@ const ClanForge: React.FC = () => {
                   className="bg-black border border-white/10 p-4 rounded-[8px] text-[8px] leading-[0.8] font-black h-[140px] resize-none font-mono outline-none focus:border-white shadow-inner" 
                   style={{ color: forgeData.hue1 }} 
                 />
-                <p className="text-[8px] text-white/20 uppercase italic">Space is clinical. Align for maximum fidelity.</p>
+                <p className="text-[8px] text-white/60 uppercase italic">Space is clinical. Align for maximum fidelity.</p>
               </div>
               <div className="flex flex-col gap-4">
                  <ColorSet label="FEDERATION GLOW" hexValue={forgeData.hue1} onChange={(newHex) => setForgeData(prev => ({ ...prev, hue1: newHex }))} />
@@ -207,7 +207,7 @@ const ClanForge: React.FC = () => {
           <div className="flex gap-2">
             <button 
               onClick={() => setStep('IDENTITY')} 
-              className="flex-1 py-3 text-white/40 hover:text-white bg-white/5 rounded-[8px] font-black uppercase text-[9px] tracking-wider"
+              className="flex-1 py-3 text-white/75 hover:text-white bg-white/5 rounded-[8px] font-black uppercase text-[9px] tracking-wider"
             >
               RE-SOLDER IDENTITY
             </button>
@@ -222,7 +222,7 @@ const ClanForge: React.FC = () => {
         </div>
       )}
 
-      <p className="text-center text-[8px] text-white/20 uppercase tracking-widest italic leading-relaxed px-4">"ONE CLAN. ONE CREW. ONE IDENTITY. SOVEREIGNTY IS THE REWARD OF STAKE DOMINANCE."</p>
+      <p className="text-center text-[8px] text-white/60 uppercase tracking-widest italic leading-relaxed px-4">"ONE CLAN. ONE CREW. ONE IDENTITY. SOVEREIGNTY IS THE REWARD OF STAKE DOMINANCE."</p>
     </div>
   );
 };

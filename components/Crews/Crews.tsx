@@ -102,7 +102,7 @@ const Crews: React.FC = () => {
                 <button 
                   key={t} 
                   onClick={() => setRegistryTab(t as RegistryTab)} 
-                  className={`px-4 py-2.5 text-[9px] font-black uppercase tracking-wider transition-all ${registryTab === t ? 'bg-[#FFD700] text-black' : 'text-white/40 hover:text-white'}`}
+                  className={`px-4 py-2.5 text-[9px] font-black uppercase tracking-wider transition-all ${registryTab === t ? 'bg-[#FFD700] text-black' : 'text-white/75 hover:text-white'}`}
                 >
                   {t}
                 </button>
@@ -146,8 +146,8 @@ const Crews: React.FC = () => {
       <div className="font-mono text-white flex flex-col h-full w-full space-y-4 pb-12 relative">
         <div className="flex flex-col gap-2">
           <div className="flex justify-between items-center px-1">
-            <span className="text-[9px] text-white/20 uppercase font-black tracking-widest">UNIT WORKSTATION PROTOCOL</span>
-            {isArchitect && <button onClick={() => setArchitectView('REGISTRY')} className="text-white/40 hover:text-white uppercase text-[9px] font-black tracking-widest">REGISTRY AUDIT</button>}
+            <span className="text-[9px] text-white/60 uppercase font-black tracking-widest">UNIT WORKSTATION PROTOCOL</span>
+            {isArchitect && <button onClick={() => setArchitectView('REGISTRY')} className="text-white/75 hover:text-white uppercase text-[9px] font-black tracking-widest">REGISTRY AUDIT</button>}
           </div>
           {currentCrewData && <ZenithHUD data={currentCrewData} onShowCharter={() => setShowCharter(true)} />}
         </div>
@@ -160,7 +160,7 @@ const Crews: React.FC = () => {
             { id: 'MEMBERS', label: 'MEMBERS' },
             { id: 'SOVEREIGNTY', label: 'SOVEREIGNTY', gate: isArchitect || (isKing && isInCrew) }
           ].filter(t => t.gate !== false).map(t => (
-            <button key={t.id} onClick={() => setActiveTab(t.id as WorkstationTab)} className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all ${activeTab === t.id ? 'bg-[#FFD700] text-black shadow-md' : 'text-white/40 hover:text-white'}`}>{t.label}</button>
+            <button key={t.id} onClick={() => setActiveTab(t.id as WorkstationTab)} className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all ${activeTab === t.id ? 'bg-[#FFD700] text-black shadow-md' : 'text-white/75 hover:text-white'}`}>{t.label}</button>
           ))}
         </div>
         <div className="flex-1">
@@ -193,14 +193,14 @@ const Crews: React.FC = () => {
           )}
           {activeTab === 'SOVEREIGNTY' && (
             isLoadingRegistry ? (
-              <div className="text-center py-20 text-white/40 uppercase tracking-widest text-[9px] font-mono animate-pulse">
+              <div className="text-center py-20 text-white/75 uppercase tracking-widest text-[9px] font-mono animate-pulse">
                 LOADING UNIT DATA...
               </div>
             ) : !currentCrewData ? (
               <div className="flex flex-col items-center justify-center py-10 bg-black/40 border border-white/10 rounded-[8px] shadow-lg animate-in fade-in zoom-in-95 duration-500 font-mono">
                 <div className="text-3xl mb-3 opacity-60">🚩</div>
                 <h3 className="text-xs font-black text-white/80 uppercase tracking-widest mb-1.5 text-center px-4">NO CREW DATA AVAILABLE</h3>
-                <p className="text-white/30 text-[8px] uppercase tracking-wider text-center max-w-xs px-6 leading-normal">
+                <p className="text-white/65 text-[8px] uppercase tracking-wider text-center max-w-xs px-6 leading-normal">
                   THIS ACCOUNT IS NOT CURRENTLY ATTACHED TO AN ACTIVE CREW. SOVEREIGNTY CONTROLS REQUIRE AN ACTIVE UNIT.
                 </p>
               </div>

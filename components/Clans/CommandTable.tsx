@@ -65,7 +65,7 @@ export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, docked
 
   const getStyle = (sigil: SigilNode) => {
     if (sigil.isVacant) {
-      return 'border-white/10 opacity-10 border-dashed text-white/20 cursor-default';
+      return 'border-white/10 opacity-10 border-dashed text-white/60 cursor-default';
     }
 
     switch (sigil.category) {
@@ -74,7 +74,7 @@ export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, docked
       case 'SERGEANT': return 'border-[#D32F2F] text-[#D32F2F] animate-[pulse_2s_infinite] hover:animate-none hover:bg-red-950/30';
       case 'VANGUARD': return 'border-[#FFF200] text-[#FFF200] shadow-[0_0_30px_rgba(255,242,0,0.15)] hover:bg-yellow-950/20';
       case 'COUNCIL': return 'border-2 border-[#FFD600] text-[#FFD600] shadow-[0_0_40px_rgba(255,214,0,0.3)] hover:bg-white/5';
-      default: return 'border-white/10 text-white/40';
+      default: return 'border-white/10 text-white/75';
     }
   };
 
@@ -90,13 +90,13 @@ export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, docked
         <div className="flex flex-col">
           <h3 className="text-xl font-black text-[#FFD600] uppercase tracking-[0.6em] italic">Federation War Table</h3>
           {/* Copy pass: internal "NODES" identifier replaced with user-facing "Articles" */}
-          <span className="text-[8px] text-white/20 uppercase font-black tracking-widest mt-1">
+          <span className="text-[8px] text-white/60 uppercase font-black tracking-widest mt-1">
             "Protocol 1.3: 13 Articles of Absolute Jurisdiction"
           </span>
         </div>
         <div className="text-left flex flex-col items-start">
           <span className="text-[9px] text-[#D32F2F] font-black uppercase tracking-widest italic">Grid Status:</span>
-          <span className="text-[10px] text-white/40 font-bold uppercase animate-pulse">Command Uplink Stable</span>
+          <span className="text-[10px] text-white/75 font-bold uppercase animate-pulse">Command Uplink Stable</span>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, docked
               <span className={`text-[11px] font-black uppercase tracking-widest ${sigil.isVacant ? '' : 'group-hover:underline underline-offset-4'}`}>
                 {sigil.label}
               </span>
-              <span className="text-[8px] text-white/40 font-bold uppercase italic tracking-tighter">
+              <span className="text-[8px] text-white/75 font-bold uppercase italic tracking-tighter">
                 {sigil.count}
               </span>
             </div>

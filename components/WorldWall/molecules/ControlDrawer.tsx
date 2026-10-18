@@ -63,15 +63,15 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="text-xl font-black uppercase tracking-tighter">{target.alias}</span>
-              <span className="text-[10px] text-white/30 font-bold">#{target.hash}</span>
+              <span className="text-[10px] text-white/65 font-bold">#{target.hash}</span>
             </div>
             <span className="text-[9px] text-[#FFD600] uppercase font-black tracking-[0.4em]">RANK: {target.role} {isTargetVanguard ? '| VANGUARD' : ''}</span>
           </div>
-          <button onClick={onClose} className="text-white/20 hover:text-white uppercase text-[11px] font-black tracking-widest">CLOSE</button>
+          <button onClick={onClose} className="text-white/60 hover:text-white uppercase text-[11px] font-black tracking-widest">CLOSE</button>
         </div>
         <div className="flex flex-col gap-10">
           <div className="flex flex-col gap-3">
-            <span className="text-[8px] text-white/20 uppercase font-black tracking-[0.5em] px-1">SHELF 01: COMMUNITY CONDUIT</span>
+            <span className="text-[8px] text-white/60 uppercase font-black tracking-[0.5em] px-1">SHELF 01: COMMUNITY CONDUIT</span>
             <div className="flex flex-wrap gap-4">
               {/* Friends feature is inactive — Sprint 12 Day 2. */}
               <ShelfButton label="FOLLOW THREAD" action="FOLLOW_POST" />
@@ -79,7 +79,7 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <span className="text-[8px] text-white/20 uppercase font-black tracking-[0.5em] px-1">SHELF 02: SIGNAL FIREWALL</span>
+            <span className="text-[8px] text-white/60 uppercase font-black tracking-[0.5em] px-1">SHELF 02: SIGNAL FIREWALL</span>
             <div className="flex flex-wrap gap-4">
               <ShelfButton label="BLOCK PERMANENT" action="BLOCK_NODE" />
               <ShelfButton label="SEE LESS (7D)" action="MUTE_TEMPORARY" />

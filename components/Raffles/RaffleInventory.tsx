@@ -58,13 +58,13 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
         <div className="flex gap-2">
           <button 
             onClick={() => setActiveTab('ACTIVE')}
-            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all border ${activeTab === 'ACTIVE' ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/40'}`}
+            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all border ${activeTab === 'ACTIVE' ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/75'}`}
           >
             ACTIVE STAKES
           </button>
           <button 
             onClick={() => setActiveTab('HISTORY')}
-            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all border ${activeTab === 'HISTORY' ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/40'}`}
+            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all border ${activeTab === 'HISTORY' ? 'bg-white text-black border-white' : 'bg-black/40 border-white/5 text-white/75'}`}
           >
             HISTORY
           </button>
@@ -104,7 +104,7 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
       <div className="no-print">
         {activeTab === 'ACTIVE' ? (
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-3 px-6 py-3 text-[9px] font-black text-white/20 uppercase tracking-widest border-b border-white/5">
+            <div className="grid grid-cols-3 px-6 py-3 text-[9px] font-black text-white/60 uppercase tracking-widest border-b border-white/5">
               <span>DRUM NAME</span>
               <span>TICKET SERIAL</span>
               <span className="text-right">PURCHASED</span>
@@ -117,7 +117,7 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
               >
                 <span className="text-white font-black">{t.drumName}</span>
                 <span className="text-[#FFD700]">{t.id}</span>
-                <span className="text-right text-white/20">{new Date(t.timestamp).toLocaleTimeString()}</span>
+                <span className="text-right text-white/60">{new Date(t.timestamp).toLocaleTimeString()}</span>
               </div>
             ))}
             {tickets.length === 0 && (
@@ -135,12 +135,12 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
                   <div className="flex justify-between items-start border-b border-white/5 pb-3">
                     <span className="text-sm font-black text-white uppercase">{h.name}</span>
                     <div className="flex flex-col items-end">
-                      <span className="text-[9px] text-white/40 font-mono">{closedDate.toLocaleDateString()}</span>
-                      <span className="text-[9px] text-white/40 font-mono">{closedDate.toLocaleTimeString()}</span>
+                      <span className="text-[9px] text-white/75 font-mono">{closedDate.toLocaleDateString()}</span>
+                      <span className="text-[9px] text-white/75 font-mono">{closedDate.toLocaleTimeString()}</span>
                     </div>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[7px] text-white/20 uppercase font-black">FORENSIC PROOF — WINNING TICKET</span>
+                    <span className="text-[7px] text-white/60 uppercase font-black">FORENSIC PROOF — WINNING TICKET</span>
                     <div 
                       onClick={() => copyToClipboard(h.winnerHash || '')}
                       className="bg-black border border-[#D32F2F]/30 p-4 rounded-[8px] font-mono text-[11px] text-[#FFF200] cursor-pointer hover:border-[#FFF200] transition-all"
@@ -152,8 +152,8 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
                         onClick={() => copyToClipboard(h.drumHash || '')}
                         className="mt-2 flex flex-col gap-1 cursor-pointer group"
                       >
-                        <span className="text-[7px] text-white/20 uppercase font-black">POOL INTEGRITY HASH</span>
-                        <div className="bg-black/40 border border-white/5 p-2 rounded-[6px] font-mono text-[8px] text-white/30 truncate group-hover:text-white/50 group-hover:border-white/20 transition-all">
+                        <span className="text-[7px] text-white/60 uppercase font-black">POOL INTEGRITY HASH</span>
+                        <div className="bg-black/40 border border-white/5 p-2 rounded-[6px] font-mono text-[8px] text-white/65 truncate group-hover:text-white/80 group-hover:border-white/20 transition-all">
                           {h.drumHash}
                         </div>
                       </div>

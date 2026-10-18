@@ -30,8 +30,8 @@ const App: React.FC = () => {
         <div className="absolute inset-x-0 bottom-0 h-96 bg-gradient-to-t from-[#800000]/15 to-transparent z-0" />
         
         {/* INDUSTRIAL COMPLIANCE AND SECURITY HUD FRAME */}
-        <div className="absolute top-6 left-6 text-white/20 text-[10px] tracking-widest" id="sync-hud-sec">[ AUDIT: LIVE_SYNC ]</div>
-        <div className="absolute top-6 right-6 text-white/20 text-[10px] tracking-widest" id="sync-hud-database">[ NET: ENTERPRISE_LEDGER ]</div>
+        <div className="absolute top-6 left-6 text-white/60 text-[10px] tracking-widest" id="sync-hud-sec">[ AUDIT: LIVE_SYNC ]</div>
+        <div className="absolute top-6 right-6 text-white/60 text-[10px] tracking-widest" id="sync-hud-database">[ NET: ENTERPRISE_LEDGER ]</div>
         <div className="absolute bottom-6 left-6 text-[#FF6D00]/40 text-[10px] tracking-widest" id="sync-hud-status">[ STATUS: DOCKING_GATEWAYS_SECURE ]</div>
         <div className="absolute bottom-6 right-6 text-[#FFD600]/40 text-[10px] tracking-widest" id="sync-hud-platform">[ SYSTEM: COOP_V1.3 ]</div>
 

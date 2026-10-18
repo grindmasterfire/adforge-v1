@@ -55,7 +55,7 @@ const Worldwall: React.FC = () => {
             <button 
               key={t} 
               onClick={() => setTab(t)} 
-              className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all ${tab === t ? 'bg-[#D32F2F] text-white shadow-xl' : 'text-white/30 hover:text-white hover:bg-white/5'}`}
+              className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all ${tab === t ? 'bg-[#D32F2F] text-white shadow-xl' : 'text-white/65 hover:text-white hover:bg-white/5'}`}
             >
               {t}
             </button>

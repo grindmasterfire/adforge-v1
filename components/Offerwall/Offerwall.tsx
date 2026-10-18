@@ -33,7 +33,7 @@ const Offerwall: React.FC = () => {
               className={`flex-1 py-2 px-3 text-xs font-black uppercase tracking-wider transition-all ${ /* Compact, unobtrusive tabs */
                 activeTab === t 
                 ? 'bg-[#FFD600] text-black shadow-[0_0_30px_rgba(255,214,0,0.2)]' 
-                : 'text-white/30 hover:text-white hover:bg-white/5'
+                : 'text-white/65 hover:text-white hover:bg-white/5'
               }`}
             >
               {t}

@@ -35,35 +35,35 @@ export const DrumMonitor: React.FC<DrumMonitorProps> = ({ raffle, currentTime })
   return (
     <div className="flex flex-col divide-y divide-white/5 border-y border-white/10 bg-black/40 font-mono">
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Price</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Price</span>
         <span className="text-sm font-black text-white">{raffle.price}</span>
       </div>
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Jackpot</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Jackpot</span>
         <span className="text-sm font-black text-[#FFF200]">{jackpot.toLocaleString()}</span>
       </div>
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Drum</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Drum</span>
         <span className={`text-sm font-black ${raffle.expiry - currentTime < 3600000 && raffle.type !== 'CAPPED' ? 'text-[#D32F2F] animate-pulse' : 'text-white'}`}>
           {drumDisplay}
         </span>
       </div>
       {raffle.type === 'CAPPED' && (
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Remaining</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Remaining</span>
           <span className="text-sm font-black text-[#FF5E00]">{Math.max(0, 100 - (raffle.tickets || 0))}</span>
         </div>
       )}
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Members</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Members</span>
         <span className="text-sm font-black text-white">{raffle.members}</span>
       </div>
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Owned</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Owned</span>
         <span className="text-sm font-black text-[#FFD600]">{raffle.owned}</span>
       </div>
       <div className="flex justify-between items-center px-4 py-3">
-        <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Odds</span>
+        <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Odds</span>
         <span className="text-sm font-black text-[#FF5E00]">{odds}</span>
       </div>
     </div>

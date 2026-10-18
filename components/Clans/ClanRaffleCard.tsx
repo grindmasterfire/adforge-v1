@@ -98,15 +98,15 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
       {/* LINE ITEM STATS (DrumMonitor style) */}
       <div className="flex flex-col divide-y divide-white/5 border-y border-white/10 bg-black/20 font-mono rounded-[8px] overflow-hidden">
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Price</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Price</span>
           <span className="text-sm font-black text-white">{raffle.price} COINS</span>
         </div>
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Jackpot</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Jackpot</span>
           <span className="text-sm font-black text-[#FFF200]">{jackpot.toLocaleString()} COINS</span>
         </div>
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Drum</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Drum</span>
           <div className="text-right">
             {raffle.type === 'CAPPED' ? (
               <span className="text-sm font-black text-white">
@@ -121,20 +121,20 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
         </div>
         {raffle.type === 'CAPPED' && (
           <div className="flex justify-between items-center px-4 py-3">
-            <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Remaining</span>
+            <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Remaining</span>
             <span className="text-sm font-black text-[#FF5E00]">{Math.max(0, 100 - (raffle.tickets || 0))}</span>
           </div>
         )}
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Members</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Members</span>
           <span className="text-sm font-black text-white">{raffle.members}</span>
         </div>
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Owned</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Owned</span>
           <span className="text-sm font-black text-[#FFD600]">{raffle.owned}</span>
         </div>
         <div className="flex justify-between items-center px-4 py-3">
-          <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Odds</span>
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">Odds</span>
           <span className="text-sm font-black text-[#FF5E00]">{odds}</span>
         </div>
       </div>
@@ -187,7 +187,7 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
                   setQty(val);
                 }}
                 placeholder=""
-                className="bg-black border border-white/10 px-3 py-2 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/20 w-full pr-16 h-10"
+                className="bg-black border border-white/10 px-3 py-2 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/60 w-full pr-16 h-10"
               />
             </div>
 
@@ -197,7 +197,7 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
               disabled={isSubmitting}
               className={`w-36 h-11 rounded-[8px] font-mono font-black text-xs uppercase tracking-widest border transition-all ${
                 isSubmitting
-                  ? 'bg-white/10 text-white/40 border-white/10 cursor-not-allowed'
+                  ? 'bg-white/10 text-white/75 border-white/10 cursor-not-allowed'
                   : isRoyalty 
                     ? 'bg-[#FFD600] text-black border-[#B8860B] hover:bg-white hover:border-white' 
                     : 'bg-[#FF5E00] text-white border-[#8B4500] hover:bg-orange-600 hover:border-orange-500'

@@ -70,7 +70,7 @@ const RaffleArchive: React.FC = () => {
 
   return (
     <div className="bg-[#101014]/60 border border-[#D32F2F] rounded-[12px] overflow-hidden shadow-2xl font-mono">
-      <div className="grid grid-cols-3 bg-white/5 p-5 text-[9px] font-black text-white/30 uppercase tracking-[0.3em] border-b border-white/10">
+      <div className="grid grid-cols-3 bg-white/5 p-5 text-[9px] font-black text-white/65 uppercase tracking-[0.3em] border-b border-white/10">
         {/* Shortened column labels with truncate — Sprint 12 Day 2 */}
         <span className="truncate">DRUM</span>
         <span className="text-center truncate">FINGERPRINT</span>
@@ -79,11 +79,11 @@ const RaffleArchive: React.FC = () => {
 
       <div className="flex flex-col divide-y divide-white/5">
         {loading ? (
-          <div className="p-8 text-center text-white/40 text-xs animate-pulse">
+          <div className="p-8 text-center text-white/75 text-xs animate-pulse">
             RETRIEVING FORENSIC LEDGERS...
           </div>
         ) : archive.length === 0 ? (
-          <div className="p-12 text-center text-white/20 text-xs uppercase tracking-widest">
+          <div className="p-12 text-center text-white/60 text-xs uppercase tracking-widest">
             NO CLOSED DRUMS RECORDED
           </div>
         ) : (

@@ -113,7 +113,7 @@ export const ClanWall: React.FC<{ members: ClanMember[], viewer: ClanMember }> =
         - 375px Viewport Math: Side-by-side header row overflows on narrow devices when paired with tracked title strings and node counters. Vertical flow stacks them safely.
       */}
       <div className="p-4 border-b border-white/10 bg-black/40 flex flex-col gap-2">
-        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Alliance Conversation</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/75">Alliance Conversation</span>
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-green-500" />
           <span className="text-[8px] text-green-500 font-black animate-pulse">450 Nodes Online</span>
@@ -127,7 +127,7 @@ export const ClanWall: React.FC<{ members: ClanMember[], viewer: ClanMember }> =
             {/* 375px Viewport Math: Elements are flex flex-wrap to avoid line cuts or pixel clipping on extremely narrow devices. */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] font-black text-[#FFD600] uppercase">{msg.author}</span>
-              <span className="text-[8px] text-white/20 uppercase font-bold tracking-tighter bg-white/5 px-1.5 py-0.5 rounded">{msg.crew}</span>
+              <span className="text-[8px] text-white/60 uppercase font-bold tracking-tighter bg-white/5 px-1.5 py-0.5 rounded">{msg.crew}</span>
               <span className="text-[8px] text-white/10">{new Date(msg.timestamp).toLocaleTimeString()}</span>
             </div>
             <div className="bg-white/5 border border-white/5 p-4 rounded-[8px] max-w-[95%]">

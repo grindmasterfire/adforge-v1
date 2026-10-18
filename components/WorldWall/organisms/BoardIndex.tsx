@@ -45,7 +45,7 @@ const BoardIndex: React.FC<BoardIndexProps> = ({ onBoardClick }) => {
                   style={{ borderLeftColor: severityColor }}
                 >
                   <span className="text-[12px] font-black tracking-[0.3em] uppercase mb-2 text-white group-hover:text-[#FFD600]">{board.id}</span>
-                  <span className="text-[8px] text-white/20 font-bold uppercase tracking-widest leading-tight">{board.tagline}</span>
+                  <span className="text-[8px] text-white/60 font-bold uppercase tracking-widest leading-tight">{board.tagline}</span>
                 </button>
               );
             })}

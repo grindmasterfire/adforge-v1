@@ -73,7 +73,7 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
       case 'Founder': return 'text-[#FFD600]';
       case 'Sergeant': return 'text-[#D32F2F]';
       case 'Mod': return 'text-[#FF5E00]';
-      default: return 'text-white/40';
+      default: return 'text-white/75';
     }
   };
 
@@ -90,7 +90,7 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
             key={tab}
             onClick={() => setActiveSubTab(tab)}
             className={`px-6 py-2 text-[10px] font-black uppercase tracking-[0.3em] transition-all relative ${
-              activeSubTab === tab ? 'text-[#FFD600]' : 'text-white/20 hover:text-white/40'
+              activeSubTab === tab ? 'text-[#FFD600]' : 'text-white/60 hover:text-white/75'
             }`}
           >
             {tab}
@@ -129,13 +129,13 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
               <div className="flex justify-between items-start border-b border-white/5 pb-6">
                 <div className="flex flex-col">
                   <h3 className="text-xl font-black text-[#FFD600] uppercase tracking-[0.2em]">{route.name}</h3>
-                  <span className="text-[10px] text-white/40 uppercase font-black tracking-[0.3em] mt-1 italic font-sans">verified link</span>
+                  <span className="text-[10px] text-white/75 uppercase font-black tracking-[0.3em] mt-1 italic font-sans">verified link</span>
                 </div>
-                <span className="text-[9px] text-white/20 font-mono font-bold px-2 py-1 bg-black/40 rounded">#{route.id}</span>
+                <span className="text-[9px] text-white/60 font-mono font-bold px-2 py-1 bg-black/40 rounded">#{route.id}</span>
               </div>
 
               <div className="flex flex-col gap-4">
-                <span className="text-[9px] text-white/20 uppercase font-black tracking-[0.4em] italic px-1">Route Intelligence</span>
+                <span className="text-[9px] text-white/60 uppercase font-black tracking-[0.4em] italic px-1">Route Intelligence</span>
                 <div className="flex flex-col gap-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
                   {route.marks.map((mark, midx) => (
                     <div 
