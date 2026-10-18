@@ -12,6 +12,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   const db = ctx.firestore();
   await setDoc(doc(db, 'users', 'u1'), { alias: 'One', role: 'Acolyte', world_wall_signed: true });
   await setDoc(doc(db, 'users', 'u2'), { alias: 'Two', role: 'Acolyte', world_wall_signed: true });
+  await setDoc(doc(db, 'users', 'muted'), { alias: 'Mu', role: 'Acolyte', world_wall_signed: true, room_mute_expiry: Date.now() + 3600e3 });
+  await setDoc(doc(db, 'users', 'booted'), { alias: 'Bo', role: 'Acolyte', world_wall_signed: true, room_boot_expiry: Date.now() + 3600e3 });
+  await setDoc(doc(db, 'users', 'served'), { alias: 'Se', role: 'Acolyte', world_wall_signed: true, room_mute_expiry: Date.now() - 1000 });
   await setDoc(doc(db, 'world_wall', 'MAIN', 'posts', 'P1'), { uid: 'u2', author: 'Two', content: 'hi', flagCount: 9, isVisible: true });
   await setDoc(doc(db, 'users', 'sarge'), { alias: 'Sarge', role: 'Sergeant' });
   await setDoc(doc(db, 'users', 'kn'), { alias: 'Kn', role: 'Acolyte', isKnight: true });
@@ -40,6 +43,10 @@ await t('wall post impersonation blocked', assertFails(wallPost('u1', { author: 
 await t('wall post pre-flagged/hidden blocked', assertFails(wallPost('u1', { flagCount: -50 })));
 await t('wall post wrong board blocked', assertFails(wallPost('u1', { boardId: 'OTHER' })));
 await t('wall post without rate stamp blocked', assertFails(wallPost('u1', {}, false)));
+await t('wall post with fake 9.99x multiplier blocked', assertFails(wallPost('u1', { mult: '9.99x' })));
+await t('muted member cannot post directly', assertFails(wallPost('muted', { author: 'Mu', uid: 'muted' })));
+await t('booted member cannot post directly', assertFails(wallPost('booted', { author: 'Bo', uid: 'booted' })));
+await t('expired mute posts again', assertSucceeds(wallPost('served', { author: 'Se', uid: 'served', mult: 'MASKED' })));
 await t('wall post own allowed', assertSucceeds(wallPost('u1', {})));
 await t('second post within 15s blocked (rate limit)', assertFails(wallPost('u1', { content: 'again' })));
 

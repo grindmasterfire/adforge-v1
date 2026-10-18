@@ -38,7 +38,7 @@ const AcolyteRegistry: React.FC = () => {
           const hashVal = `#${doc.id.substring(0, 8).toUpperCase()}`;
           
           // Format created_at to MMDDYYHHMMSS
-          let seniorityStr = '060926120000';
+          let seniorityStr = '--'; // shown only when created_at is missing
           if (data.created_at) {
             const date = data.created_at.toDate 
               ? data.created_at.toDate() 

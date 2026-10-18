@@ -6,7 +6,7 @@ import { gembotSentinel } from '../sentinel';
 
 // Canon (Bug #50 Correction): Offload constants and helpers to socialUtils to respect the strict 250-line file limit
 import {
-  RANK_WEIGHTS, maskFinancials, buildForgeTransaction,
+  RANK_WEIGHTS, maskFinancials,
   declineApplicationAction, forgeNewCrewAction,
   applyToCrewAction, flagPostAction, blockUserAction, seeLessUserAction
 } from './socialUtils';
