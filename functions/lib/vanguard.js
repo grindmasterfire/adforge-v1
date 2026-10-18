@@ -9,6 +9,9 @@ if (admin.apps.length === 0) {
 }
 const KNIGHT_SHARE = 0.05;
 const BANNERMAN_SHARE = 0.15;
+// Leaders already hold a seat; Knight/Bannerman is the rank-and-file's ladder
+// (Sprint census rule), so officers never take a Vanguard slot.
+const LEADER_ROLES = ['Founder', 'Sergeant', 'Admin', 'Mod'];
 /**
  * rankRoster
  * Canon Vanguard Algebra: of a roster, the top 5% of the day's stakeholders
@@ -43,7 +46,9 @@ exports.dailyVanguardCalculation = (0, scheduler_1.onSchedule)({
     const ranked = new Map();
     const toMember = (doc) => {
         const d = doc.data();
-        return { id: doc.id, ref: doc.ref, stake: d.stake_day === yesterday ? Number(d.stake_points) || 0 : 0 };
+        const leader = LEADER_ROLES.includes(d.role) || LEADER_ROLES.includes(d.clan_role);
+        // Leaders stay in the roster count (slots are sized by everyone) but can't hold a slot
+        return { id: doc.id, ref: doc.ref, stake: !leader && d.stake_day === yesterday ? Number(d.stake_points) || 0 : 0 };
     };
     const clansSnap = await db.collection('clans').where('status', '==', 'ACTIVE').get();
     for (const clanDoc of clansSnap.docs) {

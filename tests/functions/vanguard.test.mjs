@@ -43,6 +43,11 @@ for (let i = 0; i < 20; i++) {
   const staked = i < 6;
   await db.collection('users').doc(`m${i}`).set({ clan_id: 'C1', crew_id: 'X', stake_points: staked ? 100 - i : 500, stake_day: staked ? today - 1 : today - 3, isKnight: i === 19, isBannerman: false });
 }
+// Leaders in a second clan: a staking Founder and a clan Admin never take a slot
+await db.collection('clans').doc('C2').set({ status: 'ACTIVE' });
+await db.collection('users').doc('lf').set({ clan_id: 'C2', role: 'Founder', stake_points: 900, stake_day: today - 1 });
+await db.collection('users').doc('la').set({ clan_id: 'C2', role: 'Acolyte', clan_role: 'Admin', stake_points: 800, stake_day: today - 1 });
+await db.collection('users').doc('lm').set({ clan_id: 'C2', role: 'Acolyte', stake_points: 10, stake_day: today - 1 });
 // Solo crew (no clan) of 3 with one staker
 await db.collection('crews').doc('S1').set({ status: 'ACTIVE' });
 for (let i = 0; i < 3; i++) await db.collection('users').doc(`s${i}`).set({ crew_id: 'S1', stake_points: i === 0 ? 5 : 0, stake_day: today - 1 });
@@ -58,6 +63,7 @@ t('5th staker gets nothing (slots full)', (await get('m4')).isBannerman === fals
 t('big but stale stake (3 days old) ranks nothing', (await get('m10')).isBannerman === false && (await get('m10')).isKnight === false);
 t('yesterday\'s Knight without a new stake is stripped', (await get('m19')).isKnight === false);
 t('solo crew census works', (await get('s0')).isKnight === true && (await get('s1')).isKnight !== true, JSON.stringify([await get('s0'), await get('s1')]));
+t('Founder and clan Admin excluded; the Acolyte takes Knight', (await get('lf')).isKnight !== true && (await get('la')).isKnight !== true && (await get('lm')).isKnight === true);
 t('outsider Knight stripped', (await get('lone')).isKnight === false);
 
 console.log(`\n${pass} passed, ${fail} failed`);

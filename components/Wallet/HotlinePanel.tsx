@@ -11,7 +11,7 @@ interface ChatMessage {
 interface HotlinePanelProps {
   messages: ChatMessage[];
   loading: boolean;
-  hasError: boolean;
+  errorText: string;
   input: string;
   setInput: (val: string) => void;
   onSend: () => void;
@@ -28,7 +28,7 @@ interface HotlinePanelProps {
 export const HotlinePanel: React.FC<HotlinePanelProps> = ({
   messages,
   loading,
-  hasError,
+  errorText,
   input,
   setInput,
   onSend,
@@ -46,7 +46,7 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
         <div className="flex items-center gap-3">
           <span className="text-[8px] text-white/65 font-black uppercase tracking-widest italic flex items-center">
             {/* Copy: warmer idle status */}
-            {loading ? 'Transmitting...' : hasError ? 'Connection error. Try again.' : ''}
+            {loading ? 'Transmitting...' : errorText}
           </span>
           <button
             id="new-session-btn"

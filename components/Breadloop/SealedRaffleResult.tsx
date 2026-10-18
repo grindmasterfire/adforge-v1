@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { RaffleResult } from '../../types/breadloop';
 
 interface SealedRaffleResultProps {
@@ -11,27 +11,23 @@ interface SealedRaffleResultProps {
  * Purpose: Renders the final receipt ledger for a sealed room window settlement.
  * No winner identities are ever exposed — results are cryptographically verified via hashes only.
  * Params: result (RaffleResult containing outcome and hashes), onDismiss (callback to schedule).
- * Canon Reference: Breadloop V2 Sealed Room — Pass 3 Privacy Canon & 75/15/10 Cleave.
+ * Canon Reference: Breadloop V2 Sealed Room — Pass 3 Privacy Canon & 90/10 Cleave.
  */
 export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
   result,
   onDismiss
 }) => {
-  // Generate consistent serial representative of a persistent database transaction event
-  const transactionSerial = useMemo(() => {
-    return `BLV2-${Math.random().toString(36).substring(2, 8).toUpperCase()}-${Date.now().toString().substring(8)}`;
-  }, []);
-
   const {
     won,
     prizeCoins,
     potCoins,
-    vaultCoins,
     platformCoins,
     winningTicketHash,
     drumHash,
     seatCount
   } = result;
+  // Serial comes from the server's drum hash so it matches the window record (never random)
+  const transactionSerial = `BLV2-${(drumHash || '').substring(0, 12).toUpperCase()}`;
 
   return (
     <div className="w-full max-w-md mx-auto flex flex-col gap-6 font-mono text-left animate-in zoom-in duration-300" id="raffle-result-node">
@@ -65,13 +61,8 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/75">JACKPOT (75%)</span>
+              <span className="uppercase text-white/75">JACKPOT (90%)</span>
               <span className="font-extrabold text-[#1DE9B6] font-sans">+{prizeCoins.toLocaleString()} COINS</span>
-            </div>
-
-            <div className="flex justify-between items-center">
-              <span className="uppercase text-white/75">RETAINED VAULT (15%)</span>
-              <span className="font-bold text-[#FFD600]">{vaultCoins.toLocaleString()} COINS</span>
             </div>
 
             <div className="flex justify-between items-center">

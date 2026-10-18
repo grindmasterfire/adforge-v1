@@ -157,7 +157,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
 
           <div className="border-t border-white/5 w-full pt-3 flex flex-col gap-1">
             <span className="text-[11px] text-white/80">
-              Winner takes 75% of the pot.
+              Winner takes 90% of the pot.
             </span>
             <span className="text-[11px] text-[#FF6D00] font-black">
               1 winner from {seatCount} {seatCount === 1 ? 'seat' : 'seats'} this round
