@@ -24,10 +24,10 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [seatCount, setSeatCount] = useState<number>(0);
 
+  // No sponsors are booked yet — show one honest test-reel entry instead of
+  // invented company names. Replace with real sponsor data once contracted.
   const sponsors = [
-    { name: "ADFORGE COGENERATION ALLIANCE", focus: "Sustainable decentralized ledger computation" },
-    { name: "SILICON INTEGRITY INITIATIVE", focus: "Zero-latency anti-bot analytics and proofing" },
-    { name: "SOLARIS SPECTRUM ENERGY", focus: "Sovereign solar microgrid funding & treaties" }
+    { name: "ADFORGE TEST REEL", focus: "Sponsor slots open — test footage this cycle" }
   ];
 
   useEffect(() => {

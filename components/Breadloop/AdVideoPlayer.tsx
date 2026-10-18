@@ -82,6 +82,13 @@ export const AdVideoPlayer: React.FC<AdVideoPlayerProps> = ({
     }
   };
 
+  // A dead configured URL (e.g. a 403) never fires timeupdate, freezing the
+  // theater at segment 1. Swap to the known-good fallback once; if that also
+  // fails there is nothing playable and the user can abandon the stream.
+  const handleError = () => {
+    if (sourceUrl !== NASA_FALLBACK_URL) setSourceUrl(NASA_FALLBACK_URL);
+  };
+
   const handleEnded = () => {
     // Real video may be shorter than the 75s virtual theater window.
     if (!completedRef.current) {
@@ -107,6 +114,7 @@ export const AdVideoPlayer: React.FC<AdVideoPlayerProps> = ({
       playsInline
       onTimeUpdate={handleTimeUpdate}
       onEnded={handleEnded}
+      onError={handleError}
       className="absolute inset-0 w-full h-full object-cover rounded-[16px] bg-black"
     />
   );

@@ -43,12 +43,13 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
   onExitSession
 }) => {
   const ads: Ad[] = [
-    { id: 1, sponsor: "Acolyte Telecom", desc: "QUANTUM FIREWALL BACKBONE INTEGRITY", theme: "from-cyan-900/30 to-slate-900" },
-    { id: 2, sponsor: "AdForge Synthetics", desc: "COGNITIVE COG-LOOP SYSTEM DISTRIBUTION", theme: "from-orange-950/40 to-slate-900" },
-    { id: 3, sponsor: "Vanguard Core", desc: "MATRIX SHIELD AND IMMUNITY CHANNELS", theme: "from-purple-900/30 to-slate-900" },
-    // Copy pass: internal "NODE" identifier replaced with user-facing sponsor description
-    { id: 4, sponsor: "Silicon Frontier", desc: "Cloud Infrastructure Solutions", theme: "from-indigo-900/30 to-slate-900" },
-    { id: 5, sponsor: "Sol-Clan Grid", desc: "SECURED COOPERATIVE EXHAUST COILS", theme: "from-amber-900/30 to-slate-900" },
+    // Placeholder slots until real sponsors are booked — labelled as test
+    // footage so nothing implies a paying sponsor that doesn't exist.
+    { id: 1, sponsor: "AdForge Test Reel", desc: "SPONSOR SLOT 1 — TEST FOOTAGE", theme: "from-cyan-900/30 to-slate-900" },
+    { id: 2, sponsor: "AdForge Test Reel", desc: "SPONSOR SLOT 2 — TEST FOOTAGE", theme: "from-orange-950/40 to-slate-900" },
+    { id: 3, sponsor: "AdForge Test Reel", desc: "SPONSOR SLOT 3 — TEST FOOTAGE", theme: "from-purple-900/30 to-slate-900" },
+    { id: 4, sponsor: "AdForge Test Reel", desc: "SPONSOR SLOT 4 — TEST FOOTAGE", theme: "from-indigo-900/30 to-slate-900" },
+    { id: 5, sponsor: "AdForge Test Reel", desc: "SPONSOR SLOT 5 — TEST FOOTAGE", theme: "from-amber-900/30 to-slate-900" },
   ];
 
   const [currentAdIndex, setCurrentAdIndex] = useState(0);
