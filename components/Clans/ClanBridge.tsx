@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
-import { handleClanJoinRaffle, generateAllianceMembers } from './clanRaffleActions';
+import { handleClanJoinRaffle } from './clanRaffleActions';
+import { useAllianceMembers } from './useAllianceMembers';
 import { ClanHero } from './ClanHero';
 import { ClanNavBar } from './ClanNavBar';
 import { ClanRegistrySection } from './ClanRegistrySection';
@@ -148,7 +149,8 @@ export const ClanBridge: React.FC = () => {
     setSelectedClanId(id);
   };
 
-  const allianceMembers: ClanMember[] = useMemo(() => generateAllianceMembers(), []);
+  // Live roster of users whose clan_id matches the viewer's clan
+  const allianceMembers: ClanMember[] = useAllianceMembers(acolyte?.clan_id);
 
   const handleClanAction = async (targetUid: string, action: string, payload?: any) => {
     await matrixAction(targetUid, action, payload);

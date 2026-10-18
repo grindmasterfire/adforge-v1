@@ -1,6 +1,5 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions, callFunction } from '../../logic/firebase';
-import { ClanMember } from './constants';
 
 /**
  * handleClanSeedRaffle
@@ -37,26 +36,4 @@ export async function handleClanJoinRaffle(id: string, qty: number): Promise<voi
   } catch (err: any) {
     // Error silently absorbed — endpoint intentionally dormant (Sprint 21)
   }
-}
-
-/**
- * generateAllianceMembers
- * Purpose: Dynamically assembles the mock 450-person roster table to keep ClanBridge file size low and compliant.
- * 
- * @returns {ClanMember[]} Complete roster of alliance members.
- */
-export function generateAllianceMembers(): ClanMember[] {
-  return [
-    { uid: 'U1', alias: 'KING_SOLAR', role: 'Founder', clan_role: 'Founder', hill_score: 100000, weight: 100, power: 1500000, crew_name: 'UNIT_01' },
-    ...Array.from({ length: 449 }).map((_, i) => ({
-      uid: `USER_${i}`,
-      alias: `AC_${i.toString().padStart(3, '0')}`,
-      role: 'Acolyte',
-      clan_role: 'Member',
-      hill_score: Math.random() * 50000,
-      weight: 10,
-      power: Math.random() * 500000,
-      crew_name: `UNIT_0${(i % 9) + 1}`
-    }))
-  ];
 }
