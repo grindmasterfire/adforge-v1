@@ -6,6 +6,7 @@ export * from './clanRaffle';
 export * from './crewRaffleSeed'; // seedCrewRaffle
 export * from './raffleClose';
 export * from './referral';
+export * from './referralRetract'; // retractReferralPoints
 export * from './payout';
 export * from './vanguard'; // dailyVanguardCalculation
 export * from './clanYield'; // dailyClanYieldCalculation

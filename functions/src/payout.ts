@@ -1,129 +1,116 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
+import { PAYOUT_METHODS, normalizeDestination, destinationKey } from './payoutDestination';
+import { assertNotBanned } from './raffleBanCheck';
 
-// Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
   admin.initializeApp();
 }
 
+const PAYOUT_MIN = 5000;
+const BOUNTY_THRESHOLD = 5000; // recruit's lifetime cashouts that trigger the referral bounty
+const BOUNTY_COINS = 1000;     // paid to the recruit AND the referrer, once
+
 /**
- * @@docblock
- * executePayout — HTTPS Callable Function
- * Purpose: Allows an authenticated acolyte to initiate a secure payout/extraction.
- * Server-side checks:
- *   - Authenticated caller (request.auth required)
- *   - coinAmount >= 5000 (PAYOUT_MIN)
- *   - User's actual wallet_balance in Firestore >= coinAmount
- * Params:
- *   - method (string): paypal, venmo, cashapp, googleplay
- *   - coinAmount (number): amount of coins to extract
- * Returns: { success: boolean }
+ * executePayout — HTTPS Callable
+ * Debits the wallet and queues a payout_requests doc for the operator to pay.
+ * - One payout account (PayPal email, Venmo, Cash App, Google Play email) can
+ *   belong to only one AdForge account (payout_destinations), so one person
+ *   can't cash out a farm of accounts.
+ * - Paid in exact cents (1,000 coins = $1.00): coinAmount must be a multiple
+ *   of 10 so no coin is debited without being paid.
+ * - Referral bounty (canon): when a recruit's lifetime cashouts first reach
+ *   5,000 coins, the recruit and their referrer each get 1,000 coins.
+ * Params: { method, coinAmount, destination }
  */
 export const executePayout = onCall(async (request) => {
-  // 1. Authenticate caller strictly
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
   }
-
   const uid = request.auth.uid;
-  const { method, coinAmount } = request.data || {};
-
-  // 2. Validate input parameters
-  const PAYOUT_METHODS = ['PAYPAL', 'VENMO', 'CASHAPP', 'GOOGLE_PLAY'];
-  if (typeof method !== 'string' || !PAYOUT_METHODS.includes(method)) {
+  const { method, coinAmount, destination } = request.data || {};
+  if (typeof method !== 'string' || !(PAYOUT_METHODS as readonly string[]).includes(method)) {
     throw new HttpsError('invalid-argument', 'A valid payout method is required.');
   }
-  if (typeof coinAmount !== 'number' || !Number.isInteger(coinAmount)) {
-    throw new HttpsError('invalid-argument', 'Coin amount must be a whole number.');
+  if (typeof coinAmount !== 'number' || !Number.isInteger(coinAmount) || coinAmount < PAYOUT_MIN || coinAmount % 10 !== 0) {
+    throw new HttpsError('invalid-argument', `Payouts start at ${PAYOUT_MIN.toLocaleString()} coins, in steps of 10.`);
   }
-
-  // 3. Enforce payout threshold (5000 minimum)
-  const PAYOUT_MIN = 5000;
-  if (coinAmount < PAYOUT_MIN) {
-    throw new HttpsError(
-      'failed-precondition',
-      `PROTOCOL_VIOLATION: COIN_AMOUNT_BELOW_MIN (${coinAmount}/${PAYOUT_MIN})`
-    );
-  }
+  const normalized = normalizeDestination(method, destination);
 
   const db = admin.firestore();
   const userRef = db.collection('users').doc(uid);
-
-  // Fetch config and user concurrently for fast retrieval
-  const [configSnap, userSnap] = await Promise.all([
-    db.collection('config').doc('platform').get(),
-    db.collection('users').doc(uid).get()
-  ]);
-
+  const [configSnap, userSnap] = await Promise.all([db.collection('config').doc('platform').get(), userRef.get()]);
   if (!userSnap.exists) {
     throw new HttpsError('not-found', 'Acolyte user document not found.');
   }
-
-  const userData = userSnap.data()!;
-  const currentBalance = userData.wallet_balance || 0;
-
-  // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
-  const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
-  // No account is exempt: the lock applies to every user while construction_phase is on.
-  if (constructionPhase) {
-    throw new HttpsError(
-      'failed-precondition',
-      'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available'
-    );
+  await assertNotBanned(db, uid, userSnap.data()!);
+  // Construction Phase Lock — no account is exempt
+  if (configSnap.data()?.construction_phase === true) {
+    throw new HttpsError('failed-precondition', 'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available');
   }
 
-  // 5. Enforce sufficient funds check server-side
-  if (currentBalance < coinAmount) {
-    throw new HttpsError(
-      'failed-precondition',
-      `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (Balance: ${currentBalance}, Requested: ${coinAmount})`
-    );
-  }
-
-  // Calculate USD Value based on fixed coin conversion rate (1000 coins = $1.00 USD)
-  const COIN_VAL = 1000;
-  const usdAmountBase = Math.floor(coinAmount / COIN_VAL);
-  let usdAmount = usdAmountBase;
-  if (method === 'GOOGLE_PLAY') {
-    usdAmount = Math.floor(usdAmountBase * 1.10);
-  }
+  const usdCents = coinAmount / 10; // 1,000 coins = 100 cents
+  const payoutCents = method === 'GOOGLE_PLAY' ? Math.floor(usdCents * 1.10) : usdCents;
+  const destRef = db.collection('payout_destinations').doc(destinationKey(method, normalized));
+  const requestRef = db.collection('payout_requests').doc();
 
   try {
-    // 6. One transaction: re-read the balance and debit atomically, so two
-    // concurrent payout requests can't both pass the funds check.
-    await db.runTransaction(async (batch) => {
-    const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
-    if (freshBalance < coinAmount) {
-      throw new HttpsError('failed-precondition', 'PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY');
-    }
+    const bountyPaid = await db.runTransaction(async (tx) => {
+      const [fresh, destSnap] = await Promise.all([tx.get(userRef), tx.get(destRef)]);
+      const user = fresh.data() || {};
+      if ((user.wallet_balance || 0) < coinAmount) {
+        throw new HttpsError('failed-precondition', 'PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY');
+      }
+      if (destSnap.exists && destSnap.data()?.uid !== uid) {
+        throw new HttpsError('already-exists', 'This payout account is already linked to another AdForge account.');
+      }
+      const referrerUid: string = user.referred_by || '';
+      const referrerSnap = referrerUid ? await tx.get(db.collection('users').doc(referrerUid)) : null;
 
-    // Decrement wallet_balance by coinAmount
-    batch.update(userRef, {
-      wallet_balance: admin.firestore.FieldValue.increment(-coinAmount)
+      if (!destSnap.exists) {
+        tx.set(destRef, { uid, method, created_at: FieldValue.serverTimestamp() });
+      }
+      const before = Math.floor(user.cashed_out_total || 0);
+      const crossesBounty = before < BOUNTY_THRESHOLD && before + coinAmount >= BOUNTY_THRESHOLD
+        && !user.bounty_claimed && !!referrerSnap?.exists;
+
+      tx.update(userRef, {
+        wallet_balance: FieldValue.increment(-coinAmount + (crossesBounty ? BOUNTY_COINS : 0)),
+        cashed_out_total: FieldValue.increment(coinAmount),
+        ...(crossesBounty ? { bounty_claimed: true } : {})
+      });
+      tx.set(requestRef, {
+        uid, method, destination: normalized, coins: coinAmount, payout_cents: payoutCents,
+        status: 'PENDING', created_at: FieldValue.serverTimestamp()
+      });
+      tx.set(userRef.collection('transactions').doc(), {
+        timestamp: FieldValue.serverTimestamp(),
+        type: 'PAYOUT',
+        delta: -coinAmount,
+        usdValue: payoutCents / 100,
+        method,
+        request_id: requestRef.id,
+        message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
+        ledger_impact: 'WALLET',
+        settled: true
+      });
+      if (crossesBounty && referrerSnap) {
+        const bountyEntry = {
+          timestamp: FieldValue.serverTimestamp(), type: 'REFERRAL_BOUNTY', delta: BOUNTY_COINS,
+          ledger_impact: 'WALLET', settled: true, message: 'BOUNTY ACTIVATED: RECRUIT CASHED OUT 5,000 COINS'
+        };
+        tx.set(userRef.collection('transactions').doc(), bountyEntry);
+        tx.update(referrerSnap.ref, { wallet_balance: FieldValue.increment(BOUNTY_COINS) });
+        tx.set(referrerSnap.ref.collection('transactions').doc(), bountyEntry);
+      }
+      return crossesBounty;
     });
-
-    // Write a PAYOUT transaction to /users/{uid}/transactions
-    const txRef = userRef.collection('transactions').doc();
-    batch.set(txRef, {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'PAYOUT',
-      delta: -coinAmount,
-      usdValue: usdAmount,
-      method,
-      message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
-      ledger_impact: 'WALLET',
-      settled: true
-    });
-
-    });
-
-    return {
-      success: true
-    };
+    return { success: true, requestId: requestRef.id, bountyPaid };
   } catch (error: any) {
-    if (error instanceof HttpsError) throw error; // e.g. funds re-check failed in the transaction
-    logger.error('Error updating ledger balance during payout extraction:', error);
-    throw new HttpsError('internal', 'An internal error occurred during ledger balance update.');
+    if (error instanceof HttpsError) throw error;
+    logger.error('Payout transaction failed:', error);
+    throw new HttpsError('internal', 'An internal error occurred during payout.');
   }
 });

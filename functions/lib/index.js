@@ -22,6 +22,7 @@ __exportStar(require("./clanRaffle"), exports);
 __exportStar(require("./crewRaffleSeed"), exports); // seedCrewRaffle
 __exportStar(require("./raffleClose"), exports);
 __exportStar(require("./referral"), exports);
+__exportStar(require("./referralRetract"), exports); // retractReferralPoints
 __exportStar(require("./payout"), exports);
 __exportStar(require("./vanguard"), exports); // dailyVanguardCalculation
 __exportStar(require("./clanYield"), exports); // dailyClanYieldCalculation

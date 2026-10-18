@@ -392,6 +392,16 @@ service cloud.firestore {
       }
     }
 
+    // ── /payout_requests, /payout_destinations ──────────────────────────────
+    // Cashout queue (worked by the operator in the console) and the one-account-
+    // per-payout-handle registry. Written only by executePayout; no client access.
+    match /payout_requests/{requestId} {
+      allow read, write: if false;
+    }
+    match /payout_destinations/{key} {
+      allow read, write: if false;
+    }
+
     // ── /sponsor_settlements ─────────────────────────────────────────────────
     // paid_through per sponsor network: the moment escrow may bank. Set by the
     // operator in the Firebase console only — no client may read or write it.
