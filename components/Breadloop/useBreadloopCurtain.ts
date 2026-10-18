@@ -14,8 +14,11 @@ export type BreadloopCurtain =
   | { phase: 'WAITING'; windowId: string; msLeft: number }
   | { phase: 'SHOWTIME'; windowId: string };
 
-interface SeatState { exists: boolean; livenessPassed: boolean }
-const NO_SEAT: SeatState = { exists: false, livenessPassed: false };
+// Tagged with the window it was read for: at a 10-minute rollover the IDs change
+// before the new snapshots land, and an untagged seat would be read against the
+// wrong window (e.g. last window's seat shown as WAITING for the next one).
+interface SeatState { windowId: string; exists: boolean; livenessPassed: boolean }
+const NO_SEAT: SeatState = { windowId: '', exists: false, livenessPassed: false };
 
 /**
  * useBreadloopCurtain
@@ -43,9 +46,11 @@ export function useBreadloopCurtain(uid: string | undefined): BreadloopCurtain {
     const watch = (wid: string, set: (s: SeatState) => void) =>
       onSnapshot(
         doc(db, 'breadloop_windows', wid, 'seats', uid),
-        (snap) => set(snap.exists()
-          ? { exists: true, livenessPassed: snap.data()?.liveness_passed === true }
-          : NO_SEAT),
+        (snap) => set({
+          windowId: wid,
+          exists: snap.exists(),
+          livenessPassed: snap.exists() && snap.data()?.liveness_passed === true
+        }),
         (err) => handleFirestoreError(err, OperationType.GET, `breadloop_windows/${wid}/seats/${uid}`)
       );
     const unsubCurrent = watch(currentId, setCurrentSeat);
@@ -58,10 +63,16 @@ export function useBreadloopCurtain(uid: string | undefined): BreadloopCurtain {
   const currentEnd = Date.UTC(y, mo - 1, d, h, m) + WINDOW_MS;
   const sincePrevEnd = now - (currentEnd - WINDOW_MS);
 
-  if (currentSeat.exists) {
+  // The just-closed window's seat may still sit in currentSeat until the prev
+  // listener reports, so check both slots by window ID rather than by slot.
+  const seatFor = (wid: string) =>
+    [currentSeat, prevSeat].find(s => s.windowId === wid && s.exists);
+
+  if (seatFor(currentId)) {
     return { phase: 'WAITING', windowId: currentId, msLeft: currentEnd - now };
   }
-  if (prevSeat.exists && !prevSeat.livenessPassed && sincePrevEnd < CLIENT_SHOW_GRACE_MS) {
+  const prev = seatFor(prevId);
+  if (prev && !prev.livenessPassed && sincePrevEnd < CLIENT_SHOW_GRACE_MS) {
     return { phase: 'SHOWTIME', windowId: prevId };
   }
   return { phase: 'NONE' };
