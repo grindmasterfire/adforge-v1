@@ -63,7 +63,9 @@ export const gembotWorldWall = onDocumentCreated({ document: 'world_wall/{boardI
   // Guard on uid only — isAiResponse is a client-submitted field on world_wall posts
   // and cannot be trusted as a moderation bypass key (a user could spoof it to skip
   // Step 1 moderation entirely). Server-written AI posts are already identified by uid.
-  if (postData.uid === 'LITTLE_GEM') {
+  // Gembot's own draw announcements (gembotAnnounce.ts) carry 64-char hashes the
+  // crypto/Bitcoin patterns can match; a post's uid can't be forged (rules pin it to auth)
+  if (postData.uid === 'LITTLE_GEM' || postData.uid === 'GEMBOT') {
     return;
   }
 

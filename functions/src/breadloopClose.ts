@@ -1,5 +1,6 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -149,13 +150,14 @@ export const closeBreadloopWindow = onSchedule({
       });
 
       // Write winner announcement to world_wall as Gembot (Crypto-hashes only under privacy standards)
-      const wallRef = db.collection('world_wall').doc();
+      const wallRef = gembotPostRef(db);
       batch.set(wallRef, {
         author: 'Gembot',
         uid: 'GEMBOT',
         type: 'BREADLOOP_WIN',
         room: 'breadloop',
-        message: [
+        // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+        ...gembotPostFields([
           '[ BREADLOOP SEALED ROOM CLOSED ]',
           `WINDOW: ${windowId}`,
           `SEATS: ${eligibleSeats.length}`,
@@ -164,7 +166,7 @@ export const closeBreadloopWindow = onSchedule({
           `PLATFORM (10%): ${platformCoins} COINS`,
           `WINNING TICKET: ${winningTicketHash}`,
           `DRUM HASH: ${drumHash}`
-        ].join(' | '),
+        ].join(' | ')),
         winning_ticket_hash: winningTicketHash,
         drum_hash: drumHash,
         prize_coins: prizeCoins,

@@ -131,3 +131,13 @@ Tests: crewGovernance 16 (new), banking 11, crewDissolution 8.
 | Earlier today (already deployed) | Unanimous dissolution, withdrawal + 168h integrity clock, deed triple-handshake, clan seats (bestow/boot/mute), Sergeant resurrection, clan mutes enforced, royalty drums | clanCharter 13, clanGovernance 13 |
 
 Tests: raffleClose 5 (winner privacy), breadloopClose 3, all 5 rules suites.
+
+## World Wall, second pass — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| Draw announcements | Gembot wrote every win, Breadloop close and unclaimed notice as a top-level `world_wall/{randomId}` doc. No screen reads those, so no win was ever announced | They post to `/CULT/` (Raffle Strategy) as real thread posts (hashes only, no names) |
+| Gembot self-moderation | The moderator would have scanned Gembot's own posts, and its Bitcoin pattern can match inside a 64-char drum hash | Skips uid GEMBOT (a post's uid can't be forged; rules pin it to auth) |
+| Rosters / registry | Re-checked after the public_profiles move: registry, crew/clan standings and member lists read the mirror | — |
+
+Tests: raffleClose 6.

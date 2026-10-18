@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeBreadloopWindow = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const drawWinner_1 = require("./drawWinner");
+const gembotAnnounce_1 = require("./gembotAnnounce");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -134,13 +135,14 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
                 read: false
             });
             // Write winner announcement to world_wall as Gembot (Crypto-hashes only under privacy standards)
-            const wallRef = db.collection('world_wall').doc();
+            const wallRef = (0, gembotAnnounce_1.gembotPostRef)(db);
             batch.set(wallRef, {
                 author: 'Gembot',
                 uid: 'GEMBOT',
                 type: 'BREADLOOP_WIN',
                 room: 'breadloop',
-                message: [
+                // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+                ...(0, gembotAnnounce_1.gembotPostFields)([
                     '[ BREADLOOP SEALED ROOM CLOSED ]',
                     `WINDOW: ${windowId}`,
                     `SEATS: ${eligibleSeats.length}`,
@@ -149,7 +151,7 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
                     `PLATFORM (10%): ${platformCoins} COINS`,
                     `WINNING TICKET: ${winningTicketHash}`,
                     `DRUM HASH: ${drumHash}`
-                ].join(' | '),
+                ].join(' | ')),
                 winning_ticket_hash: winningTicketHash,
                 drum_hash: drumHash,
                 prize_coins: prizeCoins,

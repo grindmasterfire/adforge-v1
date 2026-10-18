@@ -36,5 +36,7 @@ t('public jackpot (150) held, wallet untouched', w2.pending_winnings === 150 && 
 const pub = (await db.collection('raffles').doc('PUB').get()).data();
 const dw = (await db.collection('draw_winners').doc('raffles_PUB').get()).data();
 t('drum doc names no winner; private record does', !('winner_uid' in pub) && pub.winning_ticket_hash === 'T-BBB' && dw?.uid === 'w2', JSON.stringify(pub) + JSON.stringify(dw));
+const posts = (await db.collection('world_wall').doc('CULT').collection('posts').get()).docs.map(d => d.data());
+t('win announced as a real /CULT/ post', posts.some(p => p.uid === 'GEMBOT' && p.content.includes('T-BBB') && p.isVisible === true), JSON.stringify(posts));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

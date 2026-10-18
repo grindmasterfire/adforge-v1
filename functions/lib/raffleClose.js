@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeRaffle = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
+const gembotAnnounce_1 = require("./gembotAnnounce");
 const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
@@ -105,16 +106,16 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             closed_at: Date.now()
         });
         // E. Broadcast winner announcement to the public world wall anonymously (No PII)
-        const wallMsgRef = db.collection('world_wall').doc();
+        const wallMsgRef = (0, gembotAnnounce_1.gembotPostRef)(db);
         batch.set(wallMsgRef, {
             author: 'Gembot',
             uid: 'GEMBOT',
             type: 'RAFFLE_WIN',
             room: 'raffle',
-            message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+            // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+            ...(0, gembotAnnounce_1.gembotPostFields)(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
             created_at: Date.now(),
             ...forensics
         });

@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 import { voidZeroEntrantDrum, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
@@ -87,15 +88,15 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
       timestamp: admin.firestore.FieldValue.serverTimestamp()
     });
     // Anonymous wall notice — ticket serial only, no name
-    batch.set(db.collection('world_wall').doc(), {
+    batch.set(gembotPostRef(db), {
       author: 'Gembot',
       uid: 'GEMBOT',
       type: 'RAFFLE_WIN',
       room: 'raffle',
-      message: `[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+      // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+      ...gembotPostFields(`[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
       winning_ticket_hash: winningTicketSerial,
       drum_hash: drumHash,
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
       created_at: Date.now(),
       ...forensics
     });

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeWalledDrums = closeWalledDrums;
 const admin = require("firebase-admin");
+const gembotAnnounce_1 = require("./gembotAnnounce");
 const drawWinner_1 = require("./drawWinner");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
@@ -74,15 +75,15 @@ async function closeWalledDrums(db, nowMs, scope) {
             timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
         // Anonymous wall notice — ticket serial only, no name
-        batch.set(db.collection('world_wall').doc(), {
+        batch.set((0, gembotAnnounce_1.gembotPostRef)(db), {
             author: 'Gembot',
             uid: 'GEMBOT',
             type: 'RAFFLE_WIN',
             room: 'raffle',
-            message: `[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+            // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+            ...(0, gembotAnnounce_1.gembotPostFields)(`[ GEMBOT SENTINEL ] ${scope.label.toUpperCase()} TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
             created_at: Date.now(),
             ...forensics
         });

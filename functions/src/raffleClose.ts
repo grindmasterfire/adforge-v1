@@ -1,4 +1,5 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { gembotPostRef, gembotPostFields } from './gembotAnnounce';
 import * as admin from 'firebase-admin';
 import { voidZeroEntrantDrum, sweepStaleClosingDrums, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
@@ -121,16 +122,16 @@ export const closeRaffle = onSchedule({
       });
 
       // E. Broadcast winner announcement to the public world wall anonymously (No PII)
-      const wallMsgRef = db.collection('world_wall').doc();
+      const wallMsgRef = gembotPostRef(db);
       batch.set(wallMsgRef, {
         author: 'Gembot',
         uid: 'GEMBOT',
         type: 'RAFFLE_WIN',
         room: 'raffle',
-        message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
+        // content = the announcement text (read by ThreadEngine; posts carry no 'message')
+        ...gembotPostFields(`[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`),
         winning_ticket_hash: winningTicketSerial,
         drum_hash: drumHash,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
         created_at: Date.now(),
         ...forensics
       });
