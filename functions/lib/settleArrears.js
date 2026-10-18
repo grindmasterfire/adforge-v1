@@ -5,6 +5,7 @@ const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const firestore_1 = require("firebase-admin/firestore");
 const summitMultiplier_1 = require("./summitMultiplier");
+const streak_1 = require("./streak");
 const escrowNetworks_1 = require("./escrowNetworks");
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -76,7 +77,8 @@ exports.settleArrears = (0, https_1.onCall)(async (request) => {
             return { settledBase: 0, bonus: 0, voidedBase: 0 };
         }
         const crewData = crewSnap && crewSnap.exists ? crewSnap.data() : undefined;
-        const multiplier = (0, summitMultiplier_1.calculateSummitMultiplier)(userData.streak || 0, userData.referral_points || 0, !!crewData, (0, summitMultiplier_1.rollingCrewPower)(crewData, nowMs));
+        const multiplier = (0, summitMultiplier_1.calculateSummitMultiplier)((0, streak_1.liveStreak)(userData, nowMs), // a Ghost's stale streak earns nothing
+        userData.referral_points || 0, !!crewData, (0, summitMultiplier_1.rollingCrewPower)(crewData, nowMs));
         // The multiplier boosts offerwall production only; raffle-type wins bank at 1.00x
         const bonus = Math.floor(powerBase * multiplier) - powerBase;
         const totalPaid = settledBase + bonus;

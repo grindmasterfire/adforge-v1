@@ -2,6 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { calculateSummitMultiplier, rollingCrewPower } from './summitMultiplier';
+import { liveStreak } from './streak';
 import { ESCROW_TYPE_NETWORK, POWER_TYPES, loadPaidThrough } from './escrowNetworks';
 
 if (admin.apps.length === 0) {
@@ -80,7 +81,7 @@ export const settleArrears = onCall(async (request) => {
 
     const crewData = crewSnap && crewSnap.exists ? crewSnap.data() : undefined;
     const multiplier = calculateSummitMultiplier(
-      userData.streak || 0,
+      liveStreak(userData, nowMs), // a Ghost's stale streak earns nothing
       userData.referral_points || 0,
       !!crewData,
       rollingCrewPower(crewData, nowMs)

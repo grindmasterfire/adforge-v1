@@ -26,7 +26,8 @@ const now = Date.now();
 const user = db.collection('users').doc(uid);
 const tx = user.collection('transactions');
 await db.collection('crews').doc('C1').set({ total_power: 0, power_log: [] });
-await user.set({ escrow_balance: 340, wallet_balance: 0, power: 0, streak: 0, referral_points: 0, crew_id: 'C1' });
+// streak 6 but last Breadloop 3 days ago = Ghost: the streak must count as 0
+await user.set({ escrow_balance: 340, wallet_balance: 0, power: 0, streak: 6, last_ritual: Timestamp.fromMillis(now - 3 * 86400e3), referral_points: 0, crew_id: 'C1' });
 const esc = (type, delta, ms, extra = {}) => ({ type, delta, ledger_impact: 'ESCROW', settled: false, timestamp: Timestamp.fromMillis(ms), ...extra });
 await tx.doc('ADGEM_paid').set(esc('ADGEM_OFFERWALL', 100, now - 2 * 3600e3));
 await tx.doc('ADGEM_unpaid').set(esc('ADGEM_OFFERWALL', 100, now));
@@ -47,7 +48,7 @@ await Promise.all([bank(), bank()]);
 u = (await user.get()).data();
 const crew = (await db.collection('crews').doc('C1').get()).data();
 // Offerwall 100 at 1.0184x (crew base 0.05 / 2.7143) = 101, plus Breadloop 40 at 1.00x = 141
-t('paid entries banked once; bonus on offerwall only', u.wallet_balance === 141, JSON.stringify(u));
+t('paid entries banked once; bonus on offerwall only; Ghost streak ignored', u.wallet_balance === 141, JSON.stringify(u));
 t('power = base offerwall coins only (no Breadloop, no bonus)', u.power === 100, String(u.power));
 t('escrow keeps unpaid + unknown-type coins', u.escrow_balance === 150, String(u.escrow_balance));
 t('unpaid entry still in escrow', (await tx.doc('ADGEM_unpaid').get()).data().settled === false);

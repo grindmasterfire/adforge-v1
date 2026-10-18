@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.recordLivenessPassed = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
+const streak_1 = require("./streak");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -54,23 +56,32 @@ exports.recordLivenessPassed = (0, https_1.onCall)(async (request) => {
     if (sinceCurtain < 90 * 1000 || sinceCurtain > 330 * 1000) {
         throw new https_1.HttpsError('failed-precondition', 'Liveness check is outside the show window.');
     }
-    // Mark liveness as passed — required for raffle eligibility
-    await seatRef.update({ liveness_passed: true });
-    // AMOE ticket receipt — delta: 0 because the ticket is free. The raffle pot is
-    // funded by ad revenue, not ticket purchase. This record is for the user's wallet
-    // history only. Shaped as AcolyteTransaction (delta/message/ledger_impact) rather
-    // than a bespoke schema, so it renders correctly in ForensicReceipts.tsx alongside
-    // every other transaction type — window_id kept as its own field to match the
-    // snake_case Firestore convention already used elsewhere (e.g. breadloop_sessions).
-    const transactionRef = db.collection('users').doc(uid).collection('transactions').doc();
-    await transactionRef.set({
-        type: 'AMOE_TICKET',
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        delta: 0,
-        message: 'Free AMOE ticket — Breadloop liveness confirmed',
-        ledger_impact: 'WALLET',
-        settled: true,
-        window_id: windowId
+    // One transaction: liveness mark, daily streak and the AMOE receipt land
+    // together, and a concurrent repeat call can't write a second receipt.
+    const userRef = db.collection('users').doc(uid);
+    await db.runTransaction(async (tx) => {
+        const [freshSeat, userSnap] = await Promise.all([tx.get(seatRef), tx.get(userRef)]);
+        if (freshSeat.data()?.liveness_passed === true)
+            return;
+        // Mark liveness as passed — required for raffle eligibility
+        tx.update(seatRef, { liveness_passed: true });
+        // A completed Breadloop session is the daily ritual that keeps the streak
+        // (canon). This is the only place the streak can move.
+        const streak = userSnap.exists ? (0, streak_1.nextStreak)(userSnap.data() || {}, Date.now()) : null;
+        if (streak !== null) {
+            tx.update(userRef, { streak, last_ritual: firestore_1.FieldValue.serverTimestamp() });
+        }
+        // AMOE ticket receipt — delta 0: the ticket is free; the pot is ad-funded.
+        // Shaped as AcolyteTransaction so it renders in ForensicReceipts.tsx.
+        tx.set(userRef.collection('transactions').doc(), {
+            type: 'AMOE_TICKET',
+            timestamp: firestore_1.FieldValue.serverTimestamp(),
+            delta: 0,
+            message: 'Free AMOE ticket — Breadloop liveness confirmed',
+            ledger_impact: 'WALLET',
+            settled: true,
+            window_id: windowId
+        });
     });
     return { ok: true };
 });

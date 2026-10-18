@@ -25,7 +25,6 @@ export * from './worldWallModAction'; // worldWallModAction
 export * from './updateAlias'; // updateAlias
 export * from './littleGemSession'; // closeHotlineSession
 export * from './settleArrears'; // settleArrears
-export * from './recordRitual'; // recordRitual
 export * from './leaveCrew'; // leaveCrew
 export * from './initiateDeedTransfer'; // initiateDeedTransfer
 export * from './acceptDeedTransfer'; // acceptDeedTransfer
