@@ -43,14 +43,11 @@ const Crews: React.FC = () => {
 
 
 
-  const acolyte = useMemo(() => {
-    const isDev = rawAcolyte?.uid === 'DEV_FOUNDER_RECLAIMED' || rawAcolyte?.uid === 'ARCHITECT_UID_SECURE' || rawAcolyte?.role === 'Founder';
-    if (rawAcolyte?.isArchitect || isDev) {
-      return { ...rawAcolyte, power: 100000, role: 'Founder', isArchitect: true };
-    }
-    return rawAcolyte;
-  }, [rawAcolyte]);
-  const isArchitect = !!acolyte?.isArchitect;
+  // Profile used as-is: the old client override gave every Founder (and two dev
+  // UIDs) fake power 100000 + architect UI. isArchitect is server-only per
+  // firestore.rules noServerOnlyUserFields, so it is the sole trusted source.
+  const acolyte = rawAcolyte;
+  const isArchitect = acolyte?.isArchitect === true;
   const isInCrew = !!acolyte?.crew_id;
   const isSummoned = acolyte?.summons_expiry ? acolyte.summons_expiry > Date.now() : false;
   const isEmbassyMode = useMemo(() => {

@@ -6,7 +6,7 @@ Maintained by Muse (swing shift). Sequenced by the Director. Carried by fire.
 
 | # | Task | Status | Queued | Closed by |
 |---|------|--------|--------|-----------|
-| 1 | `Crews.tsx:47` isDev removal — client-side `DEV_FOUNDER_RECLAIMED` / `ARCHITECT_UID_SECURE` check grants power 100000, role Founder, isArchitect true. Client-side privilege surface; its own loop after the Breadloop is closed. | QUEUED | 2026-10-11 | — |
+| 1 | `Crews.tsx:47` isDev removal — client-side `DEV_FOUNDER_RECLAIMED` / `ARCHITECT_UID_SECURE` check grants power 100000, role Founder, isArchitect true. Client-side privilege surface; its own loop after the Breadloop is closed. | CLOSED | 2026-10-11 | Claude, 2026-10-18 — override removed; isArchitect read from server-locked field only |
 | 2 | `joinClanRaffle` stub removal — `components/Clans/clanRaffleActions.ts` still calls the `joinClanRaffle` GCP endpoint deleted in Sprint 21. Dead stub; open since Sprint 21. | QUEUED | 2026-10-11 | — |
 | 3 | `BreadloopLobby.tsx` extraction — 287 lines, 37 over the 250-line Atomic Standard cap. Extract sub-components; no behavior change. | QUEUED | 2026-10-11 | — |
 | 4 | `package.json` version-string removal — `"version": "0.0.0"` violates the no-version-strings canon (AdForge V1 is the permanent product identity). | QUEUED | 2026-10-11 | — |
