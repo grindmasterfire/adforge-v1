@@ -32,7 +32,6 @@ __exportStar(require("./bclassDiscovery"), exports); // gembotBClassDiscovery
 __exportStar(require("./bclassReverify"), exports); // gembotBClassReverify
 __exportStar(require("./littleGem"), exports); // littleGemHotline
 __exportStar(require("./gembot"), exports); // gembotWorldWall
-__exportStar(require("./offerwallMilestone"), exports);
 __exportStar(require("./clanGovernance"), exports); // clanBestowRank, clanBootMember, clanMuteMember
 __exportStar(require("./clanRestoreMember"), exports); // clanRestoreMember
 __exportStar(require("./clanVoteDissolution"), exports); // clanVoteDissolution

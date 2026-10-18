@@ -16,7 +16,6 @@ export * from './bclassDiscovery'; // gembotBClassDiscovery
 export * from './bclassReverify'; // gembotBClassReverify
 export * from './littleGem'; // littleGemHotline
 export * from './gembot'; // gembotWorldWall
-export * from './offerwallMilestone';
 export * from './clanGovernance'; // clanBestowRank, clanBootMember, clanMuteMember
 export * from './clanRestoreMember'; // clanRestoreMember
 export * from './clanVoteDissolution'; // clanVoteDissolution

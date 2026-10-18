@@ -75,9 +75,7 @@ Tests: referral 5 (new), payout 8.
 
 - All functions redeployed on **Node.js 22**, ahead of the Oct 30 Node 20 cutoff.
 - `gembotWorldWall` is pinned to us-east1, where it has always run, so the deploy updated it in place without deleting it.
-- Leftover: the `executeMilestoneHandshake` stub stays exported until someone runs
-  `firebase functions:delete executeMilestoneHandshake --region us-central1`
-  (deleting live functions is outside what this session is permitted to do).
+- `executeMilestoneHandshake` deleted from production (with the owner's approval) and removed from the code.
 
 ## Raffles room — DONE (deployed)
 
@@ -183,7 +181,6 @@ Tests: raffleClose 6.
 1. Record sponsor payments as they arrive: set `sponsor_settlements/ADGEM.paid_through` (and `BREADLOOP` once AppLovin pays). That is what releases escrow to wallets.
 2. AppLovin / Unity / Chartboost approvals. S-Class shows "pending approval" until then; Breadloop pots stay in escrow until a BREADLOOP payment is recorded.
 3. Play Console forms above, and set the real Breadloop CPM in `config/platform.pot_per_seat` once known (default 100 coins/seat).
-4. Optional cleanup: `firebase functions:delete executeMilestoneHandshake --region us-central1` (the retired stub).
 
 ## Final verification (2026-10-18)
 - Functions emulator suites, each in its own session: banking 11, breadloopClose 3, clanCharter 13, clanGovernance 13, crewDissolution 8, crewGovernance 16, deleteAccount 8, payout 8, profile 8, publicProfile 4, raffleClose 6, referral 5, streak 4, vanguard 11. **All 120 pass.**
