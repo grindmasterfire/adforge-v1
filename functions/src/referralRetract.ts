@@ -33,7 +33,8 @@ export const retractReferralPoints = onDocumentDeleted('users/{uid}', async (eve
     const points = Math.min(TIER_POINTS[tier], Math.max(0, Number(data.referral_points) || 0));
     await ref.update({
       referral_points: FieldValue.increment(-points),
-      ...(tier === 0 && (data.referral_count || 0) > 0 ? { referral_count: FieldValue.increment(-1) } : {})
+      ...(tier === 0 && (data.referral_count || 0) > 0 ? { referral_count: FieldValue.increment(-1) } : {}),
+      ...(tier > 0 && (data[`network_t${tier + 1}_count`] || 0) > 0 ? { [`network_t${tier + 1}_count`]: FieldValue.increment(-1) } : {})
     });
     ancestorUid = data.referred_by;
   }

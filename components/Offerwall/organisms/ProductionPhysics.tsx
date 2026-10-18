@@ -11,7 +11,7 @@ const ProductionPhysics: React.FC = () => {
       </div>
       
       <p className="text-[11px] text-[#FAFAFA]/70 font-mono uppercase leading-loose tracking-[0.1em] italic relative z-10">
-        "Offerwall rewards and Milestones are fixed base payouts. Your daily multiplier—driven by your ritual consistency, crew mass, and recruitment coefficient—is applied strictly to banked coins during ledger settlement. Base production is the foundation; the multiplier is your bonus for spectral mastery and unit loyalty. All yields are subject to the 90/10 platform cleave architecture."
+        "Offerwall rewards are fixed base payouts. They land in escrow first and bank only after the sponsor pays AdForge — that protects everyone from clawbacks. When they bank, your daily multiplier (ritual streak, crew mass and referral network) adds its bonus, and the base coins become your Power. The bonus is never Power. Platform economics run on the 90/10 split."
       </p>
     </div>
   );

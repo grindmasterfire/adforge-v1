@@ -13,7 +13,8 @@ const getStreakDelta = (days: number): number => {
   return (days - 2) * 0.05;
 };
 
-const getRefDelta = (networkPoints: number): number => Math.min(REF_MAX_DELTA, networkPoints / 40000);
+// Floored at 0 so retracted points (referralRetract.ts) can never drag the multiplier under 1.00
+const getRefDelta = (networkPoints: number): number => Math.max(0, Math.min(REF_MAX_DELTA, networkPoints / 40000));
 
 // Base 0.05 fires on crew dock, scaling to 0.2625 at 16M rolling power
 const getCrewDelta = (rollingPower: number): number => Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000));

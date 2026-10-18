@@ -7,10 +7,12 @@ export * from './crewRaffleSeed'; // seedCrewRaffle
 export * from './raffleClose';
 export * from './referral';
 export * from './referralRetract'; // retractReferralPoints
+export * from './publicProfile'; // mirrorPublicProfile
 export * from './payout';
 export * from './vanguard'; // dailyVanguardCalculation
 export * from './clanYield'; // dailyClanYieldCalculation
 export * from './bclassDiscovery'; // gembotBClassDiscovery
+export * from './bclassReverify'; // gembotBClassReverify
 export * from './littleGem'; // littleGemHotline
 export * from './gembot'; // gembotWorldWall
 export * from './offerwallMilestone';

@@ -45,6 +45,8 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
         const list: OutpostRoute[] = [];
         querySnapshot.forEach((docSnap) => {
           const data = docSnap.data();
+          // Retired = failed two weekly link checks (bclassReverify.ts); https only, never javascript:/http:
+          if (data.status === 'RETIRED' || !String(data.link || '').startsWith('https://')) return;
           list.push({
             id: data.id || docSnap.id,
             name: data.name || '',
@@ -119,7 +121,7 @@ const BClassOutpost: React.FC<BClassOutpostProps> = ({ acolyte }) => {
 
               <div className="mt-auto">
                 <button 
-                  onClick={() => window.open(route.link, '_blank')}
+                  onClick={() => window.open(route.link, '_blank', 'noopener,noreferrer')}
                   className="w-full bg-[#D32F2F] hover:bg-[#FF0000] text-[#FAFAFA] font-black py-6 uppercase text-[12px] tracking-[0.6em] rounded-[10px] border-b-4 border-red-950 transition-all active:scale-95 shadow-2xl"
                 >
                   [ EXPLORE ROUTE ]

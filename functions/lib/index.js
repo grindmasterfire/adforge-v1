@@ -23,10 +23,12 @@ __exportStar(require("./crewRaffleSeed"), exports); // seedCrewRaffle
 __exportStar(require("./raffleClose"), exports);
 __exportStar(require("./referral"), exports);
 __exportStar(require("./referralRetract"), exports); // retractReferralPoints
+__exportStar(require("./publicProfile"), exports); // mirrorPublicProfile
 __exportStar(require("./payout"), exports);
 __exportStar(require("./vanguard"), exports); // dailyVanguardCalculation
 __exportStar(require("./clanYield"), exports); // dailyClanYieldCalculation
 __exportStar(require("./bclassDiscovery"), exports); // gembotBClassDiscovery
+__exportStar(require("./bclassReverify"), exports); // gembotBClassReverify
 __exportStar(require("./littleGem"), exports); // littleGemHotline
 __exportStar(require("./gembot"), exports); // gembotWorldWall
 __exportStar(require("./offerwallMilestone"), exports);

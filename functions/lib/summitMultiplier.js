@@ -17,7 +17,8 @@ const getStreakDelta = (days) => {
         return STREAK_MAX_DELTA;
     return (days - 2) * 0.05;
 };
-const getRefDelta = (networkPoints) => Math.min(REF_MAX_DELTA, networkPoints / 40000);
+// Floored at 0 so retracted points (referralRetract.ts) can never drag the multiplier under 1.00
+const getRefDelta = (networkPoints) => Math.max(0, Math.min(REF_MAX_DELTA, networkPoints / 40000));
 // Base 0.05 fires on crew dock, scaling to 0.2625 at 16M rolling power
 const getCrewDelta = (rollingPower) => Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000));
 function calculateSummitMultiplier(days, refPoints, inCrew, crewPower) {

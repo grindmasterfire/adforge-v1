@@ -66,17 +66,20 @@ service cloud.firestore {
 
     // ── /users ───────────────────────────────────────────────────────────────
 
-    match /users/{uid} {
-      // Canon (User Profile Access): Any authenticated user can read any profile.
-      // Required for crew/clan display, member rosters, and immunity checks.
-      // Canon (Security Hardening — Sprint 20): Since Google SSO replaced
-      // signInMock(), real users never authenticate anonymously. This blocks
-      // anonymous sessions from reading other users' profile documents
-      // (wallet_balance, escrow_balance, role, etc.) while leaving all
-      // legitimate SSO-authenticated reads (crew rosters, clan displays,
-      // immunity checks) fully functional.
+    // ── /public_profiles/{uid} ───────────────────────────────────────────────
+    // Server-written mirror of the profile fields other members may see
+    // (publicProfile.ts). Any signed-in, non-anonymous member may read; no one writes.
+    match /public_profiles/{uid} {
       allow read: if request.auth != null
                   && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      // Owner-only: the full profile holds balances, escrow, payout and hotline
+      // state. Rosters and the referral tree read public_profiles/{uid} instead
+      // (an allow-listed mirror written by mirrorPublicProfile).
+      allow read: if request.auth != null && request.auth.uid == uid;
 
       // Signup: a user may create only their own profile, and only with the exact
       // zero-value defaults forceIdentitySolder writes. Without this, a new account

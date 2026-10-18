@@ -43,7 +43,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
     setLoading(true);
 
     const q = query(
-      collection(db, 'users'),
+      collection(db, 'public_profiles'),
       where('clan_id', '==', clanId)
     );
 
@@ -71,7 +71,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
       setMembers(loaded);
       setLoading(false);
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'users');
+      handleFirestoreError(error, OperationType.GET, 'public_profiles');
     });
 
     return () => {
@@ -117,7 +117,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
       <div className="flex flex-col items-center justify-center p-20 font-mono">
         {/* 
           Loading state comment:
-          Waiting for the real-time onSnapshot listener on the 'users' collection 
+          Waiting for the real-time onSnapshot listener on the 'public_profiles' collection 
           (matching the specified clan_id) to return its initial population.
         */}
         <span className="text-xs text-[#FFF200] uppercase font-black tracking-widest animate-pulse">

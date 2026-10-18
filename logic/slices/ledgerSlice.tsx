@@ -64,25 +64,6 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     });
   }, [currentUser?.uid]);
 
-  /**
-   * executeMilestoneHandshake: THE CONTRA-CREDIT SOLDER
-   * Math Law: 1000:1 Base -> 20% Co-op Discount applied to Wallet Balance.
-   * Migrated to secure server-side Cloud Function validation to enforce Ledger Law (Sprint 14)
-   */
-  const executeMilestoneHandshake = useCallback(async (workstationId: string, offerName: string) => {
-    if (!currentUser || !acolyte) return "AUTH_REQUIRED";
-
-    try {
-      await callFunction('executeMilestoneHandshake', { workstationId, offerName });
-      return null;
-    } catch (err: any) {
-      if (err.code === "failed-precondition" || err.message?.includes("balance") || err.message?.includes("funds")) {
-        return "PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY";
-      }
-      return err.message || "EXECUTION_FAULT";
-    }
-  }, [currentUser, acolyte]);
-
   const settleArrears = useCallback(async () => {
     if (!currentUser || settlementInProgress.current || settlementExecuted.current) return;
 
@@ -101,7 +82,6 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     transactions,
     inboxItems,
     markInboxRead,
-    executeMilestoneHandshake,
     settleArrears,
     generateForensicProof: (drum: string, ticket: string) => `${drum}:${ticket}`.toUpperCase()
   };

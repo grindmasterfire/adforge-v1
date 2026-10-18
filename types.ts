@@ -51,6 +51,9 @@ export interface AcolyteData {
   clan_role?: string | null; // clan-appointed rank (Admin/Mod/Sergeant), server-written
   referral_count: number;
   referral_points?: number;
+  network_t2_count?: number; // server headcount of tier 2 recruits (referral.ts)
+  network_t3_count?: number;
+  network_t4_count?: number;
   referred_by?: string | null;
   bounty_claimed?: boolean;
   isTop100?: boolean;
@@ -155,7 +158,6 @@ export interface BrainContextType {
   transactions: AcolyteTransaction[];
   loading: boolean;
   summitEngine: { ds: number; dr: number; dc: number; multiplier: number };
-  executeMilestoneHandshake: (usdCost: number, offerName: string) => Promise<string | null>;
   updateAlias: (newAlias: string) => Promise<void>;
   maintainStreak: () => Promise<void>;
   initiateTransfer: (recipientId: string) => Promise<void>;

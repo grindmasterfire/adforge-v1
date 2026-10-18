@@ -88,7 +88,7 @@ export function useCrewRealtimeData(crewId: string | null) {
       return;
     }
 
-    const usersRef = collection(db, 'users');
+    const usersRef = collection(db, 'public_profiles');
     const q = query(usersRef, where('crew_id', '==', crewId));
 
     // Listen sequentially for database modifications

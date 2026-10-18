@@ -26,7 +26,7 @@ const AcolyteRegistry: React.FC = () => {
     // Async loader for registry
     const fetchTopAcolytes = async () => {
       try {
-        const usersRef = collection(db, 'users');
+        const usersRef = collection(db, 'public_profiles');
         const q = query(usersRef, orderBy('power', 'desc'), limit(100));
         const querySnapshot = await getDocs(q);
 

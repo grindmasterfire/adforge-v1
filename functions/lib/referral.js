@@ -3,10 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerReferral = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
+const REFERRAL_CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
 /**
  * @@docblock
  * registerReferral — HTTPS Callable Function
@@ -37,6 +39,13 @@ exports.registerReferral = (0, https_1.onCall)(async (request) => {
     const currentUserData = currentUserSnap.data();
     if (currentUserData.referred_by) {
         throw new https_1.HttpsError('already-exists', 'User has already been referred by another acolyte.');
+    }
+    // A referral is claimed at signup (identitySlice registers the landing code
+    // right after the profile is created). An established account can't attach
+    // itself to a referrer later to hand out network points on demand.
+    const createdMs = currentUserData.created_at?.toMillis ? currentUserData.created_at.toMillis() : 0;
+    if (!createdMs || Date.now() - createdMs > REFERRAL_CLAIM_WINDOW_MS) {
+        throw new https_1.HttpsError('failed-precondition', 'Referral codes can only be entered when the account is created.');
     }
     if (currentUserData.referral_code === referrerCode.toUpperCase()) {
         throw new https_1.HttpsError('invalid-argument', 'Acolytes cannot claim their own referral code.');
@@ -93,14 +102,18 @@ exports.registerReferral = (0, https_1.onCall)(async (request) => {
         ancestorChain.forEach((ancestor) => {
             const ancestorRef = db.collection('users').doc(ancestor.uid);
             const updates = {
-                referral_points: admin.firestore.FieldValue.increment(ancestor.points)
+                referral_points: firestore_1.FieldValue.increment(ancestor.points)
             };
             // Tier 1 (direct referrer): +10 points and increment referral_count
             // Tier 2: +5 points only
             // Tier 3: +3 points only
             // Tier 4: +2 points only
             if (ancestor.tier === 1) {
-                updates.referral_count = admin.firestore.FieldValue.increment(1);
+                updates.referral_count = firestore_1.FieldValue.increment(1);
+            }
+            else {
+                // Deep-tier headcount, kept server-side (the client can only query 10 branches at a time)
+                updates[`network_t${ancestor.tier}_count`] = firestore_1.FieldValue.increment(1);
             }
             batch.update(ancestorRef, updates);
         });

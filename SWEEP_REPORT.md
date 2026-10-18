@@ -32,3 +32,49 @@ and pushed to `ccr-0d0a409f-0931nx`.
 | Sign-out | OK | — |
 
 Tests: vanguard 11, breadloopClose 3, banking 11, profile 8, vitest 64.
+
+## App-wide security fix found from the Referrals room — DONE (deployed)
+
+**Any signed-in member could read every other member's full profile**: wallet,
+escrow, pending winnings, cashout total, hotline classification, PII strikes. The
+referral roster, crew/clan rosters and the World Wall registry all queried `users/`.
+
+- `users/{uid}` is now readable by its owner only.
+- New `public_profiles/{uid}` is an allow-listed mirror (alias, ranks, crew/clan ids, power,
+  stake, referral link, bounty status). It is written only by the `mirrorPublicProfile`
+  trigger and is readable by signed-in, non-anonymous members.
+- The 7 roster screens now read `public_profiles`. The existing profile was backfilled.
+- Tests: rules users 36 (incl. 4 new privacy checks), publicProfile 4.
+
+## Referrals room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| Referral links / QR stickers | `adforge.win` is not a registered domain (DNS NXDOMAIN), so every shared link and printed QR was dead | Links use `https://adforgev1.web.app/join?ref=CODE` (live; the Android app verifies this host via assetlinks) |
+| Late referral claims | Any established account could attach itself to a referrer later and hand out network points | `registerReferral` only within 24h of account creation (the app registers the landing code at signup) |
+| Bounty bar | Showed the recruit's Power against "5,000 coins"; the bounty pays on cashouts | Bar shows `bounty_progress` (cashouts capped at 5,000, mirrored server-side) |
+| Network counts | Tiers 2–4 were counted from capped client queries (10 branches / 100 rows) | Server headcounts `network_t2..t4_count`, maintained by registerReferral and the retraction trigger |
+| Tier 2 points | Displayed +0 | +5 (the server table) |
+| Wording | "Power points", "1.25x max coefficient", "first cashout" | Network points (multiplier only, not Power); 10,000 points = full +0.25 referral delta; bounty at 5,000 cashed out |
+| Referral delta | Server didn't floor negatives (after retraction) | Floored at 0 like the client |
+
+Tests: referral 5 (new), payout 8.
+
+## Offerwall room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| AdGem postback | Duplicate check was a read-then-write; two simultaneous retries could both credit escrow | The postback marker is `create()`d in the same batch, so the second one fails as a whole and returns 200 |
+| Milestone handshake | Callable took 4,000–16,000 wallet coins for a "milestone" and delivered nothing; no screen used it | Retired: the endpoint now refuses; client wiring removed |
+| S-Class | Invented fill rates/uptime for networks not yet live | Honest "PENDING APPROVAL" board; the Offerwall opens on A-Class (the live wall) |
+| B-Class | Discovery only added listings, never re-checked them | New `gembotBClassReverify` (Wed 00:00 UTC): two failed link checks in a row → RETIRED (hidden, kept for dedup). Client shows https links only and opens them noopener |
+| Production copy | Mentioned milestones; no word on escrow | Escrow until the sponsor pays; the bonus is never Power |
+| Breadloop | Plays a NASA placeholder clip until AppLovin approves | No change needed: wins sit in escrow and bank only when a BREADLOOP sponsor payment is recorded (`sponsor_settlements/BREADLOOP.paid_through`), so no unbacked coins reach a wallet |
+
+## Platform
+
+- All functions redeployed on **Node.js 22**, ahead of the Oct 30 Node 20 cutoff.
+- `gembotWorldWall` is pinned to us-east1, where it has always run, so the deploy updated it in place without deleting it.
+- Leftover: the `executeMilestoneHandshake` stub stays exported until someone runs
+  `firebase functions:delete executeMilestoneHandshake --region us-central1`
+  (deleting live functions is outside what this session is permitted to do).

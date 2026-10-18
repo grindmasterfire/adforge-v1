@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { useBrain } from '../../../logic/brainfile';
+import { referralLink } from '../referralLink';
 
 /**
  * STICKER_FORGE - THE GUERRILLA WEAPON
@@ -10,10 +11,9 @@ import { useBrain } from '../../../logic/brainfile';
 const StickerForge: React.FC = () => {
   const { acolyte } = useBrain();
   const eternalId = acolyte?.referral_code || "-------";
-  const adLink = `adforge.win/join?ref=${eternalId}`;
-  // Scheme prepended for the QR payload only — displayed adLink text stays scheme-less
-  // to match the format used elsewhere (RecruitmentHub.tsx's copy-link display).
-  const qrLink = `https://adforge.win/join?ref=${eternalId}`;
+  const qrLink = referralLink(eternalId);
+  // Printed text drops the scheme so it fits the sticker
+  const adLink = qrLink.replace('https://', '');
 
   const [qrDataUrl, setQrDataUrl] = useState('');
 

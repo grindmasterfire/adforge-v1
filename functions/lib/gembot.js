@@ -38,7 +38,9 @@ const OFFICE_BOARD_ID = 'OFFICE';
  * Office board, Steps 2-5 run the Little Gem Office responder (budget check, tier
  * classification, Flash-Lite reply).
  */
-exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)('world_wall/{boardId}/posts/{postId}', async (event) => {
+// Pinned to us-east1: the live trigger was created there, and moving it would
+// mean deleting the production moderator first (a window with no Gembot).
+exports.gembotWorldWall = (0, firestore_1.onDocumentCreated)({ document: 'world_wall/{boardId}/posts/{postId}', region: 'us-east1' }, async (event) => {
     const snapshot = event.data;
     if (!snapshot) {
         console.log('No data snapshot available for validation.');

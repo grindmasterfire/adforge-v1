@@ -58,7 +58,7 @@ const ClanEnclave: React.FC<ClanEnclaveProps> = ({
     }
 
     const q = query(
-      collection(db, 'users'),
+      collection(db, 'public_profiles'),
       where('clan_id', '==', clanId)
     );
 
@@ -82,7 +82,7 @@ const ClanEnclave: React.FC<ClanEnclaveProps> = ({
       });
       setMembers(loaded);
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'users');
+      handleFirestoreError(error, OperationType.GET, 'public_profiles');
     });
 
     return () => unsubscribe();

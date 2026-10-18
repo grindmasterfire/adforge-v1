@@ -14,10 +14,11 @@ interface NetworkPowerWorksheetProps {
  */
 const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, tier2Count = 0, tier3Count = 0, tier4Count = 0 }) => {
   const tiers = [
-    { label: "TIER 1 (DIRECT)", points: "+10 POWER POINTS", count: acolyte?.referral_count || 0 },
-    { label: "TIER 2 (SECONDARY)", points: "+5 POWER POINTS", count: tier2Count },
-    { label: "TIER 3 (TERTIARY)", points: "+3 POWER POINTS", count: tier3Count },
-    { label: "TIER 4 (QUATERNARY)", points: "+2 POWER POINTS", count: tier4Count },
+    { label: "TIER 1 (DIRECT)", points: "+10 NETWORK POINTS", count: acolyte?.referral_count || 0 },
+    // Server headcounts (referral.ts) first; the live roster counts are capped by query limits
+    { label: "TIER 2 (SECONDARY)", points: "+5 NETWORK POINTS", count: acolyte?.network_t2_count ?? tier2Count },
+    { label: "TIER 3 (TERTIARY)", points: "+3 NETWORK POINTS", count: acolyte?.network_t3_count ?? tier3Count },
+    { label: "TIER 4 (QUATERNARY)", points: "+2 NETWORK POINTS", count: acolyte?.network_t4_count ?? tier4Count },
   ];
 
   return (
@@ -36,7 +37,7 @@ const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, 
 
       {/* NETWORK POWER TOTAL — shows cumulative referral_points and progress to 10K ceiling */}
       <div className="flex flex-col gap-3 border-y border-white/5 py-6">
-        <div className="text-[10px] text-white/75 uppercase tracking-widest font-black">NETWORK POWER</div>
+        <div className="text-[10px] text-white/75 uppercase tracking-widest font-black">NETWORK POINTS</div>
 
         <div className="flex justify-between items-center mb-3">
           <span className="text-[12px] font-black text-[#FFD600]">{acolyte?.referral_points || 0} / 10,000</span>
@@ -53,7 +54,7 @@ const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, 
 
       <div className="bg-black/40 border border-[#FFD600]/20 p-4 rounded-[8px] text-center shadow-inner">
         <p className="text-[10px] font-black text-[#FFD600] uppercase tracking-widest leading-relaxed font-mono">
-          10,000 TOTAL NETWORK POWER = 1.25x MAX COEFFICIENT.
+          10,000 NETWORK POINTS = THE FULL +0.25 REFERRAL DELTA. NETWORK POINTS FEED YOUR MULTIPLIER ONLY — THEY ARE NOT POWER.
         </p>
       </div>
     </div>
