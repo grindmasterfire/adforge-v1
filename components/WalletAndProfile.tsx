@@ -8,6 +8,7 @@ import WalletHub from './Wallet/WalletHub';
 import PayoutGate from './Wallet/PayoutGate';
 import ForensicReceipts from './Wallet/ForensicReceipts';
 import InboxReceipts from './Wallet/InboxReceipts';
+import DeleteAccountPanel from './Wallet/DeleteAccountPanel';
 // Import firestore query primitives for collection group execution
 import { collectionGroup, query, where, onSnapshot, limit } from 'firebase/firestore';
 // Import centralized database instance and audit error handlers from the core logic package
@@ -188,6 +189,9 @@ const WalletAndProfile: React.FC = () => {
               LOGOUT
             </button>
           </div>
+
+          {/* 8. ACCOUNT DELETION (Google Play requirement) */}
+          <DeleteAccountPanel />
         </div>
     </RoomShell>
   );

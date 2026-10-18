@@ -24,6 +24,7 @@ __exportStar(require("./raffleClose"), exports);
 __exportStar(require("./referral"), exports);
 __exportStar(require("./referralRetract"), exports); // retractReferralPoints
 __exportStar(require("./publicProfile"), exports); // mirrorPublicProfile
+__exportStar(require("./deleteAccount"), exports); // deleteAccount
 __exportStar(require("./payout"), exports);
 __exportStar(require("./vanguard"), exports); // dailyVanguardCalculation
 __exportStar(require("./clanYield"), exports); // dailyClanYieldCalculation

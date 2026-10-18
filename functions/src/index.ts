@@ -8,6 +8,7 @@ export * from './raffleClose';
 export * from './referral';
 export * from './referralRetract'; // retractReferralPoints
 export * from './publicProfile'; // mirrorPublicProfile
+export * from './deleteAccount'; // deleteAccount
 export * from './payout';
 export * from './vanguard'; // dailyVanguardCalculation
 export * from './clanYield'; // dailyClanYieldCalculation

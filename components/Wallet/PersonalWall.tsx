@@ -27,7 +27,7 @@ const PersonalWall: React.FC = () => {
 
   return (
     <RoomShell title="PERSONAL WALL">
-      <div className="flex flex-col gap-6 animate-in fade-in duration-500 font-mono pb-32 pt-2 px-4"> {/* Mobile-only layout optimization: removed sm:px-0 padding override */}
+      <div className="flex flex-col gap-6 animate-in fade-in duration-500 font-mono pb-32 pt-2 px-4"> {/* Mobile-only layout optimization: removed padding override */}
         
         {/* IDENTITY SHARD (HEADER) */}
         <div className="flex flex-row justify-between items-center bg-[#101014]/60 backdrop-blur-md border border-[#FFD600]/40 p-6 rounded-[12px] shadow-[0_0_40px_rgba(0,0,0,0.5)] gap-6"> {/* Mobile-only layout optimization: forced flex-row/items-center layout without md breakpoints */}

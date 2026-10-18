@@ -141,3 +141,53 @@ Tests: raffleClose 5 (winner privacy), breadloopClose 3, all 5 rules suites.
 | Rosters / registry | Re-checked after the public_profiles move: registry, crew/clan standings and member lists read the mirror | — |
 
 Tests: raffleClose 6.
+
+## App-wide wrap-up — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| Node runtime | Node 20 is cut off Oct 30 | Every function redeployed on Node.js 22 (`engines.node: 22`) |
+| Account deletion (Play requirement) | No way to delete an account | `deleteAccount` callable (type DELETE; Founders hand off first; frees the crew seat and alias; removes the profile, subcollections and sign-in; keeps queued payouts and the payout-handle fingerprint). Profile → **Delete my account**. Web page: https://adforgev1.web.app/delete-account.html |
+| Privacy policy (Play requirement) | None existed | https://adforgev1.web.app/privacy.html, linked from the login screen |
+| HTML caching | The CDN cached static pages for an hour | `*.html` served no-cache |
+| Breakpoints | One leftover `sm:px-0` (PersonalWall) | Removed; no `sm:/md:/lg:/xl:` classes remain |
+| 250-line cap | Every source file is ≤ 250 lines **except `firestore.rules` (≈700)** | Can't be split: Firebase accepts exactly one rules file and rules have no import. It is sectioned and commented per collection |
+| Splash / Login | Google popup sign-in, no anonymous path, no back doors | Privacy link added |
+
+## Play Console — ready to paste
+
+**Privacy policy URL:** `https://adforgev1.web.app/privacy.html`
+**Account deletion URL:** `https://adforgev1.web.app/delete-account.html`
+
+**Data safety form**
+- Does the app collect or share user data? **Yes**
+- Encrypted in transit? **Yes**
+- Can users request deletion? **Yes** (in-app and at the URL above)
+- Data collected (all *required*, purposes **App functionality, Account management, Fraud prevention/security**; none for advertising):
+  - Personal info → **Name, Email address, User IDs**
+  - Financial info → **Other financial info** (payout handle, cash-out history)
+  - Messages → **Other in-app messages** (board posts, crew/clan chat, support hotline)
+  - App activity → **App interactions, Other user-generated content**
+- Data shared with third parties: **No**. Firebase/Google Cloud, Gemini and the payout services act as service providers. AdGem runs its own wall in a frame and receives only the AdForge account ID needed to credit you.
+- Location, contacts, photos, device IDs, health: **not collected**
+
+**Store listing**
+- Short description (≤80): `Earn coins from sponsor offers, join crews, enter raffles, cash out real money.`
+- Full description:
+  > AdForge is a co-op earning platform. Complete sponsor offers on the offerwall to earn coins. Coins wait in escrow until the sponsor pays, then bank to your wallet with your daily multiplier bonus. Build a streak, recruit through your referral link, and dock in a crew to raise your multiplier up to 1.26x. Enter coin raffles where every drum pays 75% to the winner, and cash out from 5,000 coins ($5) to PayPal, Venmo, Cash App or a Google Play gift card. Results are published by ticket hash, never by name, and every balance is handled on our servers, never on your phone.
+- Category: **Lifestyle** (or Entertainment). Target audience: **18+**.
+
+**Filing note (yours to submit):** raffles take coin entries, and coins convert to cash. Answer the content-rating questionnaire's gambling questions **Yes, simulated/real-money prizes**. Expect Google's *Real-Money Gambling, Games and Contests* declaration form. The sweepstakes framing is the free entry route: Breadloop liveness seats are free and earn AMOE receipts.
+
+## Remaining items (only you can do these)
+1. Record sponsor payments as they arrive: set `sponsor_settlements/ADGEM.paid_through` (and `BREADLOOP` once AppLovin pays). That is what releases escrow to wallets.
+2. AppLovin / Unity / Chartboost approvals. S-Class shows "pending approval" until then; Breadloop pots stay in escrow until a BREADLOOP payment is recorded.
+3. Play Console forms above, and set the real Breadloop CPM in `config/platform.pot_per_seat` once known (default 100 coins/seat).
+4. Optional cleanup: `firebase functions:delete executeMilestoneHandshake --region us-central1` (the retired stub).
+
+## Final verification (2026-10-18)
+- Functions emulator suites, each in its own session: banking 11, breadloopClose 3, clanCharter 13, clanGovernance 13, crewDissolution 8, crewGovernance 16, deleteAccount 8, payout 8, profile 8, publicProfile 4, raffleClose 6, referral 5, streak 4, vanguard 11. **All 120 pass.**
+- Rules suites: users 36, social 27, clans 15, crews 19, crewRaffles 19. **All 116 pass.**
+- vitest 64 pass. Client and functions typecheck clean.
+- Deployed: all functions (Node 22), Firestore rules, hosting.
+- Run everything: `scratchpad runall.sh` pattern. Run each `tests/functions/*.test.mjs` with `emulators:exec --only auth,firestore,functions` in its own session (fixtures share ids).
