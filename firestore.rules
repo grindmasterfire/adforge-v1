@@ -224,9 +224,9 @@ service cloud.firestore {
         allow write: if false;
 
         // Inline comment: Tickets are also read-only for authenticated, write only by the server
+        // Tickets name their buyer: owner-only, like every other drum
         match /tickets/{ticketId} {
-          allow read: if request.auth != null
-            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+          allow read: if request.auth != null && request.auth.uid == resource.data.uid;
           allow write: if false;
         }
       }
@@ -401,8 +401,10 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
 
+      // Tickets name their buyer (uid): only the buyer reads them. Draw results
+      // are public by hash only (Privacy Canon), never by who held which ticket.
       match /tickets/{ticketId} {
-        allow read: if request.auth != null;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
     }
@@ -414,8 +416,10 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
 
+      // Tickets name their buyer (uid): only the buyer reads them. Draw results
+      // are public by hash only (Privacy Canon), never by who held which ticket.
       match /tickets/{ticketId} {
-        allow read: if request.auth != null;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
     }
@@ -453,9 +457,7 @@ service cloud.firestore {
       allow write: if false;
 
       match /tickets/{ticketId} {
-        allow read: if request.auth != null
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id
-             == get(/databases/$(database)/documents/crew_raffles/$(raffleId)).data.crew_id;
+        allow read: if request.auth != null && request.auth.uid == resource.data.uid;
         allow write: if false;
       }
     }

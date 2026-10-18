@@ -131,7 +131,7 @@ export const RaffleMarketplace: React.FC<RaffleMarketplaceProps> = ({
           );
         })}
         {filteredRaffles.length === 0 && (
-          <div className="col-span-full py-32 text-center opacity-10 text-[12px] font-black uppercase tracking-[1.5em] italic font-mono">
+          <div className="col-span-full py-32 text-center text-white/65 text-[12px] font-black uppercase tracking-[0.5em] italic font-mono">
             NO ACTIVE RAFFLES FOUND
           </div>
         )}

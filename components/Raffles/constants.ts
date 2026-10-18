@@ -40,30 +40,7 @@ export const PHYSICS = {
   AWS_SHIELD_MS: 60000 // +60s Jitter Buffer
 };
 
-/**
- * Eternal ID Law: ADF-R-YYYYMMDDHHMM-[6-CHAR-HASH]
- */
-export const generateDrumHash = (): string => {
-  const now = new Date();
-  const dateStr = now.toISOString().replace(/[-T:]/g, '').slice(0, 12);
-  const hash = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return `ADF-R-${dateStr}-${hash}`;
-};
-
-/**
- * Eternal ID Law: T-[10-CHAR-HASH]
- */
-export const generateTicketHash = (): string => {
-  const hash = Math.random().toString(36).slice(2, 12).toUpperCase();
-  return `T-${hash}`;
-};
-
-/**
- * Triple Hash Law: Forensic Proof
- */
-export const generateForensicProof = (drumHash: string, ticketHash: string): string => {
-  return `${drumHash} : ${ticketHash}`.toUpperCase();
-};
+// Drum, ticket and proof hashes are minted server-side (raffle.ts / raffleClose.ts) — never on the client.
 
 // CHROMATIC TIER SOLDER (5-LAYER FIRE PALETTE)
 export const TIER_CONFIG = {
