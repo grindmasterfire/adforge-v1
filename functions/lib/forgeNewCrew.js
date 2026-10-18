@@ -50,9 +50,11 @@ exports.forgeNewCrew = (0, https_1.onCall)(async (request) => {
             expiry: null,
             status: 'ACTIVE',
             members_count: 1,
-            total_power: power,
+            // Crew Delta runs on production banked while docked (30-day rolling), so a
+            // new crew starts empty; the founder's past Power opened the gate, nothing more
+            total_power: 0,
             kings_count: 1,
-            power_log: [{ power: power, ts: Date.now() }],
+            power_log: [],
             modmin_count: 0
         });
         tx.update(userRef, {

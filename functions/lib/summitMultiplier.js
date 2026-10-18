@@ -27,9 +27,11 @@ function calculateSummitMultiplier(days, refPoints, inCrew, crewPower) {
 }
 /** Crew production over the last 30 days, from the crew's power_log entries. */
 function rollingCrewPower(crewData, nowMs) {
-    const powerLog = crewData?.power_log || [];
-    if (powerLog.length === 0)
+    // Legacy crews with no log at all fall back to total_power; an empty log means
+    // nothing banked in 30 days (a quiet crew is 0, not its lifetime total)
+    if (!Array.isArray(crewData?.power_log))
         return Math.max(0, crewData?.total_power || 0);
+    const powerLog = crewData.power_log;
     const sum = powerLog
         .filter(e => e.ts >= nowMs - THIRTY_DAYS_MS)
         .reduce((acc, e) => acc + (Number(e.power) || 0), 0);

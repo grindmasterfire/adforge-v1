@@ -120,9 +120,13 @@ export const settleArrears = onCall(async (request) => {
     });
     if (crewRef && crewData && powerBase > 0) {
       // Feeds the crew's 30-day rolling production (Crew Delta)
+      // Rewrite (not arrayUnion) so entries past the 30-day window are pruned —
+      // they no longer count, and an append-only log would outgrow the 1 MiB doc
+      const recent = (Array.isArray(crewData.power_log) ? crewData.power_log : [])
+        .filter((e: { ts: number }) => e.ts >= nowMs - 30 * 24 * 60 * 60 * 1000);
       tx.update(crewRef, {
         total_power: FieldValue.increment(powerBase),
-        power_log: FieldValue.arrayUnion({ power: powerBase, ts: nowMs, uid })
+        power_log: [...recent, { power: powerBase, ts: nowMs, uid }]
       });
     }
     // Canon: two receipts per banking event — base at 1.00x, then the bonus

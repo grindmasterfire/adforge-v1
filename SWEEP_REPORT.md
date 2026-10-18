@@ -78,3 +78,43 @@ Tests: referral 5 (new), payout 8.
 - Leftover: the `executeMilestoneHandshake` stub stays exported until someone runs
   `firebase functions:delete executeMilestoneHandshake --region us-central1`
   (deleting live functions is outside what this session is permitted to do).
+
+## Raffles room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| Ticket privacy | Every ticket (public, clan and crew drums) was readable by any signed-in user, along with its buyer's uid, so anyone could see who bought what | Tickets are readable by their buyer only (all four ticket paths). Results stay public by hash |
+| Client-minted hashes | Unused `Math.random` drum/ticket hash helpers lived in the raffle constants | Removed; hashes are minted server-side only |
+| Empty marketplace | The "NO ACTIVE RAFFLES" text was at 10% opacity (invisible) | Readable |
+| Caps / limits | Checked: the 100-ticket CAPPED limit is enforced inside the purchase transaction; price/stake limits 1–1,000 (royalty 10,000) | — |
+
+Tests: rules crewRaffles 19.
+
+## World Wall room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| MUTE_ROOM / BOOT_ROOM | Only the app hid the input; a muted or booted member could still post straight to Firestore | Rules reject posts while `room_mute_expiry` / `room_boot_expiry` is in the future |
+| Multiplier on posts | The client supplied `mult` with no check (could claim "9.99x"); clan members showed a fake "1.00x" | Rules accept 1.00x–1.26x or MASKED; clan members post MASKED |
+| Crew standings | The MULT column read a field nobody writes (always 1.0000x) | Shows the real crew delta from 30-day rolling power |
+| Registry | Missing join dates showed an invented date | Shows "--" |
+| Sentinel `g` flag | Checked: gembot.ts and littleGem.ts reset `lastIndex` before every test | — |
+
+Tests: rules social 27 (4 new).
+
+## Crews room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| bestowRank | Accepted any rank string (an Admin could crown a "Founder"); could demote the Founder or a peer; every bestow wiped `isBannerman`; not transactional | Allow-list Sergeant/Admin/Mod/Acolyte; only ranks below yours, only on members below you; 40% cap (Bug #50) counted inside a transaction; Vanguard flags untouched |
+| Hand-made royalty | BESTOW_KNIGHT/BESTOW_BANNERMAN set a permanent Knight/Bannerman *role*, which never expired and unlocked 10,000-coin royalty drums without staking. Worse, "demote to Acolyte" fell through to BESTOW_KNIGHT | Actions removed; Knight/Bannerman come only from the nightly stake census; demote goes through bestowRank |
+| Knight mute carve-out | Checked `role === 'Knight'`, but Knight is now a flag, so it never applied | Honors `isKnight`; Knights can mute Acolytes only |
+| Officer reach | An Admin could boot or mute another Admin | Officers act only on members below them |
+| Boot | Booted members kept `clan_id` / `clan_role` | Boot leaves the clan too |
+| RESTORE (Sergeant) | Could never work: boot cleared `crew_id`, then RESTORE refused "not in crew" | Boot records `booted_from_crew`; RESTORE returns them to the crew and its clan |
+| Crew size | No cap on accepting members | 50 (9 × 50 = the 450 clan ceiling), in a transaction (two crews can't take the same applicant) |
+| Crew power | Joining added the recruit's *lifetime* Power to the crew's rolling power (leaving subtracted it), so crew-hopping pumped Crew Delta. The journal defines Crew Delta as "combined 30-day rolling production" | Only Power banked while docked feeds the crew (settleArrears). New crews start at 0; join/leave/boot move no Power |
+| power_log | Append-only, so it would outgrow Firestore's 1 MiB doc limit | Pruned to the 30-day window on each banking. An empty log now means 0 (it used to fall back to lifetime total_power) |
+| Back doors | Grep for DEV_FOUNDER_RECLAIMED / loginAsArchitect / MOCK_MEMBER / TEST_CLAN_ALPHA / ArchitectOverride / isArchitect / signInMock: none in app, functions or rules | — |
+
+Tests: crewGovernance 16 (new), banking 11, crewDissolution 8.

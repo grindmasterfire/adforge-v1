@@ -7,8 +7,8 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Same rolling window the server banks with (summitMultiplier.ts rollingCrewPower)
 const rollingPower = (data: any): number => {
-  const log: { power: number; ts: number }[] = Array.isArray(data.power_log) ? data.power_log : [];
-  if (log.length === 0) return Math.max(0, data.total_power || 0);
+  if (!Array.isArray(data.power_log)) return Math.max(0, data.total_power || 0);
+  const log: { power: number; ts: number }[] = data.power_log;
   const since = Date.now() - THIRTY_DAYS_MS;
   return Math.max(0, log.filter(e => e.ts >= since).reduce((a, e) => a + (Number(e.power) || 0), 0));
 };

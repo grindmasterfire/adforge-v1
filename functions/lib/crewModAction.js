@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.crewModAction = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -15,7 +16,7 @@ const RANK_WEIGHTS = {
 const commissionedRoles = ['Mod', 'Admin', 'Founder'];
 // Minimum caller weight per action. Matches MemberStrip.tsx's real, currently-enforced
 // (client-only, hence broken) authority model rather than a uniform flat floor:
-// BAN/STRIP_RANK/BESTOW_* are Founder-only, RESTORE is Sergeant+, everything else is
+// BAN/STRIP_RANK are Founder-only, RESTORE is Sergeant+, everything else is
 // Mod+. MUTE/UNMUTE also has a Knight carve-out handled separately below.
 const ACTION_MIN_WEIGHT = {
     MUTE: 70,
@@ -24,10 +25,11 @@ const ACTION_MIN_WEIGHT = {
     RESTORE: 90,
     STRIP_RANK: 100,
     BOOT: 80,
-    BAN: 100,
-    BESTOW_BANNERMAN: 100,
-    BESTOW_KNIGHT: 100
+    BAN: 100
 };
+// BESTOW_BANNERMAN / BESTOW_KNIGHT were removed: those ranks are earned nightly by
+// stake (vanguard.ts). A hand-given Knight/Bannerman role never expired and
+// unlocked royalty drums (up to 10,000 coins) without a single coin staked.
 const VALID_ACTIONS = Object.keys(ACTION_MIN_WEIGHT);
 /**
  * crewModAction — HTTPS Callable Function
@@ -70,7 +72,8 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
     const callerWeight = RANK_WEIGHTS[callerRole] || 10;
     // Knight carve-out: Knights (weight 60) can MUTE/UNMUTE despite being below the 70
     // floor — matches MemberStrip.tsx's `viewerWeight === ROLE_WEIGHTS.Knight` allowance.
-    const isKnightMuteCarveOut = (action === 'MUTE' || action === 'UNMUTE') && callerRole === 'Knight';
+    // Knight is a Vanguard flag (isKnight), not a role, since the daily census took over
+    const isKnightMuteCarveOut = (action === 'MUTE' || action === 'UNMUTE') && (callerRole === 'Knight' || callerData.isKnight === true);
     if (callerWeight < ACTION_MIN_WEIGHT[action] && !isKnightMuteCarveOut) {
         throw new https_1.HttpsError('permission-denied', `Insufficient rank weight for action ${action}.`);
     }
@@ -80,8 +83,13 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('not-found', 'Target user document does not exist.');
     }
     const targetData = targetSnap.data() || {};
-    if (targetData.crew_id !== crewId) {
+    // RESTORE targets a member this crew booted (crew_id is null after a boot)
+    const isRestoreOfOurs = action === 'RESTORE' && !targetData.crew_id && targetData.booted_from_crew === crewId;
+    if (targetData.crew_id !== crewId && !isRestoreOfOurs) {
         throw new https_1.HttpsError('permission-denied', 'Target does not belong to the target crew.');
+    }
+    if (action === 'RESTORE' && !isRestoreOfOurs) {
+        throw new https_1.HttpsError('failed-precondition', 'Only a member booted from this crew (and not yet in another) can be restored.');
     }
     // Founder immunity — unconditional, no bypass. Matches clanBootMember's
     // precedent: Founder status only changes via the dedicated deed/handshake system,
@@ -93,9 +101,15 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
     if (targetData.role === 'Sergeant' && callerWeight < 100) {
         throw new https_1.HttpsError('permission-denied', 'Sergeant is immune to this action below Founder authority.');
     }
+    // Officers act only on members below them (an Admin can't boot an Admin).
+    // The Knight carve-out reaches Acolytes only: a Knight can't mute an officer.
+    const targetWeight = RANK_WEIGHTS[targetData.role || 'Acolyte'] || 10;
+    const effectiveWeight = isKnightMuteCarveOut ? Math.max(callerWeight, 60) : callerWeight;
+    if (targetWeight >= effectiveWeight) {
+        throw new https_1.HttpsError('permission-denied', 'You can only act on members below your rank.');
+    }
     const crewRef = db.collection('crews').doc(crewId);
     const wasCommissioned = commissionedRoles.includes(targetData.role || '');
-    const targetPower = targetData.power || 0;
     const batch = db.batch();
     switch (action) {
         case 'MUTE':
@@ -108,35 +122,37 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
             batch.update(targetRef, { summons_expiry: Date.now() + 3600000 });
             break;
         case 'RESTORE':
-            batch.update(targetRef, { isBooted: false });
+            // Resurrection: back into this crew (and its clan) as an Acolyte
+            batch.update(targetRef, {
+                isBooted: false, booted_from_crew: null, crew_id: crewId,
+                clan_id: (await crewRef.get()).data()?.clan_id || null
+            });
+            batch.update(crewRef, { members_count: firestore_1.FieldValue.increment(1) });
             break;
         case 'STRIP_RANK':
             batch.update(targetRef, { role: 'Acolyte', isBannerman: false });
             if (wasCommissioned) {
-                batch.update(crewRef, { modmin_count: admin.firestore.FieldValue.increment(-1) });
+                batch.update(crewRef, { modmin_count: firestore_1.FieldValue.increment(-1) });
             }
             break;
         case 'BOOT':
         case 'BAN':
+            // Clan membership rides on the crew: leaving the crew leaves its clan too
             batch.update(targetRef, {
                 crew_id: null,
+                clan_id: null,
+                clan_role: null,
                 role: 'Acolyte',
                 isBooted: true,
+                booted_from_crew: crewId, // lets a Sergeant RESTORE them later
                 isBannerman: false,
+                isKnight: false,
                 ...(action === 'BAN' ? { isBanned: true } : {})
             });
             batch.update(crewRef, {
-                members_count: admin.firestore.FieldValue.increment(-1),
-                total_power: admin.firestore.FieldValue.increment(-targetPower),
-                power_log: admin.firestore.FieldValue.arrayUnion({ power: -targetPower, ts: Date.now() }),
-                ...(wasCommissioned ? { modmin_count: admin.firestore.FieldValue.increment(-1) } : {})
+                members_count: firestore_1.FieldValue.increment(-1),
+                ...(wasCommissioned ? { modmin_count: firestore_1.FieldValue.increment(-1) } : {})
             });
-            break;
-        case 'BESTOW_BANNERMAN':
-            batch.update(targetRef, { role: 'Bannerman', isBannerman: true });
-            break;
-        case 'BESTOW_KNIGHT':
-            batch.update(targetRef, { role: 'Knight', isBannerman: false });
             break;
     }
     await batch.commit();

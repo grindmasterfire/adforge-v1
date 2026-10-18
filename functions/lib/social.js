@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.bestowRank = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -23,95 +24,68 @@ exports.bestowRank = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
     }
     const callerUid = request.auth.uid;
-    const { crewId, targetUid, newRole } = request.data;
+    const { crewId, targetUid, newRole } = request.data || {};
     if (!crewId || !targetUid || !newRole) {
         throw new https_1.HttpsError('invalid-argument', 'Missing required parameters [crewId, targetUid, newRole].');
     }
     const db = admin.firestore();
-    // 2. Classify role type - Commissioned roles are Mod, Admin, Founder
-    const commissionedRoles = ['Mod', 'Admin', 'Founder']; // Canon (Bug #50 Correction): Purged 'King' since it is a dead role and does not exist in real Firestore user documents.
-    const isCommissionedTarget = commissionedRoles.includes(newRole);
-    // 3. Verify the crew document exists
-    const crewRef = db.collection('crews').doc(crewId);
-    const crewSnap = await crewRef.get();
-    if (!crewSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'The specified crew does not exist.');
-    }
-    // 4. Read caller's document and confirm they belong to the crew and have sufficient authority (weight >= 80)
-    const callerRef = db.collection('users').doc(callerUid);
-    const callerSnap = await callerRef.get();
-    if (!callerSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Caller user document does not exist.');
-    }
-    const callerData = callerSnap.data() || {};
-    if (callerData.crew_id !== crewId) {
-        throw new https_1.HttpsError('permission-denied', 'Caller does not belong to the target crew.');
-    }
     const RANK_WEIGHTS = {
-        'Founder': 100, 'King': 100, 'Sergeant': 90, 'Admin': 80, 'Mod': 70, 'Knight': 60, 'Bannerman': 50, 'Acolyte': 10
+        'Founder': 100, 'Sergeant': 90, 'Admin': 80, 'Mod': 70, 'Acolyte': 10
     };
-    const callerRole = callerData.role || 'Acolyte';
-    const callerWeight = RANK_WEIGHTS[callerRole] || 10;
-    if (callerWeight < 80) {
-        throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to execute promotion.');
+    // Bestowable crew ranks only. Founder moves by deed transfer; Knight and
+    // Bannerman are earned nightly by stake (vanguard.ts), never handed out.
+    const BESTOWABLE = ['Sergeant', 'Admin', 'Mod', 'Acolyte'];
+    if (typeof newRole !== 'string' || !BESTOWABLE.includes(newRole)) {
+        throw new https_1.HttpsError('invalid-argument', 'That rank cannot be bestowed.');
     }
-    // Enforce Founder-only gate for Sergeant promotions
-    if (newRole === 'Sergeant' && callerRole !== 'Founder') {
-        throw new https_1.HttpsError('permission-denied', 'Only Founders can bestow the Sergeant rank.');
+    if (callerUid === targetUid) {
+        throw new https_1.HttpsError('invalid-argument', 'Cannot change your own rank.');
     }
-    // 5. Read target user details to trace previous commissioned status for counter maintenance
+    const commissionedRoles = ['Mod', 'Admin', 'Founder'];
+    const crewRef = db.collection('crews').doc(crewId);
+    const callerRef = db.collection('users').doc(callerUid);
     const targetRef = db.collection('users').doc(targetUid);
-    const targetSnap = await targetRef.get();
-    if (!targetSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Target user document does not exist.');
-    }
-    const targetData = targetSnap.data() || {};
-    if (targetData.crew_id !== crewId) {
-        throw new https_1.HttpsError('permission-denied', 'Target user does not belong to the target crew.');
-    }
-    const previousRole = targetData.role || 'Acolyte';
-    const wasCommissionedTarget = commissionedRoles.includes(previousRole);
-    const batch = db.batch();
-    // 6. Enforce Quota at Crew Tier for Commissioned Roles
-    if (isCommissionedTarget) {
-        // Fetch all users currently possessing a commissioned role in this crew
-        const usersQuery = await db.collection('users')
-            .where('crew_id', '==', crewId)
-            .where('role', 'in', commissionedRoles)
-            .get();
-        let commissionedCount = usersQuery.size;
-        // Adjust count dynamically if the target is transitioning into the commissioned tier
-        if (!wasCommissionedTarget) {
-            commissionedCount += 1;
+    // One transaction: the 40% count and the write can't race another promotion
+    await db.runTransaction(async (tx) => {
+        const [crewSnap, callerSnap, targetSnap] = await Promise.all([tx.get(crewRef), tx.get(callerRef), tx.get(targetRef)]);
+        if (!crewSnap.exists)
+            throw new https_1.HttpsError('not-found', 'The specified crew does not exist.');
+        const caller = callerSnap.data() || {};
+        const target = targetSnap.data() || {};
+        if (caller.crew_id !== crewId || target.crew_id !== crewId) {
+            throw new https_1.HttpsError('permission-denied', 'Both members must belong to this crew.');
         }
-        // Canon (Bug #52): Universal Commissioned Ratio is
-        // floor(member_count * 0.4) — not a power law.
-        // member_count is the live headcount of users in this crew.
-        const membersSnap = await db.collection('users')
-            .where('crew_id', '==', crewId)
-            .get();
-        const memberCount = membersSnap.size;
-        const modminLimit = Math.floor(memberCount * 0.4);
-        if (commissionedCount > modminLimit) {
-            throw new https_1.HttpsError('resource-exhausted', `QUOTA_REACHED — Commissioned ratio at capacity. Current: ${commissionedCount}/${modminLimit} (floor(${memberCount} * 0.4))`);
+        const callerRole = caller.role || 'Acolyte';
+        const callerWeight = RANK_WEIGHTS[callerRole] || 10;
+        const targetWeight = RANK_WEIGHTS[target.role || 'Acolyte'] || 10;
+        if (callerWeight < 80)
+            throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to execute promotion.');
+        if (newRole === 'Sergeant' && callerRole !== 'Founder') {
+            throw new https_1.HttpsError('permission-denied', 'Only Founders can bestow the Sergeant rank.');
         }
-        // Maintain modmin_count counter atomically on crew doc
-        if (!wasCommissionedTarget) {
-            batch.update(crewRef, { modmin_count: admin.firestore.FieldValue.increment(1) });
+        // Only ranks strictly below your own, and only on members below you —
+        // an Admin can't mint Admins or demote a peer, the Founder, or a Sergeant
+        if ((RANK_WEIGHTS[newRole] || 10) >= callerWeight || targetWeight >= callerWeight) {
+            throw new https_1.HttpsError('permission-denied', 'You can only bestow ranks below your own, on members below you.');
         }
-    }
-    else {
-        // Target is being set to a non-commissioned role; decrement the counter if they were previously commissioned
-        if (wasCommissionedTarget) {
-            batch.update(crewRef, { modmin_count: admin.firestore.FieldValue.increment(-1) });
+        const wasCommissioned = commissionedRoles.includes(target.role || 'Acolyte');
+        const isCommissioned = commissionedRoles.includes(newRole);
+        if (isCommissioned && !wasCommissioned) {
+            // Canon (Bug #50/#52): commissioned seats (Mod/Admin/Founder) ≤ floor(members × 0.4)
+            const members = await tx.get(db.collection('users').where('crew_id', '==', crewId));
+            const commissioned = members.docs.filter(d => commissionedRoles.includes(d.data().role)).length + 1;
+            const limit = Math.floor(members.size * 0.4);
+            if (commissioned > limit) {
+                throw new https_1.HttpsError('resource-exhausted', `QUOTA_REACHED — Commissioned ratio at capacity. Current: ${commissioned}/${limit} (floor(${members.size} * 0.4))`);
+            }
+            tx.update(crewRef, { modmin_count: firestore_1.FieldValue.increment(1) });
         }
-    }
-    // 7. Write clean atomic updates for the target user state
-    batch.update(targetRef, {
-        role: newRole,
-        isBannerman: newRole === 'Bannerman'
+        else if (!isCommissioned && wasCommissioned) {
+            tx.update(crewRef, { modmin_count: firestore_1.FieldValue.increment(-1) });
+        }
+        // Rank only: Vanguard flags (isKnight/isBannerman) are the census's, not ours
+        tx.update(targetRef, { role: newRole });
     });
-    await batch.commit();
     return { success: true };
 });
 //# sourceMappingURL=social.js.map

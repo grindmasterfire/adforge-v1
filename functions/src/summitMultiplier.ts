@@ -26,8 +26,10 @@ export function calculateSummitMultiplier(days: number, refPoints: number, inCre
 
 /** Crew production over the last 30 days, from the crew's power_log entries. */
 export function rollingCrewPower(crewData: FirebaseFirestore.DocumentData | undefined, nowMs: number): number {
-  const powerLog: { power: number; ts: number }[] = crewData?.power_log || [];
-  if (powerLog.length === 0) return Math.max(0, crewData?.total_power || 0);
+  // Legacy crews with no log at all fall back to total_power; an empty log means
+  // nothing banked in 30 days (a quiet crew is 0, not its lifetime total)
+  if (!Array.isArray(crewData?.power_log)) return Math.max(0, crewData?.total_power || 0);
+  const powerLog: { power: number; ts: number }[] = crewData.power_log;
   const sum = powerLog
     .filter(e => e.ts >= nowMs - THIRTY_DAYS_MS)
     .reduce((acc, e) => acc + (Number(e.power) || 0), 0);

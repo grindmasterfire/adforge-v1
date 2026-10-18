@@ -96,8 +96,6 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
         return;
       }
 
-      // Canon (Bug #50 Correction): Purged 'King' as it is a decommissioned legacy status
-      const commissionedRoles = ['Mod', 'Admin', 'Founder'];
 
       if (act === 'BESTOW_RANK' || act === 'PROMOTE') {
         if (!(RANK_WEIGHTS[acolyte.role] >= 80)) return;
@@ -110,35 +108,10 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
           throw new Error('UNAUTHORIZED — Only Founders can bestow the Sergeant rank.');
         }
 
-        const isCommissioned = commissionedRoles.includes(rankToBestow);
-
-        if (isCommissioned || rankToBestow === 'Sergeant') {
-          if (isCommissioned) {
-            // Canon (Bug #52): Universal Commissioned Ratio is
-            // floor(members_count * 0.4).
-            // Use crew.members_count from the crew document.
-            // Server has final authority — this is a client-side
-            // sanity check only.
-            const memberCount = crew?.members_count || 0;
-            const calculatedCeiling = Math.floor(memberCount * 0.4);
-            const currentModminCount = crew?.modmin_count || 0;
-
-            if (currentModminCount >= calculatedCeiling) {
-              throw new Error(`QUOTA_REACHED — Commissioned ratio at capacity: ${currentModminCount}/${calculatedCeiling} (floor(${memberCount} * 0.4))`);
-            }
-          }
-
-          // Rule (Bug #50): Commissioned promotions and Sergeant MUST route exclusively to the Cloud Function
-          await callFunction('bestowRank', {
-            crewId: acolyte.crew_id,
-            targetUid,
-            newRole: rankToBestow
-          });
-        } else {
-          // Non-commissioned (Bannerman/Knight) — server-side, see crewModAction below.
-          const crewAction = rankToBestow === 'Bannerman' ? 'BESTOW_BANNERMAN' : 'BESTOW_KNIGHT';
-          await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: crewAction });
-        }
+        // Every rank change (Mod/Admin/Sergeant, or back to Acolyte) goes to bestowRank,
+        // which enforces the 40% cap and rank order. Demote-to-Acolyte used to fall
+        // through to BESTOW_KNIGHT and mint a permanent Knight.
+        await callFunction('bestowRank', { crewId: acolyte.crew_id, targetUid, newRole: rankToBestow });
         return;
       }
 
