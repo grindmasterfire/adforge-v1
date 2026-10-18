@@ -1,8 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.completeBreadloopSession = exports.closeBreadloopWindow = void 0;
+exports.closeBreadloopWindow = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
-const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -25,12 +24,18 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
     schedule: 'every 10 minutes',
 }, async () => {
     const db = admin.firestore();
-    const now = admin.firestore.Timestamp.now();
-    // Find all OPEN windows whose end time has passed
+    // window_end is curtain time — the show (75s theater + liveness) runs AFTER it.
+    // Drawing at window_end closed every window before any seat could pass
+    // liveness, so no one was ever eligible. Wait out a grace period first;
+    // the client stops launching shows at 3 min (CLIENT_SHOW_GRACE_MS) and the
+    // last liveness check is accepted at 330s (breadloopRecord.ts).
+    const SHOW_GRACE_MS = 6 * 60 * 1000;
+    const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - SHOW_GRACE_MS);
+    // Find all OPEN windows whose show grace period has fully elapsed
     const expiredWindows = await db
         .collection('breadloop_windows')
         .where('status', '==', 'OPEN')
-        .where('window_end', '<=', now)
+        .where('window_end', '<=', cutoff)
         .get();
     if (expiredWindows.empty)
         return;
@@ -134,16 +139,5 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
         await batch.commit();
     }
     return;
-});
-/**
- * completeBreadloopSession (STUB)
- * Purpose: STUB — rebuilt in Sprint 8 Pass 1 group model.
- * Old solo-session model sunset. closeBreadloopWindow now
- * handles all settlement.
- * Canon Reference: Breadloop V2 Group Model — Pass 1.
- */
-exports.completeBreadloopSession = (0, https_1.onCall)(async (request) => {
-    // OLD BREADLOOP SUNSET — solo model replaced by group windows
-    throw new https_1.HttpsError('unimplemented', 'completeBreadloopSession sunset. See closeBreadloopWindow.');
 });
 //# sourceMappingURL=breadloopClose.js.map

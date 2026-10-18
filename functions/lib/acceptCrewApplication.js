@@ -64,16 +64,27 @@ exports.acceptCrewApplication = (0, https_1.onCall)(async (request) => {
     }
     const applicationData = applicationSnap.data() || {};
     const applicantUid = applicationData.uid;
-    const applicantPower = applicationData.power || 0;
     if (!applicantUid) {
         throw new https_1.HttpsError('failed-precondition', 'Application document is missing a uid field.');
     }
-    // 5. Atomic batch: induct the applicant, remove the application, update crew totals
+    // Power comes from the applicant's server-owned profile, never the application
+    // form (applicant-written — trusting it let anyone inflate crew total_power).
     const applicantRef = db.collection('users').doc(applicantUid);
+    const applicantSnap = await applicantRef.get();
+    if (!applicantSnap.exists) {
+        throw new https_1.HttpsError('not-found', 'Applicant profile not found.');
+    }
+    const applicant = applicantSnap.data() || {};
+    if (applicant.crew_id) {
+        throw new https_1.HttpsError('failed-precondition', 'Applicant is already in a crew.');
+    }
+    const applicantPower = Math.max(0, Math.floor(applicant.power || 0));
+    // 5. Atomic batch: induct the applicant, remove the application, update crew totals
     const batch = db.batch();
     batch.update(applicantRef, {
         crew_id: crewId,
-        role: 'Acolyte'
+        role: 'Acolyte',
+        clan_id: crewSnap.data()?.clan_id || null // new member inherits the crew's clan
     });
     batch.delete(applicationRef);
     batch.update(crewRef, {

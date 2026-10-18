@@ -21,66 +21,62 @@ export const forgeNewCrew = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Missing or invalid crew name.');
   }
 
+  const trimmedName = name.trim().slice(0, 40); // display-safe cap
   const db = admin.firestore();
   const userRef = db.collection('users').doc(callerUid);
-  const userSnap = await userRef.get();
-
-  if (!userSnap.exists) {
-    throw new HttpsError('not-found', 'User document does not exist.');
-  }
-
-  const userData = userSnap.data() || {};
-  const walletBalance = userData.wallet_balance || 0;
-  const crewsForgedTotal = userData.crews_forged_total || 0;
-  const power = userData.power || 0;
-
-  const rawCost = 20000 + (crewsForgedTotal * 5000);
-  const forgeCost = Math.floor(rawCost);
-
-  if (walletBalance < forgeCost) {
-    throw new HttpsError(
-      'failed-precondition',
-      `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (${walletBalance}/${forgeCost})`
-    );
-  }
-
   const crewRef = db.collection('crews').doc();
   const transactionRef = userRef.collection('transactions').doc();
-  const trimmedName = name.trim();
 
-  const batch = db.batch();
+  // Transaction, not batch: balance check and debit must be atomic, or two
+  // concurrent calls could both pass the check and overdraw the wallet.
+  await db.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) {
+      throw new HttpsError('not-found', 'User document does not exist.');
+    }
+    const userData = userSnap.data() || {};
+    if (userData.crew_id) {
+      throw new HttpsError('failed-precondition', 'You are already in a crew.');
+    }
+    const walletBalance = userData.wallet_balance || 0;
+    const crewsForgedTotal = userData.crews_forged_total || 0;
+    const power = Math.max(0, Math.floor(userData.power || 0));
+    const forgeCost = Math.floor(20000 + (crewsForgedTotal * 5000));
+    if (walletBalance < forgeCost) {
+      throw new HttpsError(
+        'failed-precondition',
+        `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (${walletBalance}/${forgeCost})`
+      );
+    }
 
-  batch.set(crewRef, {
-    name: trimmedName,
-    founder_id: callerUid,
-    handshake_status: 'NULL',
-    pending_recipient_id: null,
-    expiry: null,
-    status: 'ACTIVE',
-    members_count: 1,
-    total_power: power,
-    kings_count: 1,
-    power_log: [{ power: power, ts: Date.now() }],
-    modmin_count: 0
+    tx.set(crewRef, {
+      name: trimmedName,
+      founder_id: callerUid,
+      handshake_status: 'NULL',
+      pending_recipient_id: null,
+      expiry: null,
+      status: 'ACTIVE',
+      members_count: 1,
+      total_power: power,
+      kings_count: 1,
+      power_log: [{ power: power, ts: Date.now() }],
+      modmin_count: 0
+    });
+    tx.update(userRef, {
+      crew_id: crewRef.id,
+      role: 'Founder',
+      crews_forged_total: admin.firestore.FieldValue.increment(1),
+      wallet_balance: admin.firestore.FieldValue.increment(-forgeCost)
+    });
+    tx.set(transactionRef, {
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      type: 'SYSTEM',
+      delta: -forgeCost,
+      message: `[CREW_FORGE] - CREW FORGED: ${trimmedName}`,
+      ledger_impact: 'WALLET',
+      settled: true
+    });
   });
-
-  batch.update(userRef, {
-    crew_id: crewRef.id,
-    role: 'Founder',
-    crews_forged_total: admin.firestore.FieldValue.increment(1),
-    wallet_balance: admin.firestore.FieldValue.increment(-forgeCost)
-  });
-
-  batch.set(transactionRef, {
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
-    type: 'SYSTEM',
-    delta: -forgeCost,
-    message: `[CREW_FORGE] - CREW FORGED: ${trimmedName}`,
-    ledger_impact: 'WALLET',
-    settled: true
-  });
-
-  await batch.commit();
 
   return { success: true, crewId: crewRef.id };
 });

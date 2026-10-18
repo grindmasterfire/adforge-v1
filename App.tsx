@@ -14,6 +14,8 @@ import Crews from './components/Crews/Crews';
 import Clans from './components/Clans';
 import Worldwall from './components/Worldwall';
 import Atmosphere from './components/shared/Atmosphere';
+import { BreadloopCurtainBanner } from './components/shared/BreadloopCurtainBanner';
+import { PortraitGuard } from './components/shared/PortraitGuard';
 
 const App: React.FC = () => {
   const { view, loading } = useBrain();
@@ -29,8 +31,8 @@ const App: React.FC = () => {
         <div className="absolute inset-x-0 bottom-0 h-96 bg-gradient-to-t from-[#800000]/15 to-transparent z-0" />
         
         {/* INDUSTRIAL COMPLIANCE AND SECURITY HUD FRAME */}
-        <div className="absolute top-6 left-6 text-white/20 text-[10px] tracking-widest" id="sync-hud-sec">[ AUDIT: LIVE_SYNC ]</div>
-        <div className="absolute top-6 right-6 text-white/20 text-[10px] tracking-widest" id="sync-hud-database">[ NET: ENTERPRISE_LEDGER ]</div>
+        <div className="absolute top-6 left-6 text-white/60 text-[10px] tracking-widest" id="sync-hud-sec">[ AUDIT: LIVE_SYNC ]</div>
+        <div className="absolute top-6 right-6 text-white/60 text-[10px] tracking-widest" id="sync-hud-database">[ NET: ENTERPRISE_LEDGER ]</div>
         <div className="absolute bottom-6 left-6 text-[#FF6D00]/40 text-[10px] tracking-widest" id="sync-hud-status">[ STATUS: DOCKING_GATEWAYS_SECURE ]</div>
         <div className="absolute bottom-6 right-6 text-[#FFD600]/40 text-[10px] tracking-widest" id="sync-hud-platform">[ SYSTEM: COOP_V1.3 ]</div>
 
@@ -77,10 +79,8 @@ const App: React.FC = () => {
   }
 
   const isDashboard = view === ViewState.MAINNAV;
-  const winMarquee = "[ RECENT BREADLOOP WINS: ALIAS_01 +500 COINS ] [ ALIAS_42 +1200 COINS ] [ ALIAS_PROTOTYPE +2500 COINS ] ";
   // Copy pass: internal "GEMBOT INTEL"/"NODE" identifiers replaced with user-facing marquee text
   const intelMarquee = "[ PLATFORM ONLINE ] [ RAFFLES ACTIVE ] [ OFFERWALL SYNC ] ";
-  const offerwallMarquee = "[ OFFERWALL COMPLETION: CREW_EPSILON +250,000 COINS ] [ CLAN_VOID +100,000 COINS ] [ UNIT_ALPHA +450,000 COINS ] ";
 
   return (
     <div className="h-screen overflow-hidden flex flex-col font-sans relative">
@@ -90,19 +90,18 @@ const App: React.FC = () => {
       {/* TACTICAL TICKER STACK - DASHBOARD ONLY */}
       {isDashboard && (
         <div className="shrink-0 z-10 border-b border-white/5 bg-black/10 pt-4 pb-2">
-          <div className="marquee-row text-white font-mono">
-            <div className="animate-marquee" style={{ animationDuration: '15s' }}>{winMarquee}</div>
-          </div>
+          {/* Fabricated win/completion tickers removed — restore only when fed by real ledger data */}
           <div className="marquee-row text-[#FFFF00] font-mono">
             <div className="animate-marquee" style={{ animationDuration: '25s' }}>{intelMarquee}</div>
-          </div>
-          <div className="marquee-row text-[#FF5E00] font-mono">
-            <div className="animate-marquee" style={{ animationDuration: '40s' }}>{offerwallMarquee}</div>
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-hidden relative z-10">
+      <BreadloopCurtainBanner />
+      <PortraitGuard />
+
+      {/* No z-index here: it would trap every full-screen modal below the banner */}
+      <div className="flex-1 overflow-hidden relative">
         {isDashboard ? <MainNav /> : (
           <div className="h-full w-full">
             {view === ViewState.WALLETANDPROFILE && <WalletAndProfile />}

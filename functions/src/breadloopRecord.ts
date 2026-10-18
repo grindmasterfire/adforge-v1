@@ -47,6 +47,25 @@ export const recordLivenessPassed = onCall(
       'not-found', 'Seat not found for this window.'
     );
   }
+  // Repeat calls must not mint a second AMOE ticket
+  if (seatSnap.data()?.liveness_passed === true) {
+    return { ok: true };
+  }
+
+  // The check opens slot 3 of 5 (120s into the 5 x 60s show), which starts at
+  // window_end (curtain). Accept 90s-330s after curtain (30s slack for phone clock skew): the client may launch
+  // the show up to 3 min late (CLIENT_SHOW_GRACE_MS), the check lands 120s into
+  // it plus up to 15s to answer, and closeBreadloopWindow draws at 6 min.
+  const windowSnap = await db.collection('breadloop_windows').doc(windowId).get();
+  const windowData = windowSnap.data();
+  const curtainMs = windowData?.window_end?.toMillis ? windowData.window_end.toMillis() : 0;
+  const sinceCurtain = Date.now() - curtainMs;
+  if (!curtainMs || windowData?.status !== 'OPEN') {
+    throw new HttpsError('failed-precondition', 'This Breadloop is not running.');
+  }
+  if (sinceCurtain < 90 * 1000 || sinceCurtain > 330 * 1000) {
+    throw new HttpsError('failed-precondition', 'Liveness check is outside the show window.');
+  }
 
   // Mark liveness as passed — required for raffle eligibility
   await seatRef.update({ liveness_passed: true });

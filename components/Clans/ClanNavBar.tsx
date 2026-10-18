@@ -6,7 +6,6 @@ interface ClanNavBarProps {
   activeTab: ClanViewTab;
   onTabChange: (tab: ClanViewTab) => void;
   viewerWeight: number;
-  isArchitect: boolean;
   onShowCharter: () => void;
 }
 
@@ -19,7 +18,6 @@ export const ClanNavBar: React.FC<ClanNavBarProps> = ({
   activeTab, 
   onTabChange, 
   viewerWeight, 
-  isArchitect, 
   onShowCharter 
 }) => {
   const tabs: { id: ClanViewTab; label: string; minWeight?: number }[] = [
@@ -38,7 +36,7 @@ export const ClanNavBar: React.FC<ClanNavBarProps> = ({
       <div className="grid grid-cols-4 gap-1 w-full">
         {tabs.map(tab => {
           const isGated = tab.minWeight ? viewerWeight < tab.minWeight : false;
-          const isDisabled = (isGated && !isArchitect);
+          const isDisabled = isGated;
           const isActive = activeTab === tab.id;
           
           return (
@@ -46,7 +44,7 @@ export const ClanNavBar: React.FC<ClanNavBarProps> = ({
               key={tab.id} 
               onClick={() => onTabChange(tab.id)} 
               disabled={isDisabled} 
-              className={`py-2 px-1 rounded-[4px] text-[8px] font-black uppercase tracking-wider transition-all text-center border ${isActive ? 'bg-[#FFF200] text-black border-[#FFF200] shadow-[0_0_10px_rgba(255,242,0,0.2)]' : 'bg-white/5 text-white/40 border-white/5 hover:bg-white/10 hover:text-white'} ${isDisabled ? 'opacity-20 cursor-not-allowed' : ''}`}
+              className={`py-2 px-1 rounded-[4px] text-[8px] font-black uppercase tracking-wider transition-all text-center border ${isActive ? 'bg-[#FFF200] text-black border-[#FFF200] shadow-[0_0_10px_rgba(255,242,0,0.2)]' : 'bg-white/5 text-white/75 border-white/5 hover:bg-white/10 hover:text-white'} ${isDisabled ? 'opacity-20 cursor-not-allowed' : ''}`}
             >
               {tab.label}
             </button>

@@ -30,14 +30,14 @@ export const ClanRegistrySection: React.FC<ClanRegistrySectionProps> = ({
       <div className="flex border-b border-white/5 bg-black/20 rounded-t-[12px] overflow-hidden">
         <button 
           onClick={() => setRegistryMode('BROWSE')}
-          className={`flex-1 py-4 text-[9px] font-black uppercase tracking-[0.25em] transition-all font-mono ${registryMode === 'BROWSE' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/30 hover:text-white'}`}
+          className={`flex-1 py-4 text-[9px] font-black uppercase tracking-[0.25em] transition-all font-mono ${registryMode === 'BROWSE' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/65 hover:text-white'}`}
           id={btnBrowseId}
         >
           BROWSE ALLIANCES
         </button>
         <button 
           onClick={() => setRegistryMode('FORGE')}
-          className={`flex-1 py-4 text-[9px] font-black uppercase tracking-[0.25em] transition-all font-mono ${registryMode === 'FORGE' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/30 hover:text-white'}`}
+          className={`flex-1 py-4 text-[9px] font-black uppercase tracking-[0.25em] transition-all font-mono ${registryMode === 'FORGE' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/65 hover:text-white'}`}
           id={btnForgeId}
         >
           FORGE NEW FEDERATION

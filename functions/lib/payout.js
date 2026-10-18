@@ -29,11 +29,12 @@ exports.executePayout = (0, https_1.onCall)(async (request) => {
     const uid = request.auth.uid;
     const { method, coinAmount } = request.data || {};
     // 2. Validate input parameters
-    if (typeof method !== 'string' || !method) {
+    const PAYOUT_METHODS = ['PAYPAL', 'VENMO', 'CASHAPP', 'GOOGLE_PLAY'];
+    if (typeof method !== 'string' || !PAYOUT_METHODS.includes(method)) {
         throw new https_1.HttpsError('invalid-argument', 'A valid payout method is required.');
     }
-    if (typeof coinAmount !== 'number' || isNaN(coinAmount)) {
-        throw new https_1.HttpsError('invalid-argument', 'A valid coin amount is required.');
+    if (typeof coinAmount !== 'number' || !Number.isInteger(coinAmount)) {
+        throw new https_1.HttpsError('invalid-argument', 'Coin amount must be a whole number.');
     }
     // 3. Enforce payout threshold (5000 minimum)
     const PAYOUT_MIN = 5000;
@@ -52,10 +53,10 @@ exports.executePayout = (0, https_1.onCall)(async (request) => {
     }
     const userData = userSnap.data();
     const currentBalance = userData.wallet_balance || 0;
-    const isUserArchitect = userData.isArchitect === true;
     // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
     const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
-    if (constructionPhase && !isUserArchitect) {
+    // No account is exempt: the lock applies to every user while construction_phase is on.
+    if (constructionPhase) {
         throw new https_1.HttpsError('failed-precondition', 'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available');
     }
     // 5. Enforce sufficient funds check server-side
@@ -70,31 +71,37 @@ exports.executePayout = (0, https_1.onCall)(async (request) => {
         usdAmount = Math.floor(usdAmountBase * 1.10);
     }
     try {
-        // 6. Create an atomic write batch to commit changes
-        const batch = db.batch();
-        // Decrement wallet_balance by coinAmount
-        batch.update(userRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(-coinAmount)
+        // 6. One transaction: re-read the balance and debit atomically, so two
+        // concurrent payout requests can't both pass the funds check.
+        await db.runTransaction(async (batch) => {
+            const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+            if (freshBalance < coinAmount) {
+                throw new https_1.HttpsError('failed-precondition', 'PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY');
+            }
+            // Decrement wallet_balance by coinAmount
+            batch.update(userRef, {
+                wallet_balance: admin.firestore.FieldValue.increment(-coinAmount)
+            });
+            // Write a PAYOUT transaction to /users/{uid}/transactions
+            const txRef = userRef.collection('transactions').doc();
+            batch.set(txRef, {
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                type: 'PAYOUT',
+                delta: -coinAmount,
+                usdValue: usdAmount,
+                method,
+                message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
+                ledger_impact: 'WALLET',
+                settled: true
+            });
         });
-        // Write a PAYOUT transaction to /users/{uid}/transactions
-        const txRef = userRef.collection('transactions').doc();
-        batch.set(txRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'PAYOUT',
-            delta: -coinAmount,
-            usdValue: usdAmount,
-            method,
-            message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
-            ledger_impact: 'WALLET',
-            settled: true
-        });
-        // 7. Commit batch atomically
-        await batch.commit();
         return {
             success: true
         };
     }
     catch (error) {
+        if (error instanceof https_1.HttpsError)
+            throw error; // e.g. funds re-check failed in the transaction
         logger.error('Error updating ledger balance during payout extraction:', error);
         throw new https_1.HttpsError('internal', 'An internal error occurred during ledger balance update.');
     }

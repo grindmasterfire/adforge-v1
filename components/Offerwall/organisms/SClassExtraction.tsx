@@ -36,7 +36,7 @@ const SClassExtraction: React.FC = () => {
             
             <div className="flex justify-between items-start z-10">
               <div className="flex flex-col">
-                <span className="text-[9px] text-white/20 uppercase font-black tracking-widest mb-1">{matrix.id}</span>
+                <span className="text-[9px] text-white/60 uppercase font-black tracking-widest mb-1">{matrix.id}</span>
                 <h3 className="text-xl font-black text-white uppercase tracking-wider group-hover:text-[#FFD600] transition-colors">{matrix.name}</h3>
               </div>
               {matrix.hasOfferwall && (

@@ -32,30 +32,42 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
     const uid = request.auth.uid;
     const db = admin.firestore();
     const now = new Date();
-    // — Eligibility check: read user document —
+    // — Eligibility + reservation in ONE transaction —
+    // Checking cooldown/cap and burning them atomically means two concurrent
+    // confirms can't both pass and claim two seats (each seat adds platform-funded
+    // coins to the pot). Everything below runs only after the reservation commits.
     const userRef = db.collection('users').doc(uid);
-    const userSnap = await userRef.get();
-    if (!userSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'User profile not found.');
-    }
-    const userData = userSnap.data() || {};
-    const lastBreadloopAt = userData.last_breadloop_at;
-    const breadloopToday = userData.breadloop_today || 0;
-    // — 4-hour cooldown enforcement —
     const COOLDOWN_MS = 4 * 60 * 60 * 1000;
-    if (lastBreadloopAt) {
-        const lastMs = lastBreadloopAt.toMillis
-            ? lastBreadloopAt.toMillis()
-            : new Date(lastBreadloopAt).getTime();
-        if (Date.now() < lastMs + COOLDOWN_MS) {
-            const nextAvailable = new Date(lastMs + COOLDOWN_MS).toISOString();
-            throw new https_1.HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
+    await db.runTransaction(async (tx) => {
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists) {
+            throw new https_1.HttpsError('not-found', 'User profile not found.');
         }
-    }
-    // — Daily cap enforcement (6 sessions per day) —
-    if (breadloopToday >= 6) {
-        throw new https_1.HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
-    }
+        const userData = userSnap.data() || {};
+        const lastBreadloopAt = userData.last_breadloop_at;
+        if (lastBreadloopAt) {
+            const lastMs = lastBreadloopAt.toMillis
+                ? lastBreadloopAt.toMillis()
+                : new Date(lastBreadloopAt).getTime();
+            if (Date.now() < lastMs + COOLDOWN_MS) {
+                const nextAvailable = new Date(lastMs + COOLDOWN_MS).toISOString();
+                throw new https_1.HttpsError('failed-precondition', `COOLDOWN_ACTIVE — next eligible at ${nextAvailable}`);
+            }
+        }
+        // breadloop_today counts only sessions on breadloop_day (UTC date); a new day
+        // starts from 0. Without the day stamp the "daily" cap never reset.
+        const todayUtc = new Date().toISOString().slice(0, 10);
+        const countToday = userData.breadloop_day === todayUtc ? (userData.breadloop_today || 0) : 0;
+        if (countToday >= 6) {
+            throw new https_1.HttpsError('failed-precondition', 'DAILY_CAP_REACHED — resets at midnight UTC');
+        }
+        // Burn the 4-hour clock and count today's session up front
+        tx.update(userRef, {
+            last_breadloop_at: admin.firestore.FieldValue.serverTimestamp(),
+            breadloop_today: countToday + 1,
+            breadloop_day: todayUtc
+        });
+    });
     // — Derive current window ID and timestamps —
     const windowId = (0, breadloopUtils_1.getWindowId)(now);
     const windowStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours(), Math.floor(now.getUTCMinutes() / 10) * 10));
@@ -149,31 +161,24 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
     const sessionId = sessionRef.id;
     const sessionDate = now.toISOString().split('T')[0];
     const potPerSeat = await (0, breadloopUtils_1.getPotPerSeat)(db);
-    // Create or update window document atomically
+    // Create-or-increment in one merge write: two first seats landing together
+    // used to both "create" the window, losing one seat's count and pot share.
     const windowSnap = await windowRef.get();
-    if (!windowSnap.exists) {
-        // First seat creates the window
-        batch.set(windowRef, {
-            window_id: windowId,
-            window_start: admin.firestore.Timestamp.fromDate(windowStart),
-            window_end: admin.firestore.Timestamp.fromDate(windowEnd),
-            status: 'OPEN',
-            seat_count: 1,
-            pot_coins: potPerSeat,
+    batch.set(windowRef, {
+        window_id: windowId,
+        window_start: admin.firestore.Timestamp.fromDate(windowStart),
+        window_end: admin.firestore.Timestamp.fromDate(windowEnd),
+        status: 'OPEN',
+        seat_count: admin.firestore.FieldValue.increment(1),
+        pot_coins: admin.firestore.FieldValue.increment(potPerSeat),
+        ...(windowSnap.exists ? {} : {
             winner_uid: null,
             prize_coins: 0,
             vault_coins: 0,
             platform_coins: 0,
             created_at: admin.firestore.FieldValue.serverTimestamp()
-        });
-    }
-    else {
-        // Subsequent seats increment counters
-        batch.update(windowRef, {
-            seat_count: admin.firestore.FieldValue.increment(1),
-            pot_coins: admin.firestore.FieldValue.increment(potPerSeat)
-        });
-    }
+        })
+    }, { merge: true });
     // Write seat document
     batch.set(seatRef, {
         uid,
@@ -189,11 +194,6 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
         created_at: admin.firestore.FieldValue.serverTimestamp(),
         session_date: sessionDate,
         status: 'PENDING'
-    });
-    // Burn 4-hour clock and increment daily counter on user doc
-    batch.update(userRef, {
-        last_breadloop_at: admin.firestore.FieldValue.serverTimestamp(),
-        breadloop_today: admin.firestore.FieldValue.increment(1)
     });
     await batch.commit();
     return {

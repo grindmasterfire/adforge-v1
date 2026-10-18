@@ -1,7 +1,9 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { assertSeedLimits } from './raffleLimits';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
+import { isRoyaltyMember } from './royalty';
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -35,21 +37,15 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
-  if (typeof price !== 'number' || price < 1 || price > 1000) {
-    throw new HttpsError('invalid-argument', 'Price must be between 1 and 1,000 coins.');
-  }
-
   const validTypes = ['COMMON_ALLIANCE_DRUM', 'ROYALTY_ALLIANCE_DRUM', 'CAPPED', 'DAILY', 'WEEKLY', 'MEGA_21'];
   if (typeof type !== 'string' || !validTypes.includes(type)) {
     throw new HttpsError('invalid-argument', 'Invalid raffle type.');
   }
 
-  // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
-  // conversion already used elsewhere (payout.ts's COIN_VAL). Same floor as seedRaffle.
-  const MIN_SEED_STAKE = 1000;
-  if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
-    throw new HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
-  }
+  // Same 1-1,000 bounds as public drums; Royalty drums get the higher
+  // royalty ceiling (raffleLimits.ts)
+  assertSeedLimits(price, stake, type === 'ROYALTY_ALLIANCE_DRUM');
+
 
   const uid = request.auth.uid;
   const db = admin.firestore();
@@ -72,23 +68,14 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('failed-precondition', 'MEMBER_GATEPLAY_FAILURE: You do not belong to any alliance.');
   }
 
-  if (type === 'ROYALTY_ALLIANCE_DRUM') {
-    const isKnight = !!userData.isKnight;
-    const isBannerman = !!userData.isBannerman;
-    if (!isKnight && !isBannerman) {
-      throw new HttpsError(
-        'permission-denied',
-        'VANGUARD_RESTRICTION: Royalty drums require Vanguard status (Knight or Bannerman).'
-      );
-    }
+  if (type === 'ROYALTY_ALLIANCE_DRUM' && !isRoyaltyMember(userData)) {
+    throw new HttpsError(
+      'permission-denied',
+      'Royalty drums are for royalty only (Bannerman, Knight, Mod, Admin, Founder).'
+    );
   }
 
-  const walletBalance = userData.wallet_balance || 0;
-  const floorStake = Math.floor(stake);
-
-  if (walletBalance < floorStake) {
-    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
-  }
+  const floorStake = stake;
 
   let durationMs = 24 * 60 * 60 * 1000;
   if (type === 'COMMON_ALLIANCE_DRUM' || type === 'ROYALTY_ALLIANCE_DRUM') {
@@ -105,8 +92,13 @@ export const seedClanRaffle = onCall(async (request) => {
   const newRaffleId = generateRaffleId();
   const raffleRef = db.collection('clan_raffles').doc(newRaffleId);
 
-  const batch = db.batch();
-
+  // One transaction: re-check the balance and debit atomically, so two
+  // concurrent seeds can't both pass the check and overdraw the wallet.
+  await db.runTransaction(async (batch) => {
+  const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+  if (freshBalance < floorStake) {
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+  }
   batch.update(userRef, {
     wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
   });
@@ -150,8 +142,7 @@ export const seedClanRaffle = onCall(async (request) => {
     ledger_impact: 'WALLET',
     settled: true
   });
-
-  await batch.commit();
+  });
 
   return { success: true, raffleId: newRaffleId };
 });

@@ -61,12 +61,12 @@ export const MemberStrip: React.FC<MemberStripProps> = ({
                 <span className={`text-[9px] uppercase font-black tracking-wider ${rankColor}`}>{member.role}</span>
                 {member.isVanguard && (
                   <>
-                    <span className="text-white/20 text-[9px] font-mono">•</span>
-                    <span className="text-[9px] text-white/40 uppercase font-black italic">{member.vanguardType}</span>
+                    <span className="text-white/60 text-[9px] font-mono">•</span>
+                    <span className="text-[9px] text-white/75 uppercase font-black italic">{member.vanguardType}</span>
                   </>
                 )}
-                <span className="text-white/20 text-[9px] font-mono">•</span>
-                <span className="text-[9px] text-white/40 uppercase font-black font-mono">
+                <span className="text-white/60 text-[9px] font-mono">•</span>
+                <span className="text-[9px] text-white/75 uppercase font-black font-mono">
                   POWER: <span className="text-[#FFD700]">{member.power.toLocaleString()}</span>
                 </span>
              </div>
@@ -97,7 +97,7 @@ export const MemberStrip: React.FC<MemberStripProps> = ({
                 <button 
                   onClick={() => onMatrixAction(member.uid, member.isMuted ? 'UNMUTE' : 'MUTE')} 
                   className={`px-2 py-1 rounded-[4px] text-[7px] font-black uppercase transition-all ${
-                    member.isMuted ? 'bg-[#FFFF00] text-black shadow-[0_0_10px_rgba(255,255,0,0.2)]' : 'text-white/40 border border-white/10 hover:text-[#FFFF00]'
+                    member.isMuted ? 'bg-[#FFFF00] text-black shadow-[0_0_10px_rgba(255,255,0,0.2)]' : 'text-white/75 border border-white/10 hover:text-[#FFFF00]'
                   }`}
                 >
                   {member.isMuted ? 'UNMUTE' : 'MUTE'}
@@ -108,7 +108,7 @@ export const MemberStrip: React.FC<MemberStripProps> = ({
                   <button onClick={() => onMatrixAction(member.uid, 'SUMMONS')} className="text-[#FF5E00] text-[8px] uppercase font-black border border-[#FF5E00]/30 px-2 py-1 rounded hover:bg-[#FF5E00] hover:text-white transition-all shadow">SUMMONS</button>
                 )}
                 {canBoot && (
-                  <button onClick={() => onMatrixAction(member.uid, 'BOOT')} className="text-white/20 hover:text-[#D32F2F] transition-colors text-[8px] uppercase font-black tracking-wider hover:border-[#D32F2F] border border-transparent px-2 py-1">BOOT</button>
+                  <button onClick={() => onMatrixAction(member.uid, 'BOOT')} className="text-white/60 hover:text-[#D32F2F] transition-colors text-[8px] uppercase font-black tracking-wider hover:border-[#D32F2F] border border-transparent px-2 py-1">BOOT</button>
                 )}
               </div>
             </>

@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { assertSeedLimits } from './raffleLimits';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
 
@@ -58,27 +59,14 @@ export const seedRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
-  if (typeof price !== 'number' || price <= 0) {
-    throw new HttpsError('invalid-argument', 'Price must be greater than zero.');
+  // Price + stake bounds shared with seedClanRaffle (raffleLimits.ts)
+  assertSeedLimits(price, stake);
+
+  const SEEDABLE_TYPES = ['DAILY', 'DAILY_UNCAPPED', 'CAPPED', 'DAILY_CAPPED', 'WEEKLY', 'MEGA_21', 'MEGA', 'MEGA_UNCAPPED'];
+  if (typeof type !== 'string' || !SEEDABLE_TYPES.includes(type)) {
+    throw new HttpsError('invalid-argument', 'Unknown raffle type.');
   }
 
-  const maxPrice = 1000;
-
-  // Canon: ticket price limit
-  if (price > maxPrice) {
-    throw new HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
-  }
-
-  if (typeof type !== 'string' || !type) {
-    throw new HttpsError('invalid-argument', 'Raffle type is required.');
-  }
-
-  // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
-  // conversion already used elsewhere (payout.ts's COIN_VAL).
-  const MIN_SEED_STAKE = 1000;
-  if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
-    throw new HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
-  }
 
   const uid = request.auth.uid;
   const db = admin.firestore();
@@ -96,41 +84,11 @@ export const seedRaffle = onCall(async (request) => {
   // Ban gate — checks both isBanned and config/platform.banned_uids.
   await assertNotBanned(db, uid, userData);
 
-  // Server-side rank weight validation using the canonical ROLE_WEIGHTS/RANK_WEIGHTS map
-  const RANK_WEIGHTS: Record<string, number> = {
-    'Founder': 100,
-    'King': 100,
-    'Sergeant': 90,
-    'Admin': 80,
-    'Mod': 70,
-    'Knight': 60,
-    'Bannerman': 50,
-    'Acolyte': 10
-  };
-  const userRole = userData.role || 'Acolyte';
-  let userWeight = RANK_WEIGHTS[userRole] || 10;
-  if (userData.is_bannerman || userData.isBannerman) {
-    if (userWeight < 50) {
-      userWeight = 50;
-    }
+  // A crew tag may only be the seeder's own crew
+  if (crewId && crewId !== userData.crew_id) {
+    throw new HttpsError('permission-denied', 'You can only seed raffles for your own crew.');
   }
-
-  // Fallback/preserve existing behavior for global/public raffles if type is PRIVATE_MONTHLY
-  if (type === 'PRIVATE_MONTHLY') {
-    if (userWeight < 50) {
-      throw new HttpsError(
-        'permission-denied',
-        'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank'
-      );
-    }
-  }
-
-  const walletBalance = userData.wallet_balance || 0;
-  const floorStake = Math.floor(stake);
-
-  if (walletBalance < floorStake) {
-    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
-  }
+  const floorStake = stake;
 
   // 4. Calculate raffle duration and end time based on tier type
   let durationMs = 24 * 60 * 60 * 1000; // default to 24h (DAILY, DAILY_UNCAPPED, CAPPED)
@@ -138,8 +96,6 @@ export const seedRaffle = onCall(async (request) => {
     durationMs = 7 * 24 * 60 * 60 * 1000;
   } else if (type === 'MEGA_21' || type === 'MEGA' || type === 'MEGA_UNCAPPED') {
     durationMs = 21 * 24 * 60 * 60 * 1000;
-  } else if (type === 'PRIVATE_MONTHLY') {
-    durationMs = 31 * 24 * 60 * 60 * 1000;
   }
 
   const nowMs = Date.now();
@@ -148,8 +104,13 @@ export const seedRaffle = onCall(async (request) => {
   const newRaffleId = generateRaffleId();
   const raffleRef = db.collection('raffles').doc(newRaffleId);
 
-  // 5. Commit atomic writeBatch for the seeding transaction
-  const batch = db.batch();
+  // 5. One transaction: re-check the balance and debit atomically, so two
+  // concurrent seeds can't both pass the check and overdraw the wallet.
+  await db.runTransaction(async (batch) => {
+  const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+  if (freshBalance < floorStake) {
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+  }
 
   // Deduct stake from user profile
   batch.update(userRef, {
@@ -198,8 +159,7 @@ export const seedRaffle = onCall(async (request) => {
     ledger_impact: 'WALLET',
     settled: true
   });
-
-  await batch.commit();
+  });
 
   return { success: true, raffleId: newRaffleId };
 });

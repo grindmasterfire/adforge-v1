@@ -18,7 +18,7 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const isKing = acolyte?.role === 'Founder' || acolyte?.isArchitect;
+  const isKing = acolyte?.role === 'Founder';
   const isLoneUnit = !acolyte?.clan_id;
 
   const handleExecute = async () => {
@@ -42,7 +42,7 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
         <span className="text-4xl mb-4 block">🚫</span>
         <h4 className="text-xl font-black text-[#D32F2F] uppercase tracking-widest mb-2">DIPLOMATIC_RESTRICTION</h4>
         {/* Copy pass: internal "CONSTITUENT UNIT" identifier replaced with user-facing "member Crew" */}
-        <p className="text-white/40 text-[10px] uppercase italic">
+        <p className="text-white/75 text-[10px] uppercase italic">
           Only the King (Founder) of a member Crew may initiate an Alliance Treaty.
         </p>
       </div>
@@ -54,11 +54,11 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
       {/* TREATY HEADER */}
       <div className="grid grid-cols-1 gap-6 bg-black/40 border border-white/5 p-6 rounded-[12px] shadow-inner"> {/* Mobile-only layout optimization: strict 1-column grid configuration without responsive breakpoints */}
         <div className="flex flex-col gap-1">
-          <span className="text-[9px] text-white/30 uppercase font-black tracking-widest">REQUESTING_UNIT</span>
+          <span className="text-[9px] text-white/65 uppercase font-black tracking-widest">REQUESTING_UNIT</span>
           <span className="text-lg font-black text-[#FFD700] uppercase truncate">{crew?.name || 'UNIDENTIFIED_UNIT'}</span>
         </div>
         <div className="flex flex-col gap-1 text-right">
-          <span className="text-[9px] text-white/30 uppercase font-black tracking-widest">TARGET_FEDERATION</span>
+          <span className="text-[9px] text-white/65 uppercase font-black tracking-widest">TARGET_FEDERATION</span>
           <span className="text-lg font-black text-white uppercase truncate">{clanName}</span>
         </div>
       </div>
@@ -75,8 +75,8 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
       {/* INPUT: TREATY TERMS */}
       <div className="flex flex-col gap-3">
         <div className="flex justify-between items-end px-1">
-          <label className="text-[10px] text-white/40 uppercase font-black tracking-[0.4em]">TREATY_PROPOSAL_STATEMENT</label>
-          <span className={`text-[8px] font-black ${statement.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/20'}`}>
+          <label className="text-[10px] text-white/75 uppercase font-black tracking-[0.4em]">TREATY_PROPOSAL_STATEMENT</label>
+          <span className={`text-[8px] font-black ${statement.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/60'}`}>
             {statement.length} / 2000
           </span>
         </div>

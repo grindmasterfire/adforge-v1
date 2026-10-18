@@ -29,7 +29,7 @@ const Referrals: React.FC = () => {
           <button 
             onClick={() => setActiveTab('HUB')}
             className={`flex-1 py-5 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${
-              activeTab === 'HUB' ? 'bg-[#D32F2F] text-white shadow-xl' : 'text-white/30 hover:text-white hover:bg-white/5'
+              activeTab === 'HUB' ? 'bg-[#D32F2F] text-white shadow-xl' : 'text-white/65 hover:text-white hover:bg-white/5'
             }`}
           >
             RECRUITMENT CONTROL
@@ -37,7 +37,7 @@ const Referrals: React.FC = () => {
           <button 
             onClick={() => setActiveTab('WORKSHEET')}
             className={`flex-1 py-5 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${
-              activeTab === 'WORKSHEET' ? 'bg-[#FFD600] text-black shadow-xl' : 'text-white/30 hover:text-white hover:bg-white/5'
+              activeTab === 'WORKSHEET' ? 'bg-[#FFD600] text-black shadow-xl' : 'text-white/65 hover:text-white hover:bg-white/5'
             }`}
           >
             MULTIPLIER EXPLANATION
@@ -57,7 +57,7 @@ const Referrals: React.FC = () => {
                   <div className="w-3 h-3 bg-[#FFD600] animate-pulse rounded-full shadow-[0_0_10px_#FFD600]" />
                   <span className="text-[10px] text-[#FFD600] font-black uppercase tracking-[0.4em] italic font-sans">Gembot: Recruitment Control</span>
                 </div>
-                <p className="text-[11px] text-white/50 italic leading-relaxed font-sans">
+                <p className="text-[11px] text-white/80 italic leading-relaxed font-sans">
                   This room is your expansion terminal. Your referral link is permanent — it never changes and every signup through it is recorded to your network forever. Share it everywhere: in a text, an email, a post, or a sticker on a telephone pole. The QR code below encodes the same link for physical distribution — print it directly onto sticker stock from any home printer and deploy it anywhere foot traffic converts. When someone joins through your link and cashes out for the first time, you both receive 1,000 coins automatically — no action required. The larger your network grows, the higher your Referral Coefficient climbs, and the closer you get to the Sky Limit. This is the only engine that works while you sleep.
                 </p>
               </div>

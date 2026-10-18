@@ -25,7 +25,7 @@ const SovereigntyDeed: React.FC<SovereigntyDeedProps> = ({ crew }) => {
         <div className="flex justify-between items-start border-b border-white/5 pb-6">
           <div className="flex flex-col">
             <h3 className="text-3xl font-black text-[#FFD700] uppercase tracking-tighter">DEED OF SOVEREIGNTY</h3>
-            <span className="text-[10px] text-white/40 uppercase font-black tracking-widest mt-1">UNIT SERIAL: {crew.id}</span>
+            <span className="text-[10px] text-white/75 uppercase font-black tracking-widest mt-1">UNIT SERIAL: {crew.id}</span>
           </div>
           <div className="bg-[#FFD700] text-black px-4 py-2 rounded-[4px] font-black text-[10px] uppercase">
             STATUS: ACTIVE LEGITIMACY
@@ -34,17 +34,17 @@ const SovereigntyDeed: React.FC<SovereigntyDeedProps> = ({ crew }) => {
 
         <div className="grid grid-cols-2 gap-10">
           <div className="flex flex-col gap-2">
-            <span className="text-[9px] text-white/30 uppercase font-black tracking-widest">FORGE DATE (UTC)</span>
+            <span className="text-[9px] text-white/65 uppercase font-black tracking-widest">FORGE DATE (UTC)</span>
             <span className="text-sm font-black text-white">{forgeDate}</span>
           </div>
           <div className="flex flex-col gap-2 text-right">
-            <span className="text-[9px] text-white/30 uppercase font-black tracking-widest">ORIGIN FOUNDER HASH</span>
+            <span className="text-[9px] text-white/65 uppercase font-black tracking-widest">ORIGIN FOUNDER HASH</span>
             <span className="text-sm font-black text-[#FFD700]">{founderHash}</span>
           </div>
         </div>
 
         <div className="bg-black/40 p-6 border border-white/5 rounded-[8px] flex flex-col gap-4 text-center">
-          <p className="text-[9px] text-white/40 leading-relaxed uppercase italic">
+          <p className="text-[9px] text-white/75 leading-relaxed uppercase italic">
             "THIS DOCUMENT CERTIFIES THE ABSOLUTE SOVEREIGNTY OF THE UNIT KNOWN AS {crew.name}. 
             PRODUCTION RIGHTS AND RAFFLE SEEDING PRIVILEGES ARE BOUND TO THIS DEED.
             TRANSFER REQUIRES THE THREE-STEP ATOMIC HANDSHAKE PROTOCOL."

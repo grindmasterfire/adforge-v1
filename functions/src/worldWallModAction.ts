@@ -65,10 +65,7 @@ export const worldWallModAction = onCall(async (request) => {
     if (callerData.isKnight) callerWeight = 60;
     else if (callerData.isBannerman) callerWeight = 50;
   }
-  const isArchitect = callerData.isArchitect === true;
-  const effectiveCallerWeight = isArchitect ? 100 : callerWeight;
-
-  if (effectiveCallerWeight < ACTION_MIN_WEIGHT[action]) {
+  if (callerWeight < ACTION_MIN_WEIGHT[action]) {
     throw new HttpsError('permission-denied', `Insufficient rank weight for action ${action}.`);
   }
 
@@ -80,12 +77,12 @@ export const worldWallModAction = onCall(async (request) => {
   const targetData = targetSnap.data() || {};
 
   // Target immunity — mirrors ControlDrawer.tsx's isTargetImmune exactly: Sergeant,
-  // Founder, Knight, or Bannerman are immune, with Architect as a universal bypass.
+  // Founder, Knight, or Bannerman are immune — no bypass for any account.
   const isTargetImmune =
     (targetData.role === 'Sergeant' ||
       targetData.role === 'Founder' ||
       targetData.isKnight === true ||
-      targetData.isBannerman === true) && !isArchitect;
+      targetData.isBannerman === true);
 
   if (isTargetImmune) {
     throw new HttpsError('permission-denied', 'Target is immune to this action.');

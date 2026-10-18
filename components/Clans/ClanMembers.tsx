@@ -11,7 +11,6 @@ interface ClanMembersProps {
   viewerUid: string;
   viewerWeight: number;
   onAction: (targetUid: string, action: string, payload?: any) => void;
-  isArchitect?: boolean;
   clanId?: string;
 }
 
@@ -24,7 +23,6 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
   viewerUid, 
   viewerWeight, 
   onAction, 
-  isArchitect = false,
   clanId: propClanId
 }) => {
   const { acolyte } = useBrain();
@@ -147,7 +145,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
       <div className="bg-[#101014]/60 border border-white/5 p-6 rounded-[12px] flex flex-col gap-2 shadow-inner">
         <div className="flex flex-col gap-1">
           {/* Census Monitor Inline Comment: modminCensus.isCapped indicates if the total number of Moderators and Admins has hit the ceiling allowed under the 2/5ths law constraint. */}
-          <span className="text-[10px] text-white/30 uppercase font-black tracking-widest italic">Alliance Officer Census (Excluding NCOs)</span>
+          <span className="text-[10px] text-white/65 uppercase font-black tracking-widest italic">Alliance Officer Census (Excluding NCOs)</span>
           <div className="flex items-center gap-4">
              <span className={`text-2xl font-black ${modminCensus.isCapped ? 'text-[#FFD600]' : 'text-white/60'}`}>
                {modminCensus.count} / {modminCensus.ceiling}
@@ -175,7 +173,6 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
           viewerWeight={viewerWeight}
           viewerUid={viewerUid}
           onAction={onAction}
-          isArchitect={isArchitect}
         />
       )}
     </div>

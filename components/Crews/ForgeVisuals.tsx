@@ -44,7 +44,7 @@ const ForgeVisuals: React.FC<ForgeVisualsProps> = ({ data, onChange }) => {
       
       {/* SOVEREIGN PREVIEW NODE */}
       <div className="flex flex-col gap-2">
-        <label className="text-[9px] text-white/20 uppercase font-black tracking-widest">REAL-TIME UNIT PREVIEW</label>
+        <label className="text-[9px] text-white/60 uppercase font-black tracking-widest">REAL-TIME UNIT PREVIEW</label>
         <div 
           className="bg-[#16161E]/95 backdrop-blur-3xl border border-white/5 rounded-[8px] p-4 shadow-xl relative overflow-hidden flex flex-row gap-4 min-h-[110px]"
           style={{ 
@@ -83,7 +83,7 @@ const ForgeVisuals: React.FC<ForgeVisualsProps> = ({ data, onChange }) => {
             className="bg-black border border-white/10 p-3 rounded-[6px] text-[7px] leading-[0.85] font-black outline-none focus:border-white h-[150px] resize-none font-mono tracking-widest uppercase shadow-inner"
             style={{ color: data.hue1 }}
           />
-          <p className="text-[8px] text-white/20 uppercase tracking-widest italic font-mono mt-0.5">
+          <p className="text-[8px] text-white/60 uppercase tracking-widest italic font-mono mt-0.5">
             Standard JetBrains Mono alignment. Space is clinical.
           </p>
         </div>

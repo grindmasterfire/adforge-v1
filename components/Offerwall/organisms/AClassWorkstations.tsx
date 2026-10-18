@@ -19,7 +19,7 @@ const AClassWorkstations: React.FC = () => {
   return (
     <section className="flex flex-col gap-4 font-mono h-full">
       <div className="flex items-center gap-3 px-2">
-        <h4 className="text-[14px] font-black uppercase tracking-[0.5em] text-white/40 italic">A-CLASS SPONSORS</h4>
+        <h4 className="text-[14px] font-black uppercase tracking-[0.5em] text-white/75 italic">A-CLASS SPONSORS</h4>
       </div>
 
       <div className="flex-1 min-h-[600px] rounded-[12px] overflow-hidden border border-[#D32F2F]/40 shadow-2xl bg-[#16161E]/90">
@@ -31,7 +31,7 @@ const AClassWorkstations: React.FC = () => {
             allow="fullscreen"
           />
         ) : (
-          <div className="flex items-center justify-center h-full text-white/40 text-[10px] font-black uppercase tracking-widest">
+          <div className="flex items-center justify-center h-full text-white/75 text-[10px] font-black uppercase tracking-widest">
             AUTHENTICATING ACOLYTE UPLINK...
           </div>
         )}

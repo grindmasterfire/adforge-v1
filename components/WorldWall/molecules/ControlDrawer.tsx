@@ -18,13 +18,15 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
     if (viewer?.isKnight) roleW = 60;
     else if (viewer?.isBannerman) roleW = 50;
   }
-  const viewerWeight = viewer?.isArchitect ? 100 : roleW;
+  const viewerWeight = roleW;
   const isElite = viewerWeight >= 60;
   const cooldownMin = isElite ? 10 : 60;
 
   useEffect(() => {
     const update = () => {
-      const last = (viewer as any)?.last_bump_at || 0;
+      // last_bump_at is a server Timestamp; older docs may hold epoch millis
+      const raw = (viewer as any)?.last_bump_at;
+      const last = raw?.toMillis ? raw.toMillis() : (Number(raw) || 0);
       const elapsed = Date.now() - last;
       const remaining = Math.max(0, (cooldownMin * 60 * 1000) - elapsed);
       setBumpTimer(Math.ceil(remaining / 60000));
@@ -35,8 +37,8 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
   }, [viewer, cooldownMin]);
 
   const isTargetVanguard = target.isKnight || target.isBannerman;
-  // Canon: Evaluate immunity of high-ranking personnel (Sergeants, Founders, Knights, or Bannermen) from moderation overrides unless performed by an Architect.
-  const isTargetImmune = (target.role === 'Sergeant' || target.role === 'Founder' || target.isKnight || target.isBannerman) && !viewer?.isArchitect;
+  // Canon: Evaluate immunity of high-ranking personnel (Sergeants, Founders, Knights, or Bannermen) from moderation actions — no account can bypass this.
+  const isTargetImmune = (target.role === 'Sergeant' || target.role === 'Founder' || target.isKnight || target.isBannerman);
   const canFist = viewerWeight >= 60;
   const canBoot = viewerWeight >= 80;
 
@@ -63,15 +65,15 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="text-xl font-black uppercase tracking-tighter">{target.alias}</span>
-              <span className="text-[10px] text-white/30 font-bold">#{target.hash}</span>
+              <span className="text-[10px] text-white/65 font-bold">#{target.hash}</span>
             </div>
             <span className="text-[9px] text-[#FFD600] uppercase font-black tracking-[0.4em]">RANK: {target.role} {isTargetVanguard ? '| VANGUARD' : ''}</span>
           </div>
-          <button onClick={onClose} className="text-white/20 hover:text-white uppercase text-[11px] font-black tracking-widest">CLOSE</button>
+          <button onClick={onClose} className="text-white/60 hover:text-white uppercase text-[11px] font-black tracking-widest">CLOSE</button>
         </div>
         <div className="flex flex-col gap-10">
           <div className="flex flex-col gap-3">
-            <span className="text-[8px] text-white/20 uppercase font-black tracking-[0.5em] px-1">SHELF 01: COMMUNITY CONDUIT</span>
+            <span className="text-[8px] text-white/60 uppercase font-black tracking-[0.5em] px-1">SHELF 01: COMMUNITY CONDUIT</span>
             <div className="flex flex-wrap gap-4">
               {/* Friends feature is inactive — Sprint 12 Day 2. */}
               <ShelfButton label="FOLLOW THREAD" action="FOLLOW_POST" />
@@ -79,7 +81,7 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <span className="text-[8px] text-white/20 uppercase font-black tracking-[0.5em] px-1">SHELF 02: SIGNAL FIREWALL</span>
+            <span className="text-[8px] text-white/60 uppercase font-black tracking-[0.5em] px-1">SHELF 02: SIGNAL FIREWALL</span>
             <div className="flex flex-wrap gap-4">
               <ShelfButton label="BLOCK PERMANENT" action="BLOCK_NODE" />
               <ShelfButton label="SEE LESS (7D)" action="MUTE_TEMPORARY" />

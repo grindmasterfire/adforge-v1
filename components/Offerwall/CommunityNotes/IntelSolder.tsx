@@ -33,7 +33,7 @@ const IntelSolder: React.FC<IntelSolderProps> = ({ acolyte, onPostMark }) => {
         <span className="text-[9px] text-[#FFD600] font-black uppercase tracking-widest">
           ESTABLISH_MARK_PROTOCOL
         </span>
-        <span className="text-[7px] text-white/20 uppercase font-bold">SENTINEL_MONITORING: ACTIVE</span>
+        <span className="text-[7px] text-white/60 uppercase font-bold">SENTINEL_MONITORING: ACTIVE</span>
       </div>
       
       <div className="flex gap-4">

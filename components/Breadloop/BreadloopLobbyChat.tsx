@@ -126,7 +126,7 @@ export const BreadloopLobbyChat: React.FC<BreadloopLobbyChatProps> = ({
             LOBBY CHAT — ROOM {chatRoomId.split('-ROOM-')[1] || '1'}
           </h3>
         </div>
-        <div className="text-[10px] text-white/40 tracking-wider">
+        <div className="text-[10px] text-white/75 tracking-wider">
           {seatCount} CONFIRMED ACCOLYTES IN ROOM
         </div>
       </div>
@@ -140,7 +140,7 @@ export const BreadloopLobbyChat: React.FC<BreadloopLobbyChatProps> = ({
       {/* Messages Timeline feed */}
       <div className="max-h-[220px] min-h-[140px] overflow-y-auto space-y-3 pr-1 py-1 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
         {messages.length === 0 ? (
-          <div className="flex items-center justify-center h-28 text-white/20 text-[10px] uppercase tracking-widest">
+          <div className="flex items-center justify-center h-28 text-white/60 text-[10px] uppercase tracking-widest">
             THE ROOM IS QUIET — BREAK THE SILENCE
           </div>
         ) : (
@@ -162,7 +162,7 @@ export const BreadloopLobbyChat: React.FC<BreadloopLobbyChatProps> = ({
                 <span className="text-[#FAFAFA] break-words">
                   {msg.text}
                 </span>
-                <span className="text-[8px] text-white/20 ml-2 font-light">
+                <span className="text-[8px] text-white/60 ml-2 font-light">
                   {timeStr}
                 </span>
               </div>
@@ -186,7 +186,7 @@ export const BreadloopLobbyChat: React.FC<BreadloopLobbyChatProps> = ({
         <button
           type="submit"
           disabled={!text.trim() || isSending}
-          className="bg-[#FF6D00] hover:bg-[#FFD600] disabled:bg-white/5 disabled:text-white/20 text-[#FAFAFA] hover:text-[#101014] disabled:hover:text-white/20 font-black text-[10px] uppercase px-4 rounded cursor-pointer disabled:cursor-not-allowed tracking-widest transition-all"
+          className="bg-[#FF6D00] hover:bg-[#FFD600] disabled:bg-white/5 disabled:text-white/60 text-[#FAFAFA] hover:text-[#101014] disabled:hover:text-white/60 font-black text-[10px] uppercase px-4 rounded cursor-pointer disabled:cursor-not-allowed tracking-widest transition-all"
         >
           {isSending ? '...' : 'SEND'}
         </button>

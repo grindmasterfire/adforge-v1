@@ -30,12 +30,12 @@ export const executePayout = onCall(async (request) => {
   const { method, coinAmount } = request.data || {};
 
   // 2. Validate input parameters
-  if (typeof method !== 'string' || !method) {
+  const PAYOUT_METHODS = ['PAYPAL', 'VENMO', 'CASHAPP', 'GOOGLE_PLAY'];
+  if (typeof method !== 'string' || !PAYOUT_METHODS.includes(method)) {
     throw new HttpsError('invalid-argument', 'A valid payout method is required.');
   }
-
-  if (typeof coinAmount !== 'number' || isNaN(coinAmount)) {
-    throw new HttpsError('invalid-argument', 'A valid coin amount is required.');
+  if (typeof coinAmount !== 'number' || !Number.isInteger(coinAmount)) {
+    throw new HttpsError('invalid-argument', 'Coin amount must be a whole number.');
   }
 
   // 3. Enforce payout threshold (5000 minimum)
@@ -62,11 +62,11 @@ export const executePayout = onCall(async (request) => {
 
   const userData = userSnap.data()!;
   const currentBalance = userData.wallet_balance || 0;
-  const isUserArchitect = userData.isArchitect === true;
 
   // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
   const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
-  if (constructionPhase && !isUserArchitect) {
+  // No account is exempt: the lock applies to every user while construction_phase is on.
+  if (constructionPhase) {
     throw new HttpsError(
       'failed-precondition',
       'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available'
@@ -90,8 +90,13 @@ export const executePayout = onCall(async (request) => {
   }
 
   try {
-    // 6. Create an atomic write batch to commit changes
-    const batch = db.batch();
+    // 6. One transaction: re-read the balance and debit atomically, so two
+    // concurrent payout requests can't both pass the funds check.
+    await db.runTransaction(async (batch) => {
+    const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+    if (freshBalance < coinAmount) {
+      throw new HttpsError('failed-precondition', 'PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY');
+    }
 
     // Decrement wallet_balance by coinAmount
     batch.update(userRef, {
@@ -111,13 +116,13 @@ export const executePayout = onCall(async (request) => {
       settled: true
     });
 
-    // 7. Commit batch atomically
-    await batch.commit();
+    });
 
     return {
       success: true
     };
   } catch (error: any) {
+    if (error instanceof HttpsError) throw error; // e.g. funds re-check failed in the transaction
     logger.error('Error updating ledger balance during payout extraction:', error);
     throw new HttpsError('internal', 'An internal error occurred during ledger balance update.');
   }

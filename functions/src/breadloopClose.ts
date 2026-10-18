@@ -1,5 +1,4 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -25,13 +24,19 @@ export const closeBreadloopWindow = onSchedule({
 }, async () => {
 
   const db = admin.firestore();
-  const now = admin.firestore.Timestamp.now();
+  // window_end is curtain time — the show (75s theater + liveness) runs AFTER it.
+  // Drawing at window_end closed every window before any seat could pass
+  // liveness, so no one was ever eligible. Wait out a grace period first;
+  // the client stops launching shows at 3 min (CLIENT_SHOW_GRACE_MS) and the
+  // last liveness check is accepted at 330s (breadloopRecord.ts).
+  const SHOW_GRACE_MS = 6 * 60 * 1000;
+  const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - SHOW_GRACE_MS);
 
-  // Find all OPEN windows whose end time has passed
+  // Find all OPEN windows whose show grace period has fully elapsed
   const expiredWindows = await db
     .collection('breadloop_windows')
     .where('status', '==', 'OPEN')
-    .where('window_end', '<=', now)
+    .where('window_end', '<=', cutoff)
     .get();
 
   if (expiredWindows.empty) return;
@@ -154,20 +159,4 @@ export const closeBreadloopWindow = onSchedule({
   }
 
   return;
-});
-
-/**
- * completeBreadloopSession (STUB)
- * Purpose: STUB — rebuilt in Sprint 8 Pass 1 group model.
- * Old solo-session model sunset. closeBreadloopWindow now
- * handles all settlement.
- * Canon Reference: Breadloop V2 Group Model — Pass 1.
- */
-export const completeBreadloopSession = onCall(
-  async (request) => {
-  // OLD BREADLOOP SUNSET — solo model replaced by group windows
-  throw new HttpsError(
-    'unimplemented',
-    'completeBreadloopSession sunset. See closeBreadloopWindow.'
-  );
 });

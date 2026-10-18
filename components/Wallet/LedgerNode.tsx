@@ -27,7 +27,7 @@ const LedgerNode: React.FC<LedgerNodeProps> = ({ balance }) => {
         {balance.toLocaleString()}
       </div>
       
-      <div className="text-lg text-white/40 mb-12 font-black italic uppercase tracking-[0.3em] relative z-10"> {/* Mobile-only layout optimization: removed md breakpoint for font size */}
+      <div className="text-lg text-white/75 mb-12 font-black italic uppercase tracking-[0.3em] relative z-10"> {/* Mobile-only layout optimization: removed md breakpoint for font size */}
         ≈ ${toUSD(balance)} USD
       </div>
 

@@ -4,44 +4,57 @@ service cloud.firestore {
 
     // ── HELPER FUNCTIONS ────────────────────────────────────────────────────
 
-    // Canon (Bug #50 / Sprint 6): Commissioned promotions are server-only via
-    // bestowRank Cloud Function. This extends that principle to ALL fields that
-    // carry economic or privilege weight — no client may self-mint or self-promote.
-    // The Admin SDK used by Cloud Functions bypasses these rules entirely.
-    //
-    // Sprint 12 hardening: 'is_council' added to the lock list. Council membership
-    // is a governance privilege (gates Enclave access + sovereignty abdication) and
-    // MUST be assigned server-side by a governance flow — never self-claimed. Before
-    // this lock, any authenticated user could set is_council=true on their own doc
-    // and walk into the Modmin Enclave (clan AND crew). Now sealed on both.
-    // Package 4 Task 3: 'isArchitect' added to the lock list. isArchitect is a real
-    // superuser flag checked server-side by payout.ts, clanAlliance.ts, clanGovernance.ts,
-    // and social.ts (bypasses the payout construction-phase lock, grants Founder-weight
-    // clan/crew authority). Before this lock, any authenticated user could self-write
-    // isArchitect=true on their own document via a direct Firestore SDK call — a live
-    // privilege escalation to full admin authority, independent of and more serious than
-    // the removed client-side ArchitectOverride.tsx component (which only faked local
-    // React state and never touched Firestore).
-    function noServerOnlyUserFields() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'role', 'wallet_balance', 'escrow_balance', 'power',
-        'isBannerman', 'isKnight', 'sum_stakes', 'production_24h',
-        'referral_count', 'referral_points', 'crews_forged_total',
-        'bounty_claimed', 'isTop500', 'is_council', 'isArchitect',
-        // Alias hardening: uniqueness + 30-day cooldown are enforced server-side
-        // only by the updateAlias Cloud Function (Admin SDK bypasses this rule).
-        'alias', 'alias_updated_at', 'alias_lower'
-      ]);
+    // Every field with economic or privilege weight (balances, power, role, ranks,
+    // streak, cooldowns, crew/clan ids, is_council...) is server-only: the users
+    // update rule below is an allow-list, so none of them can be client-written.
+    // Cloud Functions use the Admin SDK, which bypasses these rules.
+
+    // Posts/messages must name their real author: uid == caller, author == the
+    // caller's real alias, and role (when present) == the caller's real role.
+    function isOwnAuthorship(d) {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return d.uid == request.auth.uid
+        && d.author == me.alias
+        && (!('role' in d) || d.role == me.role);
     }
 
-    // Canon (Charter Panel 8 §III): The crew deed (founder_id) may only transfer
-    // via the deed-holder initiating the handshake. Handshake state fields are
-    // equally protected. Full sealDeed Cloud Function migration is a future sprint;
-    // this rule enforces the deed law at the database layer in the interim.
-    function noDeedFieldsTouched() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'founder_id', 'handshake_status', 'pending_recipient_id'
-      ]);
+    // True only inside the transaction that creates the caller's first flag record
+    function isFirstFlag(postId) {
+      let flagPath = /databases/$(database)/documents/gembot_community_flags/$(postId + '_' + request.auth.uid);
+      return !exists(flagPath) && existsAfter(flagPath);
+    }
+
+    // A changed field must equal its one permitted value (unchanged fields pass).
+    function pinnedIfChanged(field, value) {
+      return !(field in request.resource.data.diff(resource.data).affectedKeys())
+             || request.resource.data[field] == value;
+    }
+
+    // Mirrors forceIdentitySolder (logic/slices/identitySlice.tsx) field-for-field.
+    function isFreshProfile(d, uid) {
+      return d.keys().hasOnly([
+          'alias', 'alias_lower', 'role', 'power', 'wallet_balance', 'escrow_balance',
+          'streak', 'referral_count', 'referral_points', 'crews_forged_total', 'created_at',
+          'last_ritual', 'last_chaos_post', 'hasWinningCelebration', 'sum_stakes',
+          'production_24h', 'referral_code', 'referred_by', 'isBannerman', 'isKnight',
+          'bounty_claimed', 'breadloop_today', 'last_breadloop_at', 'world_wall_signed',
+          'isTop500', 'is_council', 'pii_violations', 'social_engineering_violations',
+          'room_mute_expiry', 'room_boot_expiry', 'gem_contact_type'])
+        && d.alias == 'Acolyte_' + uid[0:5]
+        && d.alias_lower == d.alias.lower()
+        && d.role == 'Acolyte'
+        && d.power == 0 && d.wallet_balance == 0 && d.escrow_balance == 0
+        && d.streak == 0 && d.referral_count == 0 && d.referral_points == 0
+        && d.crews_forged_total == 0 && d.sum_stakes == 0 && d.production_24h == 0
+        && d.breadloop_today == 0 && d.pii_violations == 0 && d.social_engineering_violations == 0
+        && d.created_at == request.time
+        && d.last_ritual == null && d.last_chaos_post == null && d.last_breadloop_at == null
+        && d.room_mute_expiry == null && d.room_boot_expiry == null && d.gem_contact_type == null
+        && d.hasWinningCelebration == false && d.isBannerman == false && d.isKnight == false
+        && d.bounty_claimed == false && d.world_wall_signed == false && d.isTop500 == false
+        && d.is_council == false
+        && d.referral_code == uid[0:8].upper()
+        && d.referred_by == '';
     }
 
     // ── /users ───────────────────────────────────────────────────────────────
@@ -58,26 +71,45 @@ service cloud.firestore {
       allow read: if request.auth != null
                   && request.auth.token.firebase.sign_in_provider != 'anonymous';
 
-      // Canon (Onboarding Law): A user may create their own document on signup only
-      // (verified via forceIdentitySolder).
-      allow create: if request.auth != null && request.auth.uid == uid;
+      // Signup: a user may create only their own profile, and only with the exact
+      // zero-value defaults forceIdentitySolder writes. Without this, a new account
+      // could be born with any balance, power, role or flag it liked.
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && isFreshProfile(request.resource.data, uid);
 
-      // Canon (Personal Document Hardening): A user may update only their own document, and only safe fields.
-      // Server-only fields (role, balances, power, privilege flags, is_council) are locked here.
-      // Streak, last_ritual, last_chaos_post remain client-writable this sprint;
-      // full lockdown requires Cloud Function migration — flagged as future hardening.
+      // Updates: allow-list, not block-list. The client may touch only these four
+      // cosmetic fields, each pinned to the one value the app legitimately writes.
+      // Everything else (streak, cooldowns, crew/clan ids, mutes, violations,
+      // balances, ranks) is server-only via Cloud Functions.
       allow update: if request.auth != null
                     && request.auth.uid == uid
-                    && noServerOnlyUserFields();
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['last_chaos_post', 'last_bump_at', 'hasWinningCelebration', 'world_wall_signed'])
+                    && pinnedIfChanged('last_chaos_post', request.time)
+                    && pinnedIfChanged('last_bump_at', request.time)
+                    && pinnedIfChanged('hasWinningCelebration', false)
+                    && pinnedIfChanged('world_wall_signed', true);
 
       // ── /users/{uid}/transactions ──────────────────────────────────────────
-      // Canon (Ledger Append-Only Rule): Ledger entries: user may create their own entries
-      // (forgeNewCrew writes a transaction client-side — moving this server-side is a future sprint).
-      // Update and delete are permanently locked; ledger is append-only.
+      // Ledger is server-only. Client creates were the money mint: a forged
+      // ESCROW row + settleArrears = free wallet coins. Owner may read only.
       match /transactions/{txId} {
         allow read: if request.auth != null && request.auth.uid == uid;
-        allow create: if request.auth != null && request.auth.uid == uid;
-        allow update, delete: if false;
+        allow write: if false;
+      }
+
+      // Personal block / see-less lists: owner-only, keyed by target uid
+      match /blocks/{targetUid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['targetUid', 'timestamp'])
+          && request.resource.data.targetUid == targetUid;
+      }
+      match /mutes/{targetUid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['targetUid', 'expiry'])
+          && request.resource.data.targetUid == targetUid;
       }
 
       // ── /users/{uid}/inbox ───────────────────────────────────────────────
@@ -133,18 +165,11 @@ service cloud.firestore {
       // Canon (Crew Discoverability): Crews are publicly discoverable.
       allow read: if request.auth != null;
 
-      // Canon (Forge Law): Any authenticated user may forge a new crew.
-      allow create: if request.auth != null;
-
-      // Canon (Charter Panel 8 §III): Deed fields (founder_id, handshake_status, pending_recipient_id) are
-      // locked to the current deed-holder only — no one can steal a crew deed.
-      // Non-deed fields (members_count, modmin_count, etc.) remain broadly writable
-      // this sprint; full per-field lockdown requires Cloud Function migration for
-      // acceptApplication and matrixAction — flagged as future hardening.
-      allow update: if request.auth != null && (
-        request.auth.uid == resource.data.founder_id
-        || noDeedFieldsTouched()
-      );
+      // Crew docs are server-only: forgeNewCrew creates them; members_count,
+      // total_power, power_log (multiplier inputs), deed and dissolution fields are
+      // written only by Cloud Functions (acceptCrewApplication, leaveCrew,
+      // initiate/accept/cancelDeedTransfer, sealDeed, setCrewDissolution, ...).
+      allow create, update: if false;
 
       // Canon (Crew Permanence): No client may delete/destroy a crew document.
       allow delete: if false;
@@ -152,11 +177,20 @@ service cloud.firestore {
       // Canon (Application Gate): Applications: any auth can apply; only the deed-holder may accept or decline applications.
       match /applications/{appId} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null;
-        allow update, delete: if request.auth != null
-          && request.auth.uid == get(
-               /databases/$(database)/documents/crews/$(crewId)
-             ).data.founder_id;
+        // Only in your own name, for this crew, pending, bounded statement. power is
+        // display-only — acceptCrewApplication reads real power from the profile.
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['crew_id', 'uid', 'alias', 'power', 'current_crew_id', 'statement', 'timestamp', 'status'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.crew_id == crewId
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.statement is string
+          && request.resource.data.statement.size() <= 2000;
+        allow update: if false;
+        // Founder declines; applicant may withdraw their own
+        allow delete: if request.auth != null
+          && (request.auth.uid == resource.data.uid
+              || request.auth.uid == get(/databases/$(database)/documents/crews/$(crewId)).data.founder_id);
       }
 
       // Canon (Signal Transmission): Signals: any authenticated user can read; crew membership enforced
@@ -165,7 +199,8 @@ service cloud.firestore {
       match /signals/{sigId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -188,7 +223,7 @@ service cloud.firestore {
       // Canon (Crew Enclave — Modmin-only chat): Mirrors the Clan Enclave gate
       // exactly, swapping clan_id → crew_id. Access requires BOTH crew membership
       // (crew_id == crewId) AND an officer role (Mod/Admin/Founder) OR council
-      // membership (is_council). is_council is server-locked in noServerOnlyUserFields
+      // membership (is_council). is_council is server-only (users update allow-list)
       // above, so the OR-branch cannot be self-granted by a client. Messages are
       // immutable once posted — no update or delete.
       match /enclave_messages/{messageId} {
@@ -203,7 +238,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -223,36 +259,44 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
     }
 
     // ── /clans ───────────────────────────────────────────────────────────────
     // Canon (Federation Sovereign Blueprint): Sovereign Federation paths.
-    // Update: Allow authenticated users to create and update clan documents under founder authority.
+    // Clan docs are server-only (forgeClan, voteOnClanApplication, clanAlliance,
+    // clanGovernance). Member crews, tallies and power are never client-written.
     match /clans/{clanId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.founder_uid;
-      allow update: if request.auth != null && request.auth.uid == resource.data.founder_uid;
-      allow delete: if false;
+      allow create, update, delete: if false;
 
       match /crews/{crewId} {
         allow read: if request.auth != null;
-        allow write: if request.auth != null;
+        allow write: if false;
+      }
+
+      // Applications + vote tallies: written only by applyToClan / voteOnClanApplication
+      match /applications/{appId} {
+        allow read: if request.auth != null;
+        allow write: if false;
       }
 
       match /signal/{messageId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
       match /wall/{messageId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -268,7 +312,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -284,7 +329,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
     }
@@ -344,6 +390,29 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow write: if false;
       }
+    }
+
+    // ── /crew_raffles ────────────────────────────────────────────────────────
+    // Crew monthly drums: seeded by seedCrewRaffle, bought via joinRaffle, drawn
+    // by closeRaffle — all Admin SDK. Readable only by members of that crew; a
+    // list query must filter crew_id == the reader's crew for rules to allow it.
+    match /crew_raffles/{raffleId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == resource.data.crew_id;
+      allow write: if false;
+
+      match /tickets/{ticketId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id
+             == get(/databases/$(database)/documents/crew_raffles/$(raffleId)).data.crew_id;
+        allow write: if false;
+      }
+    }
+
+    match /crew_raffle_history/{historyId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == resource.data.crew_id;
+      allow write: if false;
     }
 
     // ── collectionGroup: tickets ────────────────────────────────────────────
@@ -414,9 +483,15 @@ service cloud.firestore {
       // Any authenticated user may read
       allow read: if request.auth != null;
       // Only author may create their own message, 280 char limit
+      // Only a confirmed seat assigned to this room ({windowId}-ROOM-n) may post,
+      // under their real alias.
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'alias', 'text', 'created_at'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.text.size() <= 280;
+        && request.resource.data.alias == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.alias
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 280
+        && get(/databases/$(database)/documents/breadloop_windows/$(roomId.split('-ROOM-')[0])/seats/$(request.auth.uid)).data.chat_room_id == roomId;
       allow update, delete: if false;
     }
 
@@ -434,17 +509,33 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null
           && get(/databases/$(database)/documents/users/$(request.auth.uid)
-             ).data.world_wall_signed == true;
+             ).data.world_wall_signed == true
+          && request.resource.data.keys().hasOnly(['author', 'uid', 'hash', 'mult', 'content', 'timestamp', 'boardId', 'flagCount', 'isVisible'])
+          && isOwnAuthorship(request.resource.data)
+          && request.resource.data.boardId == boardId
+          && request.resource.data.flagCount == 0
+          && request.resource.data.isVisible == true
+          && request.resource.data.content is string
+          && request.resource.data.content.size() <= 1000
+          // Rate limit: one post per 15s, enforced by stamping last_chaos_post with
+          // server time in the same batch (users allow-list pins it to request.time)
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('last_chaos_post', null) == null
+              || request.time > get(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_chaos_post + duration.value(15, 's'))
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_chaos_post == request.time;
         allow update: if request.auth != null
           && (
-            // Anyone can increment flagCount as long as they don't modify anything else
+            // One flag per user per post: the +1 is only valid in the same
+            // transaction that creates this user's first flag record for the post.
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount'])
-             && request.resource.data.flagCount == resource.data.flagCount + 1)
+             && request.resource.data.flagCount == resource.data.flagCount + 1
+             && isFirstFlag(postId))
             ||
-            // Anyone can increment flagCount AND turn off isVisible if flagCount hits >= 10
+            // ...and the 10th distinct flag may also hide the post
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount', 'isVisible'])
              && request.resource.data.flagCount == resource.data.flagCount + 1
-             && request.resource.data.isVisible == false)
+             && request.resource.data.flagCount >= 10
+             && request.resource.data.isVisible == false
+             && isFirstFlag(postId))
             ||
             // Leaders (weight >= 70) can instantly flip isVisible to false
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVisible'])
@@ -453,7 +544,6 @@ service cloud.firestore {
                get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isArchitect == true
              ))
           );
         allow delete: if false;
@@ -485,9 +575,12 @@ service cloud.firestore {
     }
 
     // Client-written by flagPostAction() — mirrors the old gembot_flags create policy.
+    // Record id is "{postId}_{uid}" — one per user per post; flaggerUid is the caller.
     match /gembot_community_flags/{flagId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.flaggerUid == request.auth.uid
+        && flagId == request.resource.data.postId + '_' + request.auth.uid;
       allow update, delete: if false;
     }
 

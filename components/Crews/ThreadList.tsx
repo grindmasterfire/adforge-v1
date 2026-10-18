@@ -39,7 +39,7 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, getCatColor }) 
   // If no threads exist, render a clean, thematic empty state matching the retro-cyberpunk aesthetic.
   if (threads.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center text-white/20 border border-dashed border-white/5 rounded-[8px] bg-black/20">
+      <div className="flex flex-col items-center justify-center py-12 text-center text-white/60 border border-dashed border-white/5 rounded-[8px] bg-black/20">
         <span className="text-xl mb-2 font-mono">📡</span>
         <p className="text-[10px] font-black uppercase tracking-[0.2em] font-mono">
           NO INTEL TRANSMISSIONS FOUND ON THIS SECTOR
@@ -66,7 +66,7 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, getCatColor }) 
               </h5>
             </div>
             {/* Thread metadata: Authors are represented with aliases, and hashes ensure cryptographically distinct posts */}
-            <div className="flex items-center gap-4 text-[9px] font-bold text-white/20 uppercase italic">
+            <div className="flex items-center gap-4 text-[9px] font-bold text-white/60 uppercase italic">
               <span>By {t.author}</span>
               <span>Hash: {t.hash}</span>
               <span>{t.timestamp}</span>

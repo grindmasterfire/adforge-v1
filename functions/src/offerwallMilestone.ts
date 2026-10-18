@@ -41,8 +41,11 @@ export const executeMilestoneHandshake = onCall(async (request) => {
   }
 
   // 3. Look up authoritative cost
-  const workstationUsd = WORKSTATION_MILESTONES[workstationId];
-  if (workstationUsd === undefined) {
+  // Own-key + numeric check: a crafted id like "toString" would otherwise resolve
+  // to an inherited function and turn the debit into NaN
+  const workstationUsd = Object.prototype.hasOwnProperty.call(WORKSTATION_MILESTONES, String(workstationId))
+    ? WORKSTATION_MILESTONES[String(workstationId)] : undefined;
+  if (typeof workstationUsd !== 'number' || !Number.isFinite(workstationUsd) || workstationUsd <= 0) {
     throw new HttpsError(
       "invalid-argument",
       `Workstation ID ${workstationId} has no configured milestone cost on the server.`

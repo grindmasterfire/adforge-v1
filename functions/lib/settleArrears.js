@@ -77,9 +77,21 @@ exports.settleArrears = (0, https_1.onCall)(async (request) => {
             .where('ledger_impact', '==', 'ESCROW')
             .where('settled', '==', false)
             .get();
+        // Only escrow entries a Cloud Function wrote may settle. Clients are denied
+        // transaction creates in firestore.rules; this type allow-list is the second
+        // lock, so a forged ESCROW row can never be paid out even if a rule regresses.
+        const SERVER_ESCROW_TYPES = ['ADGEM_OFFERWALL'];
+        // Never settle more than the escrow the server actually credited.
+        let remainingEscrow = Math.max(0, Math.floor(userData?.escrow_balance || 0));
         const eligible = transSnap.docs.filter(doc => {
-            const ts = doc.data().timestamp?.toMillis?.() || 0;
-            return ts < threshold;
+            const d = doc.data();
+            const ts = d.timestamp?.toMillis?.() || 0;
+            const base = Math.floor(Number(d.delta) || 0);
+            if (ts >= threshold || !SERVER_ESCROW_TYPES.includes(d.type) || base <= 0 || base > remainingEscrow) {
+                return false;
+            }
+            remainingEscrow -= base;
+            return true;
         });
         if (eligible.length === 0) {
             return { settled: 0, totalBase: 0, totalBuffed: 0 };
@@ -90,7 +102,7 @@ exports.settleArrears = (0, https_1.onCall)(async (request) => {
         let totalBase = 0;
         let totalBuffed = 0;
         for (const trans of eligible) {
-            const base = trans.data().delta;
+            const base = Math.floor(Number(trans.data().delta) || 0);
             const finalTotal = Math.floor(base * serverMultiplier);
             totalBase += base;
             totalBuffed += finalTotal;

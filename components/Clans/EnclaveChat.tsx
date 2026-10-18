@@ -97,7 +97,8 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
     try {
       await addDoc(collection(db, 'clans', clanId, 'enclave_messages'), {
         author: acolyte?.alias || 'ME',
-        role: acolyte?.clan_role || acolyte?.role || 'Officer',
+        uid: acolyte?.uid, // rules verify uid/author/role against the real profile
+        role: acolyte?.role || 'Acolyte',
         crew_origin: acolyte?.crew_name || 'UNALIGNED',
         content: sentinel.filtered,
         timestamp: Date.now(),
@@ -142,7 +143,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
                     <span className={`text-[10px] font-black uppercase tracking-tight ${getRankColor(m.clan_role)}`}>
                       {m.alias}
                     </span>
-                    <span className="text-[7px] text-white/30 uppercase font-black tracking-wide">
+                    <span className="text-[7px] text-white/65 uppercase font-black tracking-wide">
                       {isVisitor ? 'Summoned' : m.crew_name}
                     </span>
                   </div>
@@ -153,7 +154,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
                   <div className="flex gap-1.5 animate-in fade-in duration-150">
                     <button 
                       onClick={(e) => { e.stopPropagation(); onAction(m.uid, 'CLAN_MUTE'); }} 
-                      className="bg-white/5 hover:bg-white/20 border border-white/10 px-2 py-0.5 rounded text-[7px] font-black text-white/50 hover:text-white uppercase transition-all"
+                      className="bg-white/5 hover:bg-white/20 border border-white/10 px-2 py-0.5 rounded text-[7px] font-black text-white/80 hover:text-white uppercase transition-all"
                     >
                       Mute
                     </button>
@@ -178,16 +179,16 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
         {loading ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <div className="w-4 h-4 border-2 border-t-transparent border-[#FFD600] rounded-full animate-spin mb-2" />
-            <span className="text-[8px] text-white/30 uppercase font-black tracking-widest animate-pulse">
+            <span className="text-[8px] text-white/65 uppercase font-black tracking-widest animate-pulse">
               Syncing Signals...
             </span>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black/10">
-            <span className="text-[9px] text-white/30 font-bold uppercase tracking-wider mb-1">
+            <span className="text-[9px] text-white/65 font-bold uppercase tracking-wider mb-1">
               Channel Secure & Silent
             </span>
-            <p className="text-[7px] text-white/20 uppercase tracking-widest leading-normal">
+            <p className="text-[7px] text-white/60 uppercase tracking-widest leading-normal">
               No tactical signals captured on this node yet.
             </p>
           </div>
@@ -217,7 +218,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
           <button 
             onClick={handleSend}
             disabled={!input.trim()}
-            className="w-full bg-[#D32F2F] disabled:bg-red-950/40 text-white disabled:text-white/20 py-2 font-black uppercase text-[9px] tracking-widest rounded-[6px] hover:bg-red-700 transition-all border-b-2 border-red-900/60 active:scale-[0.98]"
+            className="w-full bg-[#D32F2F] disabled:bg-red-950/40 text-white disabled:text-white/60 py-2 font-black uppercase text-[9px] tracking-widest rounded-[6px] hover:bg-red-700 transition-all border-b-2 border-red-900/60 active:scale-[0.98]"
           >
             Send
           </button>

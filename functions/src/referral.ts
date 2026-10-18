@@ -78,7 +78,8 @@ export const registerReferral = onCall(async (request) => {
   let currentUid: string | undefined = referrerUid;
   let tier = 0;
 
-  while (currentUid && tier < 4) {
+  // Stop at a cycle back to the caller — a loop would credit the caller's own account
+  while (currentUid && currentUid !== uid && tier < 4) {
     ancestorChain.push({
       uid: currentUid,
       tier: tier + 1,
@@ -94,8 +95,13 @@ export const registerReferral = onCall(async (request) => {
     tier++;
   }
 
-  // Build atomic batch: update current user and credit all ancestors
-  const batch = db.batch();
+  // Transaction, not batch: re-check referred_by so two concurrent claims (with
+  // different codes) can't both credit an ancestor chain.
+  await db.runTransaction(async (batch) => {
+  const fresh = (await batch.get(currentUserRef)).data() || {};
+  if (fresh.referred_by) {
+    throw new HttpsError('already-exists', 'User has already been referred by another acolyte.');
+  }
 
   // Update current user's referred_by pointer
   batch.update(currentUserRef, {
@@ -119,8 +125,7 @@ export const registerReferral = onCall(async (request) => {
 
     batch.update(ancestorRef, updates);
   });
-
-  await batch.commit();
+  });
 
   return {
     success: true,
@@ -178,11 +183,12 @@ export const claimBounty = onDocumentUpdated('users/{uid}', async (event) => {
   logger.info(`Executing referral bounty payout. Recruit: ${recruitUid}, Referrer: ${referrerUid}`);
 
   try {
-    // 4. Create an atomic write batch to ensure the entire operation succeeds or fails as a unit
-    const batch = db.batch();
-
+    // 4. Transaction: re-read bounty_claimed so overlapping trigger runs can't pay twice
     const recruitRef = db.collection('users').doc(recruitUid);
     const referrerRef = db.collection('users').doc(referrerUid);
+    await db.runTransaction(async (batch) => {
+    const freshRecruit = (await batch.get(recruitRef)).data() || {};
+    if (freshRecruit.bounty_claimed === true) return;
 
     // A. Reward recruit and flag bounty_claimed: true
     batch.update(recruitRef, {
@@ -217,8 +223,7 @@ export const claimBounty = onDocumentUpdated('users/{uid}', async (event) => {
       settled: true
     });
 
-    // E. Commit the entire batch atomically
-    await batch.commit();
+    });
     logger.info(`Referral bounty batch successfully committed for recruit ${recruitUid} and referrer ${referrerUid}`);
   } catch (error) {
     logger.error(`Error processing atomic referral bounty batch:`, error);

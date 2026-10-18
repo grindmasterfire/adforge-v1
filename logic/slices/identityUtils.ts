@@ -37,7 +37,6 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     referral_points: d.referral_points || 0,
     hasWinningCelebration: d.hasWinningCelebration || false,
     crews_forged_total: d.crews_forged_total || 0,
-    isArchitect: d.isArchitect || false,
     sum_stakes: d.sum_stakes || 0,
     production_24h: d.production_24h || 0,
     summons_expiry: d.summons_expiry || 0,
@@ -45,7 +44,8 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     isBanned: d.isBanned || false,
     isMuted: d.isMuted || false,
     isBannerman: d.isBannerman || false,
-    breadloop_today: d.breadloop_today || 0,
+    // Count only applies to its own UTC day (server stamps breadloop_day)
+    breadloop_today: d.breadloop_day === new Date().toISOString().slice(0, 10) ? (d.breadloop_today || 0) : 0,
     last_breadloop_at: d.last_breadloop_at || null,
     world_wall_signed: d.world_wall_signed || false,
     isKnight: d.isKnight || false,

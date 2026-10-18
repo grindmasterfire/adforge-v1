@@ -19,7 +19,7 @@ export const BreadloopLobbyHud: React.FC<BreadloopLobbyHudProps> = ({
       <div className="text-[#FFD600] text-6xl font-black tracking-widest drop-shadow-[0_0_12px_rgba(255,214,0,0.35)] animate-pulse">
         {countdown}
       </div>
-      <div className="text-white/40 text-[10px] tracking-widest font-black uppercase mt-2">
+      <div className="text-white/75 text-[10px] tracking-widest font-black uppercase mt-2">
         NEXT SHOWING
       </div>
       <div className="text-[#FF6D00] text-xs font-bold uppercase mt-5 tracking-wider text-center">

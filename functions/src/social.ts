@@ -62,11 +62,9 @@ export const bestowRank = onCall(async (request) => {
     throw new HttpsError('permission-denied', 'Insufficient rank weight to execute promotion.');
   }
 
-  const isCallerArchitect = callerData.isArchitect === true;
-
-  // Enforce Founder-only (or Architect) gate for Sergeant promotions
-  if (newRole === 'Sergeant' && !isCallerArchitect && callerRole !== 'Founder') {
-    throw new HttpsError('permission-denied', 'Only Founders or Architects can bestow the Sergeant rank.');
+  // Enforce Founder-only gate for Sergeant promotions
+  if (newRole === 'Sergeant' && callerRole !== 'Founder') {
+    throw new HttpsError('permission-denied', 'Only Founders can bestow the Sergeant rank.');
   }
 
   // 5. Read target user details to trace previous commissioned status for counter maintenance

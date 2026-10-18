@@ -64,9 +64,7 @@ async function verifyClanAuthority(
 
   const callerRole = callerData.role || callerData.clan_role || 'Acolyte';
   const callerWeight = RANK_WEIGHTS[callerRole] || 10;
-  const isArchitect = callerData.isArchitect === true;
-
-  return { db, callerUid, callerData, targetRef, targetData, callerWeight, isArchitect };
+  return { db, callerUid, callerData, targetRef, targetData, callerWeight };
 }
 
 // Clan rank bestow — caller+target clan_id verified server-side before any write
@@ -76,10 +74,10 @@ export const clanBestowRank = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid, newRole].');
   }
 
-  const { db, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
+  const { db, targetRef, targetData, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 (Mod or above) — throw permission-denied if not
-  if (callerWeight < 70 && !isArchitect) {
+  if (callerWeight < 70) {
     throw new HttpsError('permission-denied', 'Insufficient rank weight to bestow rank.');
   }
 
@@ -103,10 +101,10 @@ export const clanBootMember = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
   }
 
-  const { db, callerData, targetRef, targetData, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
+  const { db, callerData, targetRef, targetData, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 — throw permission-denied if not
-  if (callerWeight < 70 && !isArchitect) {
+  if (callerWeight < 70) {
     throw new HttpsError('permission-denied', 'Insufficient rank weight to boot member.');
   }
 
@@ -133,10 +131,10 @@ export const clanMuteMember = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
   }
 
-  const { db, targetRef, callerWeight, isArchitect } = await verifyClanAuthority(request, clanId, targetUid);
+  const { db, targetRef, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
 
   // Verify callerWeight >= 70 — throw permission-denied if not
-  if (callerWeight < 70 && !isArchitect) {
+  if (callerWeight < 70) {
     throw new HttpsError('permission-denied', 'Insufficient rank weight to mute member.');
   }
 

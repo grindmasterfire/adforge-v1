@@ -52,7 +52,7 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
             key={t.id}
             onClick={() => setActiveTab(t.id)}
             className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-              activeTab === t.id ? 'bg-[#FFD600] text-black shadow-md font-black' : 'text-white/40 hover:text-white bg-transparent'
+              activeTab === t.id ? 'bg-[#FFD600] text-black shadow-md font-black' : 'text-white/75 hover:text-white bg-transparent'
             }`}
           >
             {t.label}
@@ -65,29 +65,29 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
         {/* TAB 1: COVENANT */}
         {activeTab === 'COVENANT' && (
           <div className="flex flex-col gap-3 w-full animate-in fade-in duration-300">
-            <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] px-1 italic">Validated Federation Covenant</h4>
+            <h4 className="text-[10px] font-black text-white/65 uppercase tracking-[0.5em] px-1 italic">Validated Federation Covenant</h4>
             <div className="bg-[#101014]/60 backdrop-blur-xl border-2 border-[#FFD700]/30 p-5 rounded-[12px] relative overflow-hidden shadow-[0_0_80px_rgba(255,215,0,0.1)] w-full">
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[180px] opacity-[0.03] pointer-events-none select-none">{clan.sigil}</div>
               <div className="relative z-10 flex flex-col gap-5">
                 <div className="flex flex-col gap-3 border-b border-white/5 pb-4">
                   <div className="flex flex-col">
                     <h3 className="text-lg font-black text-[#FFD700] uppercase tracking-tighter">Covenant of Alliance</h3>
-                    <span className="text-[8px] text-white/40 uppercase font-black tracking-widest mt-1">Federation Serial: {clan.id}</span>
+                    <span className="text-[8px] text-white/75 uppercase font-black tracking-widest mt-1">Federation Serial: {clan.id}</span>
                   </div>
                   <div className="bg-[#FFD700] text-black px-3 py-1.5 rounded-[4px] font-black text-[9px] uppercase shadow-[0_0_15px_rgba(255,214,0,0.4)] text-center w-full">High Sovereignty: Secure</div>
                 </div>
                 <div className="grid grid-cols-1 gap-4">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">Origin Forge</span>
+                    <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">Origin Forge</span>
                     <span className="text-[11px] font-black text-white">{forgeDate.split(' ')[0]}</span>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">Validation Hash</span>
+                    <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">Validation Hash</span>
                     <span className="text-[11px] font-black text-[#FFD700]">#{councilHash}</span>
                   </div>
                 </div>
                 <div className="bg-black/40 p-4 border border-white/5 rounded-[8px] text-center">
-                  <p className="text-[9px] text-white/50 leading-relaxed uppercase italic">
+                  <p className="text-[9px] text-white/80 leading-relaxed uppercase italic">
                     "This covenant recognizes the collective production of the {clan.name} federation. Satellite units are docked via treaty. Seeding rights are governed by the High Council."
                   </p>
                 </div>
@@ -114,12 +114,12 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
         {/* TAB 2: HANDSHAKE */}
         {activeTab === 'HANDSHAKE' && (
           <div className="flex flex-col gap-3 w-full animate-in fade-in duration-300">
-            <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] px-1 italic">Transfer of High Authority</h4>
+            <h4 className="text-[10px] font-black text-white/65 uppercase tracking-[0.5em] px-1 italic">Transfer of High Authority</h4>
             <div className="bg-[#101014]/80 backdrop-blur-md border border-white/10 p-5 rounded-[12px] flex flex-col gap-5 shadow-2xl w-full">
               <h5 className="text-[9px] font-black text-[#FF5E00] uppercase tracking-[0.3em] border-b border-white/5 pb-3">High Handshake Protocol</h5>
               <div className="flex flex-col gap-5 w-full">
                 <div className={`flex flex-col gap-2 pb-4 border-b border-white/5 ${handshakeStatus !== 'NULL' ? 'opacity-30' : ''}`}>
-                  <span className="text-[8px] text-white/40 font-black uppercase tracking-widest">Step 1: Nominate Successor</span>
+                  <span className="text-[8px] text-white/75 font-black uppercase tracking-widest">Step 1: Nominate Successor</span>
                   <select 
                     value={targetCrewId}
                     onChange={(e) => setTargetCrewId(e.target.value)}
@@ -138,7 +138,7 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
                   </button>
                 </div>
                 <div className="flex flex-col gap-2 pb-4 border-b border-white/5 items-center text-center">
-                  <span className="text-[8px] text-white/25 font-black uppercase tracking-widest">Step 2: Treaty Status</span>
+                  <span className="text-[8px] text-white/60 font-black uppercase tracking-widest">Step 2: Treaty Status</span>
                   <div className={`text-sm font-black uppercase tracking-wider ${handshakeStatus === 'NULL' ? 'text-white/10' : 'text-[#FFD700]'}`}>
                     {getHandshakeStatusLabel(handshakeStatus)}
                   </div>
@@ -149,8 +149,8 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
                   )}
                 </div>
                 <div className={`flex flex-col gap-2 ${handshakeStatus !== 'ACCEPTED' ? 'opacity-15' : ''}`}>
-                  <span className="text-[8px] text-white/25 font-black uppercase tracking-widest">Step 3: The High Seal</span>
-                  <p className="text-[7px] text-white/35 uppercase italic text-center">Awaiting successor signature</p>
+                  <span className="text-[8px] text-white/60 font-black uppercase tracking-widest">Step 3: The High Seal</span>
+                  <p className="text-[7px] text-white/70 uppercase italic text-center">Awaiting successor signature</p>
                   <button 
                     onClick={onExecuteSeal}
                     disabled={handshakeStatus !== 'ACCEPTED'}
@@ -175,16 +175,16 @@ export const ClanSovereignty: React.FC<ClanSovereigntyProps> = ({
         {/* TAB 3: DISSOLUTION */}
         {activeTab === 'DISSOLUTION' && (
           <div className="flex flex-col gap-3 w-full animate-in fade-in duration-300">
-            <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] px-1 italic">Federation Termination</h4>
+            <h4 className="text-[10px] font-black text-white/65 uppercase tracking-[0.5em] px-1 italic">Federation Termination</h4>
             <div className="bg-[#101014] border-2 border-[#D32F2F]/30 p-5 rounded-[12px] flex flex-col gap-5 shadow-[inset_0_0_50px_rgba(211,47,47,0.1)] w-full">
               <div className="flex flex-col gap-1 border-b border-white/5 pb-3">
                 <h4 className="text-base font-black text-[#D32F2F] uppercase tracking-[0.2em]">Dissolution Console</h4>
-                <div className="text-[8px] text-white/30 font-black uppercase tracking-widest bg-[#D32F2F]/10 px-2 py-1 rounded text-center w-full">Protocol: 168H Enforced</div>
+                <div className="text-[8px] text-white/65 font-black uppercase tracking-widest bg-[#D32F2F]/10 px-2 py-1 rounded text-center w-full">Protocol: 168H Enforced</div>
               </div>
               <div className="flex flex-col gap-5 w-full">
                 <div className="flex flex-col gap-3">
                   <div className="bg-black/60 p-4 rounded-[10px] border border-white/5 flex flex-col items-center gap-2 shadow-inner">
-                    <span className="text-[8px] text-white/30 font-black uppercase tracking-widest">Sovereign Consensus</span>
+                    <span className="text-[8px] text-white/65 font-black uppercase tracking-widest">Sovereign Consensus</span>
                     <div className="text-2xl font-black text-white tracking-tighter">
                       {dissolutionVotes.yes} <span className="text-white/10 text-xl">/</span> {dissolutionVotes.total}
                     </div>

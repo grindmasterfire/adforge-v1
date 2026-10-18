@@ -37,7 +37,7 @@ export const MessageStream: React.FC<MessageStreamProps> = ({ messages }) => {
             <span className={`text-[9px] font-black uppercase tracking-wider ${getRankColor(msg.role)}`}>
               {msg.author}
             </span>
-            <span className="text-[7px] text-white/30 font-black tracking-tight bg-white/5 px-1.5 py-0.5 rounded border border-white/5 uppercase">
+            <span className="text-[7px] text-white/65 font-black tracking-tight bg-white/5 px-1.5 py-0.5 rounded border border-white/5 uppercase">
               {msg.crew_origin}
             </span>
             <span className="text-[7px] text-white/10 font-bold">#{msg.hash}</span>

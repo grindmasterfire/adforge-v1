@@ -8,7 +8,7 @@ import { useClanRaffles } from './ClanRafflesData';
 
 interface ClanRafflesProps {
   viewerWeight: number;
-  onJoinRaffle: (id: string, qty: number) => void;
+  onJoinRaffle: (id: string, qty: number) => Promise<void> | void;
   clanId: string | undefined;
 }
 
@@ -90,7 +90,7 @@ const ClanRaffles: React.FC<ClanRafflesProps> = ({ viewerWeight, onJoinRaffle, c
           <button 
             key={f.id}
             onClick={() => setActiveFilter(f.id)}
-            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border cursor-pointer ${activeFilter === f.id ? 'bg-[#FF5E00] border-[#FF5E00] text-white shadow-lg shadow-orange-900/20' : 'bg-black/40 border-white/5 text-white/40 hover:text-white hover:border-white/20'}`}
+            className={`px-6 py-3 rounded-[8px] text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border cursor-pointer ${activeFilter === f.id ? 'bg-[#FF5E00] border-[#FF5E00] text-white shadow-lg shadow-orange-900/20' : 'bg-black/40 border-white/5 text-white/75 hover:text-white hover:border-white/20'}`}
           >
             {f.label}
           </button>

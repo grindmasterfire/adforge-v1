@@ -29,7 +29,7 @@ const ClinicalWorksheet: React.FC = () => {
           <div className="w-3 h-3 bg-[#FFD600] animate-pulse rounded-full shadow-[0_0_10px_#FFD600]" />
           <span className="text-[10px] text-[#FFD600] font-black uppercase tracking-[0.4em] italic font-sans">Gembot: The Summit Algorithm</span>
         </div>
-        <p className="text-[11px] text-white/50 italic leading-relaxed font-sans">
+        <p className="text-[11px] text-white/80 italic leading-relaxed font-sans">
           Your multiplier is not a reward. It is a calculation. Three engines feed it — your daily streak, your referral network, and your crew's collective output. The machine runs all three through the Summit Algorithm every time you bank coins and applies the result to your arrears. You do not need to do anything. You need to show up, recruit, and dock. The math handles the rest.
         </p>
       </div>

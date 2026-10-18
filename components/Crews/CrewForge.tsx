@@ -21,7 +21,7 @@ export interface ForgeData {
 
 /**
  * CREW_FORGE - THE SOVEREIGN FORGE
- * Wizard-based creation flow with Architect overrides and clinical progression.
+ * Wizard-based creation flow with clinical progression.
  */
 const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => {
   const [step, setStep] = useState<'IDENTITY' | 'VISUALS'>('IDENTITY');
@@ -36,14 +36,12 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
   });
 
   const { setView } = useBrain();
-  const isArchitect = !!acolyte?.isArchitect;
-
   const requiredPower = useMemo(() => {
     const totalForged = acolyte?.crews_forged_total || 0;
     return 20000 + (totalForged * 5000);
   }, [acolyte?.crews_forged_total]);
 
-  const hasPower = isArchitect || (acolyte?.power || 0) >= requiredPower;
+  const hasPower = (acolyte?.power || 0) >= requiredPower;
 
   const handleIgnite = async () => {
     if (!forgeData.name.trim() || isIgniting) return;
@@ -55,7 +53,7 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
     }
   };
 
-  const isStep2Locked = !isArchitect && !forgeData.name.trim();
+  const isStep2Locked = !forgeData.name.trim();
 
   // POWER GATE: HUMAN TONGUE
   if (!hasPower) {
@@ -64,7 +62,7 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
         <span className="text-4xl animate-pulse">🔒</span>
         <h3 className="text-xl font-black text-[#D32F2F] uppercase tracking-widest">REQUIREMENT NOT MET</h3>
         <div className="flex flex-col gap-2 w-full">
-          <p className="text-white/40 text-[9px] uppercase tracking-widest font-mono">LEADERSHIP REQUIRES A {requiredPower.toLocaleString()} POWER THRESHOLD.</p>
+          <p className="text-white/75 text-[9px] uppercase tracking-widest font-mono">LEADERSHIP REQUIRES A {requiredPower.toLocaleString()} POWER THRESHOLD.</p>
           <div className="bg-white/5 p-2 px-4 border border-white/10 rounded">
             <p className="text-lg font-black text-white font-mono">{acolyte?.power?.toLocaleString()} / {requiredPower.toLocaleString()} P</p>
           </div>
@@ -72,7 +70,7 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
         </div>
 
         <div className="flex flex-col gap-3 border-t border-white/10 pt-4 w-full">
-          <p className="text-[9px] text-white/50 uppercase tracking-wider leading-relaxed">
+          <p className="text-[9px] text-white/80 uppercase tracking-wider leading-relaxed">
             ACQUIRE PRODUCTION POWER BY COMPLETING HIGH-YIELD CHECKS OR REPLICATING DRUM ROTATIONS.
           </p>
           <div className="flex flex-col gap-2 w-full">
@@ -107,21 +105,21 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
       <div className="bg-[#16161E] border border-white/5 p-4 rounded-[8px] shadow-2xl flex flex-col gap-3 items-stretch">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-black text-white uppercase tracking-widest font-mono italic">SOVEREIGN FORGE</h3>
-          <span className="text-[9px] text-white/30 uppercase font-black tracking-widest font-mono">
+          <span className="text-[9px] text-white/65 uppercase font-black tracking-widest font-mono">
             STAGE: {step === 'IDENTITY' ? '1. INITIAL IDENTITY' : '2. VISUAL LAB'}
           </span>
         </div>
         <div className="flex gap-2">
           <button 
             onClick={() => setStep('IDENTITY')}
-            className={`flex-1 py-2.5 rounded-[6px] text-[9px] font-black uppercase tracking-widest transition-all font-mono ${step === 'IDENTITY' ? 'bg-white text-black shadow-lg' : 'text-white/20 hover:text-white bg-white/5'}`}
+            className={`flex-1 py-2.5 rounded-[6px] text-[9px] font-black uppercase tracking-widest transition-all font-mono ${step === 'IDENTITY' ? 'bg-white text-black shadow-lg' : 'text-white/60 hover:text-white bg-white/5'}`}
           >
             1. IDENTITY
           </button>
           <button 
             onClick={() => setStep('VISUALS')}
             disabled={isStep2Locked}
-            className={`flex-1 py-2.5 rounded-[6px] text-[9px] font-black uppercase tracking-widest transition-all font-mono ${step === 'VISUALS' ? 'bg-white text-black shadow-lg' : 'text-white/20 hover:text-white bg-white/5 disabled:opacity-5'}`}
+            className={`flex-1 py-2.5 rounded-[6px] text-[9px] font-black uppercase tracking-widest transition-all font-mono ${step === 'VISUALS' ? 'bg-white text-black shadow-lg' : 'text-white/60 hover:text-white bg-white/5 disabled:opacity-5'}`}
           >
             2. VISUAL LAB
           </button>
@@ -179,7 +177,7 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
         </div>
       )}
 
-      <p className="mt-auto text-center text-[9px] text-white/20 uppercase tracking-[0.4em] italic font-mono leading-relaxed pt-6">
+      <p className="mt-auto text-center text-[9px] text-white/60 uppercase tracking-[0.4em] italic font-mono leading-relaxed pt-6">
         "SOVEREIGNTY IS EARNED THROUGH PRODUCTION. NO COINS WILL BE DEDUCTED FROM YOUR BALANCE."
       </p>
     </div>

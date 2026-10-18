@@ -154,7 +154,6 @@ const WalletAndProfile: React.FC = () => {
           {/* 3. EXTRACTION TERMINAL */}
           <PayoutGate
             balance={acolyte?.wallet_balance || 0}
-            isArchitect={!!acolyte?.isArchitect}
             isAuthReady={!loading}
           />
 

@@ -19,7 +19,6 @@
     "public": "dist",
     "ignore": [
       "firebase.json",
-      "**/.*",
       "**/node_modules/**"
     ],
     "rewrites": [
@@ -29,6 +28,18 @@
       }
     ],
     "headers": [
+      {
+        "source": "**/!(*.*)",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
+      {
+        "source": "/index.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
       {
         "source": "**/*.@(js|css|png|jpg|jpeg|gif|ico|svg|woff2)",
         "headers": [

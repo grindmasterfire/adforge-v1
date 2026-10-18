@@ -24,10 +24,10 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [seatCount, setSeatCount] = useState<number>(0);
 
+  // No sponsors are booked yet — show one honest test-reel entry instead of
+  // invented company names. Replace with real sponsor data once contracted.
   const sponsors = [
-    { name: "ADFORGE COGENERATION ALLIANCE", focus: "Sustainable decentralized ledger computation" },
-    { name: "SILICON INTEGRITY INITIATIVE", focus: "Zero-latency anti-bot analytics and proofing" },
-    { name: "SOLARIS SPECTRUM ENERGY", focus: "Sovereign solar microgrid funding & treaties" }
+    { name: "ADFORGE TEST REEL", focus: "Sponsor slots open — test footage this cycle" }
   ];
 
   useEffect(() => {
@@ -91,21 +91,24 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
         
         <div className="flex flex-col gap-1">
           <span className="text-[10px] text-[#FF6D00] uppercase font-black tracking-[0.4em]">
-            EXPOSURE_COMPLETED // SUCCESS
+            VIDEO COMPLETE
           </span>
           <h2 className="text-xl font-black uppercase tracking-wider text-white">
-            SPONSOR TRIBUTE DOCK
+            THANKS FOR WATCHING
           </h2>
         </div>
 
-        <p className="text-[11px] text-white/50 leading-relaxed uppercase">
-          Your ad exposure stream has successfully finished. This reward cycle is fully sponsored and funded by our cooperative consensus allies. Stand by as the sealed room executes settlement.
+        <p className="text-sm text-white/90 leading-relaxed">
+          This round's sponsors thank you for watching — and as their thank-you, they've given you a <span className="text-[#FFD600] font-black">free AMOE ticket</span> into this round's draw. No purchase needed.
+        </p>
+        <p className="text-xs text-white/75 leading-relaxed">
+          Stay on this screen — the winner is picked a few minutes after the show ends.
         </p>
 
         {/* LIST OF SPONSORS */}
         <div className="flex flex-col gap-3 mt-2 border-t border-white/5 pt-4">
-          <span className="text-[8px] text-white/40 uppercase font-black tracking-widest">
-            SPONSOR ALLIES IN THIS CYCLE
+          <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">
+            🥂 A TOAST TO THIS ROUND'S SPONSORS
           </span>
           {sponsors.map((sp, idx) => (
             <div key={idx} className="flex gap-4 items-start bg-white/[0.01] border border-white/5 p-3 rounded-[8px]" id={`sponsor-card-${idx}`}>
@@ -116,7 +119,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
                 <span className="text-[10px] text-white/80 font-black tracking-widest uppercase">
                   {sp.name}
                 </span>
-                <span className="text-[9px] text-white/30 font-semibold uppercase mt-0.5">
+                <span className="text-[9px] text-white/65 font-semibold uppercase mt-0.5">
                   {sp.focus}
                 </span>
               </div>
@@ -129,7 +132,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
       {error ? (
         <div className="border border-[#D32F2F]/40 bg-[#21222C] p-5 rounded-[12px] text-center" id="thankyou-error">
           <span className="text-xs text-[#D32F2F] tracking-widest uppercase font-black">
-            SYSTEM DISCREPANCY DETECTED
+            SOMETHING WENT WRONG
           </span>
           <p className="text-[10px] text-white/60 uppercase mt-2">{error}</p>
         </div>
@@ -137,27 +140,27 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
         <div className="border border-[#FFD600]/40 bg-[#21222C] p-6 rounded-[12px] flex flex-col items-center gap-4 text-center justify-center relative shadow-[0_0_15px_rgba(255,214,0,0.05)]" id="thankyou-active-pulp">
           <span className="text-[11px] text-[#FFD600] font-black uppercase tracking-[0.2em]">
             {/* Bracket label removed — plain text only per standing rule */}
-            SEALED ROOM IS ACTIVE
+            DRAW IN PROGRESS
           </span>
           
-          <p className="text-[10px] text-white/80 font-semibold uppercase tracking-wider">
-            THE SPONSORS THANK YOU FOR WATCHING.
+          <p className="text-xs text-white/90 font-semibold">
+            Results usually arrive within 10 minutes of the show ending.
           </p>
 
           <div className="flex gap-2 items-center justify-center my-1">
             {/* Spinning Loader */}
             <div className="w-5 h-5 border-2 border-[#FFD600]/30 border-t-[#FFD600] rounded-full animate-spin" />
             <span className="text-[11px] text-[#FFD600] font-bold tracking-widest uppercase animate-pulse">
-              STANDING BY FOR RAFFLE RESULT...
+              WAITING FOR THE DRAW...
             </span>
           </div>
 
           <div className="border-t border-white/5 w-full pt-3 flex flex-col gap-1">
-            <span className="text-[9px] text-white/40 uppercase tracking-widest">
-              75/15/10 CLEAVE IN PROGRESS
+            <span className="text-[11px] text-white/80">
+              Winner takes 75% of the pot.
             </span>
-            <span className="text-[9px] text-[#FF6D00] uppercase font-black tracking-widest">
-              ONE WINNER WILL BE SELECTED FROM {seatCount} CONFIRMED SEATS
+            <span className="text-[11px] text-[#FF6D00] font-black">
+              1 winner from {seatCount} {seatCount === 1 ? 'seat' : 'seats'} this round
             </span>
           </div>
         </div>

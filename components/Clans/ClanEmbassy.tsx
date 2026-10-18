@@ -36,12 +36,12 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
   // Local state to toggle showing the official rule book / charter modal
   const [showCharter, setShowCharter] = useState(false);
 
-  // Real-time scouted clan state (replaces MOCK_CLAN_DATA/MOCK_SATELLITES)
+  // Real-time scouted clan state from Firestore
   const [clanVitals, setClanVitals] = useState<ClanVitals | null>(null);
   const [satellites, setSatellites] = useState<SatelliteCrew[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const isMemberOfThisClan = acolyte?.clan_id === selectedClanId || acolyte?.isArchitect;
+  const isMemberOfThisClan = acolyte?.clan_id === selectedClanId;
 
   useEffect(() => {
     setLoading(true);
@@ -105,7 +105,7 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
   if (loading || !embassyVitals) {
     return (
       <div className="flex items-center justify-center py-20 w-full font-mono" id="clan-embassy-loading">
-        <span className="text-[10px] text-white/20 uppercase font-black tracking-[0.4em] animate-pulse">
+        <span className="text-[10px] text-white/60 uppercase font-black tracking-[0.4em] animate-pulse">
           Scouting Clan...
         </span>
       </div>
@@ -123,7 +123,7 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
         >
           Back to Registry
         </button>
-        <span className="text-[10px] text-white/20 uppercase font-black tracking-[0.4em] animate-pulse" id="embassy-active-indicator">
+        <span className="text-[10px] text-white/60 uppercase font-black tracking-[0.4em] animate-pulse" id="embassy-active-indicator">
           Embassy Mode Active
         </span>
       </div>
@@ -137,14 +137,14 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
       <div className="flex border-b border-white/5 bg-black/20 rounded-t-[12px] overflow-hidden" id="embassy-tab-row">
         <button 
           onClick={() => setEmbassyTab('SIGNAL')}
-          className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'SIGNAL' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/30 hover:text-white'}`}
+          className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'SIGNAL' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/65 hover:text-white'}`}
           id="btn-embassy-tab-signal"
         >
           Public signal
         </button>
         <button 
           onClick={() => setEmbassyTab('APPLY')}
-          className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'APPLY' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/30 hover:text-white'}`}
+          className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'APPLY' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/65 hover:text-white'}`}
           id="btn-embassy-tab-apply"
         >
           Treaty application
@@ -152,7 +152,7 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
         {isMemberOfThisClan && (
           <button 
             onClick={() => setEmbassyTab('VOTE')}
-            className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'VOTE' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/30 hover:text-white'}`}
+            className={`flex-1 py-6 text-[10px] font-black uppercase tracking-[0.4em] transition-all font-mono ${embassyTab === 'VOTE' ? 'bg-[#FFD600] text-black shadow-lg' : 'text-white/65 hover:text-white'}`}
             id="btn-embassy-tab-vote"
           >
             Treaty voting

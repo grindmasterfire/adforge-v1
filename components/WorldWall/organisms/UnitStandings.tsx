@@ -102,7 +102,7 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
   return (
     <div className="bg-[#101014]/60 border border-[#D32F2F] rounded-[12px] overflow-hidden shadow-2xl font-mono">
       {/* DYNAMIC HEADER */}
-      <div className="grid grid-cols-5 bg-white/5 p-5 text-[9px] font-black text-white/30 uppercase tracking-[0.3em] border-b border-white/10">
+      <div className="grid grid-cols-5 bg-white/5 p-5 text-[9px] font-black text-white/65 uppercase tracking-[0.3em] border-b border-white/10">
         <span>RANK</span>
         <span>{isCrews ? 'CREW' : 'CLAN'} NAME</span>
         <span className="text-center">{isCrews ? 'POWER' : 'JACKPOT YIELD'}</span>
@@ -112,7 +112,7 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
 
       <div className="flex flex-col divide-y divide-white/5">
         {loading ? (
-          <div className="p-8 text-center text-white/40 text-xs animate-pulse">
+          <div className="p-8 text-center text-white/75 text-xs animate-pulse">
             LOADING STANDINGS LEDGER...
           </div>
         ) : (
@@ -128,7 +128,7 @@ const UnitStandings: React.FC<{ mode: 'CREWS' | 'CLANS' }> = ({ mode }) => {
               )}
 
               <span className="text-center font-black text-[#FFD600]">{isCrews ? `${u.mult?.toFixed(4)}x` : u.drums}</span>
-              <span className="text-right text-white/40">{isCrews ? u.pops : u.crews}</span>
+              <span className="text-right text-white/75">{isCrews ? u.pops : u.crews}</span>
             </div>
           ))
         )}

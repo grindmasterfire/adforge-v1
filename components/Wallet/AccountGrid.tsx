@@ -20,7 +20,7 @@ const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const Label: React.FC<{ text: string }> = ({ text }) => (
-  <span className="text-[10px] text-white/30 uppercase tracking-[0.3em] font-black">{text}</span>
+  <span className="text-[10px] text-white/65 uppercase tracking-[0.3em] font-black">{text}</span>
 );
 
 /**
@@ -72,7 +72,7 @@ const AccountGrid: React.FC<AccountGridProps> = ({
               </span>
               <button
                 onClick={onEditRequest}
-                className="text-white/40 hover:text-[#FFD600] font-black uppercase text-[10px] tracking-widest px-3 py-3 shrink-0"
+                className="text-white/75 hover:text-[#FFD600] font-black uppercase text-[10px] tracking-widest px-3 py-3 shrink-0"
               >
                 ✎ Change
               </button>

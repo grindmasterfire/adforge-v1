@@ -39,7 +39,7 @@ const ForgeIdentity: React.FC<ForgeIdentityProps> = ({ data, onChange }) => {
         <div className="flex flex-col gap-1.5">
           <div className="flex justify-between items-end">
             <label className="text-[9px] text-[#FF5E00] font-black uppercase tracking-widest">UNIT CHARTER (UP TO 1000 WORDS)</label>
-            <span className={`text-[8px] font-black ${data.manifesto.length >= 7500 ? 'text-[#D32F2F]' : 'text-white/20'}`}>
+            <span className={`text-[8px] font-black ${data.manifesto.length >= 7500 ? 'text-[#D32F2F]' : 'text-white/60'}`}>
               {data.manifesto.length} / 8000 CHARS
             </span>
           </div>

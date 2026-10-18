@@ -13,14 +13,13 @@ import { updateAliasAction, mapUserDocToAcolyte } from './identityUtils';
 export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, currentView: ViewState) => {
   const [acolyte, setAcolyte] = useState<AcolyteData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [devUser, setDevUser] = useState<{ uid: string } | null>(null);
 
   const currentViewRef = useRef<ViewState>(currentView);
   useEffect(() => {
     currentViewRef.current = currentView;
   }, [currentView]);
 
-  const currentUser = auth.currentUser || devUser;
+  const currentUser = auth.currentUser;
 
   // Capture ?ref= once on initial page load, before login fires. loginWithGoogle uses
   // signInWithPopup (not a redirect), so the main page's URL never actually changes
@@ -99,16 +98,17 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     }
   }, [currentUser]);
 
+  // Streak is server-owned (it feeds the settlement multiplier). recordRitual
+  // counts at most once per UTC day, so calling it on every app open is safe.
   const maintainStreak = useCallback(async () => {
-    if (!currentUser || !acolyte) return;
-    const now = Date.now(), lastRitualMs = acolyte.last_ritual?.toMillis() || 0, diff = now - lastRitualMs;
-    const newStreak = diff > 172800000 ? 1 : (acolyte.streak || 0) + 1;
+    if (!currentUser) return;
     try {
-      await updateDoc(doc(db, "users", currentUser.uid), { streak: newStreak, last_ritual: serverTimestamp() });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `users/${currentUser.uid}`);
+      await callFunction('recordRitual', {});
+    } catch {
+      // Non-critical — the next app open retries the daily check-in
     }
-  }, [currentUser, acolyte]);
+  }, [currentUser]);
+  const ritualSentRef = useRef<string | null>(null);
 
   const recordChaosPost = useCallback(async () => {
     if (currentUser) {
@@ -134,7 +134,6 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     try {
       await signOut(auth);
       sessionStorage.clear();
-      setDevUser(null);
       setView(ViewState.SPLASH);
     } catch (err) { console.error("DISCONNECT_FAILURE:", err); }
   };
@@ -157,6 +156,11 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
             const effectiveCrewPower = snap.data().crew_id ? crewPower : 0;
             setAcolyte(mapUserDocToAcolyte(user.uid, snap.data(), effectiveCrewPower));
             setLoading(false);
+            // Daily check-in once per signed-in session
+            if (ritualSentRef.current !== user.uid) {
+              ritualSentRef.current = user.uid;
+              callFunction('recordRitual', {}).catch(() => { /* retried next open */ });
+            }
             if (currentViewRef.current === ViewState.SPLASH || currentViewRef.current === ViewState.LOGIN) setView(ViewState.MAINNAV);
           }
         }, (error) => {
@@ -168,14 +172,14 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
       }
     };
 
-    const authUnsub = devUser ? null : onAuthStateChanged(auth, handleSession);
-    if (devUser) handleSession(devUser);
+    // Real Firebase Auth sessions only — no mock/dev session path
+    const authUnsub = onAuthStateChanged(auth, handleSession);
 
     return () => {
-      authUnsub?.();
+      authUnsub();
       unsub();
     };
-  }, [devUser, crewPower]);
+  }, [crewPower]);
 
   return { acolyte, loading, logout, updateAlias, maintainStreak, recordChaosPost, clearCelebration, forceIdentitySolder };
 };

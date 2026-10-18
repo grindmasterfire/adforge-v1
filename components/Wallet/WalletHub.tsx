@@ -22,7 +22,7 @@ const WalletHub: React.FC = () => {
         <button
           onClick={() => handleTabChange('NOTICES')}
           className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all relative ${
-            activeTab === 'NOTICES' ? 'bg-[#21222C] text-white shadow-lg' : 'text-white/30 hover:text-white'
+            activeTab === 'NOTICES' ? 'bg-[#21222C] text-white shadow-lg' : 'text-white/65 hover:text-white'
           }`}
         >
           OFFICE NOTICES
@@ -30,7 +30,7 @@ const WalletHub: React.FC = () => {
         <button 
           onClick={() => handleTabChange('HOTLINE')}
           className={`flex-1 py-5 text-[10px] font-black uppercase tracking-[0.4em] transition-all relative ${
-            activeTab === 'HOTLINE' ? 'bg-[#21222C] text-white shadow-lg' : 'text-white/30 hover:text-white'
+            activeTab === 'HOTLINE' ? 'bg-[#21222C] text-white shadow-lg' : 'text-white/65 hover:text-white'
           }`}
         >
           LIVE HOTLINE

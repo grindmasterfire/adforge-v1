@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { generateDrumHash } from './constants';
 import { handleClanSeedRaffle } from './clanRaffleActions';
+import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX, ROYALTY_PRICE_MAX, ROYALTY_STAKE_MAX } from '../Raffles/raffleLimits';
 
 interface ClanRaffleStarterModalProps {
   onClose: () => void;
@@ -35,12 +36,17 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
     type: 'COMMON_ALLIANCE_DRUM' 
   });
 
+  // Royalty drums get the higher ceiling; everything else is 1-1,000
+  const isRoyaltyDrum = starterData.type === 'ROYALTY_ALLIANCE_DRUM';
+  const priceMax = isRoyaltyDrum ? ROYALTY_PRICE_MAX : TICKET_PRICE_MAX;
+  const stakeMax = isRoyaltyDrum ? ROYALTY_STAKE_MAX : SEED_STAKE_MAX;
+
   const handleStartDrum = async () => {
     if (!starterData.name.trim() || isSubmitting) return;
 
     // Weight check for exclusive Royalty drums
     if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && viewerWeight < 50) {
-      setErrorMsg("REJECTED: ROYALTY DRUMS REQUIRE VANGUARD STATUS WEIGHT 50 PLUS");
+      setErrorMsg("REJECTED: ROYALTY DRUMS ARE FOR ROYALTY ONLY (BANNERMAN AND UP)");
       return;
     }
 
@@ -48,18 +54,13 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
     // Only stake can fall back to 1 if left blank
     const stakeNum = parseInt(starterData.stake) || 1;
 
-    if (priceNum <= 0) {
-      setErrorMsg("REJECTED: TICKET PRICE MUST BE GREATER THAN ZERO");
+    // Same bounds as public drums (server enforces them in raffleLimits.ts)
+    if (priceNum < TICKET_PRICE_MIN || priceNum > priceMax) {
+      setErrorMsg(`REJECTED: TICKET PRICE MUST BE ${TICKET_PRICE_MIN}-${priceMax.toLocaleString()} COINS`);
       return;
     }
-
-    if (starterData.type === 'COMMON_ALLIANCE_DRUM' && priceNum > 5000) {
-      setErrorMsg("REJECTED: COMMON ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 5,000 COINS");
-      return;
-    }
-
-    if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && priceNum > 10000) {
-      setErrorMsg("REJECTED: ROYALTY ALLIANCE DRUM TICKET PRICE CANNOT EXCEED 10,000 COINS");
+    if (stakeNum < SEED_STAKE_MIN || stakeNum > stakeMax) {
+      setErrorMsg(`REJECTED: OPENING STAKE MUST BE ${SEED_STAKE_MIN}-${stakeMax.toLocaleString()} COINS`);
       return;
     }
 
@@ -100,11 +101,11 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
         <div className="flex justify-between items-center border-b border-white/5 pb-4">
           <div className="flex flex-col gap-1">
             <h3 className="text-sm font-black text-[#FFD700] uppercase tracking-[0.3em]">CLAN SEEDER</h3>
-            <span className="text-[8px] text-white/20 uppercase tracking-widest font-mono leading-none">SERIAL {drumId}</span>
+            <span className="text-[8px] text-white/60 uppercase tracking-widest font-mono leading-none">SERIAL {drumId}</span>
           </div>
           <button 
             onClick={onClose} 
-            className="text-white/40 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest cursor-pointer"
+            className="text-white/75 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest cursor-pointer"
           >
             NEVERMIND
           </button>
@@ -115,24 +116,24 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
           
           {/* NAME INPUT */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">NAME YOUR DRUM</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">NAME YOUR DRUM</label>
             <input 
               value={starterData.name}
               onChange={(e) => setStarterData({...starterData, name: e.target.value.toUpperCase()})}
               placeholder="E.G. ALPHA STRIKE"
-              className="bg-black border border-white/10 p-5 rounded-[8px] text-lg font-black text-[#FFF200] outline-none focus:border-[#FFD700] shadow-inner uppercase font-mono placeholder:text-white/20 w-full"
+              className="bg-black border border-white/10 p-5 rounded-[8px] text-lg font-black text-[#FFF200] outline-none focus:border-[#FFD700] shadow-inner uppercase font-mono placeholder:text-white/60 w-full"
             />
           </div>
 
           {/* TYPE SELECTOR GRID */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">DRUM TYPE</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">DRUM TYPE</label>
             <div className="grid grid-cols-2 gap-2 w-full">
               {clanTypes.map(t => (
                 <button 
                   key={t.id}
                   onClick={() => setStarterData({...starterData, type: t.id})}
-                  className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer ${starterData.type === t.id ? `bg-white/5 ${t.border} ${t.text} shadow-lg` : 'bg-black/40 border-white/5 text-white/40 hover:text-white'}`}
+                  className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer ${starterData.type === t.id ? `bg-white/5 ${t.border} ${t.text} shadow-lg` : 'bg-black/40 border-white/5 text-white/75 hover:text-white'}`}
                 >
                   {t.label}
                 </button>
@@ -142,7 +143,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
 
           {/* TICKET PRICE INPUT */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">TICKET PRICE</label>
+            <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">TICKET PRICE</label>
             <div className="relative flex items-center">
               <input 
                 type="text"
@@ -152,18 +153,13 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
                   const num = parseInt(val) || 0;
-                  let cappedVal = val;
-                  if (starterData.type === 'COMMON_ALLIANCE_DRUM' && num > 5000) {
-                    cappedVal = '5000';
-                  } else if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && num > 10000) {
-                    cappedVal = '10000';
-                  }
+                  const cappedVal = num > priceMax ? String(priceMax) : val;
                   setStarterData({...starterData, price: cappedVal});
                 }}
                 placeholder="10"
-                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono placeholder:text-white/20 w-full pr-24"
+                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono placeholder:text-white/60 w-full pr-24"
               />
-              <span className="absolute right-4 text-xs font-black text-white/40 uppercase pointer-events-none">
+              <span className="absolute right-4 text-xs font-black text-white/75 uppercase pointer-events-none">
                 COINS
               </span>
             </div>
@@ -171,7 +167,10 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
 
           {/* INITIAL STAKE INPUT */}
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] text-white/40 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+            <div className="flex justify-between items-center">
+              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest">1–{stakeMax.toLocaleString()} COINS</span>
+            </div>
             <div className="relative flex items-center">
               <input 
                 type="text"
@@ -180,13 +179,14 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 value={starterData.stake}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
-                  setStarterData({...starterData, stake: val});
+                  const num = parseInt(val) || 0;
+                  setStarterData({...starterData, stake: num > stakeMax ? String(stakeMax) : val});
                 }}
                 placeholder="1"
-                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/20 w-full pr-24"
+                className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/60 w-full pr-24"
               />
-              <span className="absolute right-4 text-xs font-black text-white/40 uppercase pointer-events-none">
-                TICKETS
+              <span className="absolute right-4 text-xs font-black text-white/75 uppercase pointer-events-none">
+                COINS
               </span>
             </div>
           </div>
@@ -216,7 +216,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
             What Seeding Means
           </h4>
           <p className="text-[10px] leading-relaxed text-white/70 font-mono uppercase">
-            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, and there's no upper limit beyond what you can actually afford: seed as big or as small a drum as your balance allows.
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, anywhere from 1 to 1,000 coins — small enough that even leftover coins can start a drum.
           </p>
           <p className="text-[10px] leading-relaxed text-white/70 mt-3 font-mono uppercase">
             Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same split.

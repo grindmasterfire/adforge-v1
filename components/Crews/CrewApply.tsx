@@ -26,15 +26,15 @@ const CrewApply: React.FC<CrewApplyProps> = ({ acolyte, onApply, isApplying }) =
       {/* THE RESUME NODE: APPLICANT METRICS */}
       <div className="flex flex-col gap-2.5 bg-black/40 border border-white/10 p-3.5 rounded-[8px] shadow-inner">
         <div className="flex justify-between items-center border-b border-white/5 pb-2.5">
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">APPLICANT ALIAS</span>
+          <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">APPLICANT ALIAS</span>
           <span className="text-xs font-black text-[#FFD700] uppercase truncate max-w-[150px]">{acolyte?.alias || 'ANON PROSPECT'}</span>
         </div>
         <div className="flex justify-between items-center border-b border-white/5 pb-2.5">
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">PRODUCTION POWER</span>
+          <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">PRODUCTION POWER</span>
           <span className="text-xs font-black text-white">{acolyte?.power?.toLocaleString() || '0'}</span>
         </div>
         <div className="flex justify-between items-center">
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-widest">LOYALTY STATUS</span>
+          <span className="text-[8px] text-white/65 uppercase font-black tracking-widest">LOYALTY STATUS</span>
           <span className={`text-[9px] font-black uppercase ${hasCurrentCrew ? 'text-[#FF5E00]' : 'text-green-500'}`}>
             {hasCurrentCrew ? 'DOCKED TO UNIT' : 'UNALIGNED ACRE'}
           </span>
@@ -54,8 +54,8 @@ const CrewApply: React.FC<CrewApplyProps> = ({ acolyte, onApply, isApplying }) =
       {/* THE INPUT: CLINICAL STATEMENT */}
       <div className="flex flex-col gap-2">
         <div className="flex justify-between items-center px-1">
-          <label className="text-[8px] text-white/40 uppercase font-black tracking-widest">UNIT APPLICATION STATEMENT</label>
-          <span className={`text-[8px] font-black ${statement.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/20'}`}>
+          <label className="text-[8px] text-white/75 uppercase font-black tracking-widest">UNIT APPLICATION STATEMENT</label>
+          <span className={`text-[8px] font-black ${statement.length >= 1900 ? 'text-[#D32F2F]' : 'text-white/60'}`}>
             {statement.length} / 2000
           </span>
         </div>

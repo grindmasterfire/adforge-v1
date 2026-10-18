@@ -26,7 +26,7 @@ const StandingsLedger: React.FC = () => {
             className={`px-6 py-3 rounded-[8px] text-[9px] font-black uppercase tracking-widest border transition-all ${
               subTab === t 
               ? 'bg-[#D32F2F] border-[#D32F2F] text-white shadow-[0_0_20px_rgba(211,47,47,0.3)]' 
-              : 'bg-black/40 border-white/10 text-white/40 hover:text-white hover:border-white/30'
+              : 'bg-black/40 border-white/10 text-white/75 hover:text-white hover:border-white/30'
             }`}
           >
             {t}
@@ -45,7 +45,7 @@ const StandingsLedger: React.FC = () => {
       {/* FORENSIC FOOTER */}
       <div className="p-8 border border-white/5 bg-black/20 rounded-[12px] text-center">
         {/* Copy pass: internal "NODES" identifier replaced with user-facing wording */}
-        <p className="text-[9px] text-white/20 font-mono uppercase tracking-[0.4em] italic">
+        <p className="text-[9px] text-white/60 font-mono uppercase tracking-[0.4em] italic">
           "All standings are mirrored from the live ledger. Privacy protection is non-negotiable."
         </p>
       </div>

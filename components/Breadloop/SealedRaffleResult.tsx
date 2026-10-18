@@ -60,22 +60,22 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
           {/* Ledger-like Rows */}
           <div className="flex flex-col gap-3 py-1 text-xs text-white/80">
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/40">GROSS POT (100%)</span>
+              <span className="uppercase text-white/75">GROSS POT (100%)</span>
               <span className="font-bold text-white">{potCoins.toLocaleString()} COINS</span>
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/40">JACKPOT (75%)</span>
+              <span className="uppercase text-white/75">JACKPOT (75%)</span>
               <span className="font-extrabold text-[#1DE9B6] font-sans">+{prizeCoins.toLocaleString()} COINS</span>
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/40">RETAINED VAULT (15%)</span>
+              <span className="uppercase text-white/75">RETAINED VAULT (15%)</span>
               <span className="font-bold text-[#FFD600]">{vaultCoins.toLocaleString()} COINS</span>
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/40">PLATFORM (10%)</span>
+              <span className="uppercase text-white/75">PLATFORM (10%)</span>
               <span className="font-bold text-[#D32F2F]">{platformCoins.toLocaleString()} COINS</span>
             </div>
           </div>
@@ -102,14 +102,14 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
           </div>
 
           {/* Footer Metadata */}
-          <div className="border-t border-white/5 pt-3 flex flex-col gap-1 text-[8px] text-white/30">
+          <div className="border-t border-white/5 pt-3 flex flex-col gap-1 text-[8px] text-white/65">
             <div className="flex justify-between uppercase">
               <span>LEDGER SERIAL:</span>
-              <span className="text-white/50">{transactionSerial}</span>
+              <span className="text-white/80">{transactionSerial}</span>
             </div>
             <div className="flex justify-between uppercase">
               <span>SATELLITE SECTOR:</span>
-              <span className="text-white/50">CO-OP PRODUCTION ENGINE</span>
+              <span className="text-white/80">CO-OP PRODUCTION ENGINE</span>
             </div>
           </div>
         </div>
@@ -117,7 +117,7 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
         /* Winner Lost State: Styled in Slate Grey, not red */
         <div className="border border-white/10 bg-[#21222C] rounded-[16px] shadow-[0_4px_12px_rgba(0,0,0,0.2)] p-6 flex flex-col gap-5 relative overflow-hidden" id="lost-receipt-card">
           <div className="flex flex-col gap-1 border-b border-white/5 pb-4">
-            <span className="text-[9px] text-white/40 uppercase font-black tracking-[0.4em]">
+            <span className="text-[9px] text-white/75 uppercase font-black tracking-[0.4em]">
               SEALED_ROOM // SETTLED
             </span>
             <h2 className="text-lg font-black uppercase tracking-wider text-white mt-1">
@@ -142,7 +142,7 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
           {/* Cryptographic Ledger Record */}
           <div className="bg-black/30 border border-white/5 rounded-[8px] p-4 flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-[8px] text-white/40 font-black uppercase tracking-widest">
+              <span className="text-[8px] text-white/75 font-black uppercase tracking-widest">
                 WINNING TICKET RECORD:
               </span>
               <span className="text-[9px] text-white/60 break-all select-all font-mono tracking-tight">
@@ -151,7 +151,7 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="text-[8px] text-white/40 font-black uppercase tracking-widest">
+              <span className="text-[8px] text-white/75 font-black uppercase tracking-widest">
                 DRUM HASH CHECK:
               </span>
               <span className="text-[9px] text-white/60 break-all select-all font-mono tracking-tight">
@@ -160,14 +160,14 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
             </div>
           </div>
 
-          <p className="text-[9px] text-white/30 text-center uppercase tracking-widest">
+          <p className="text-[9px] text-white/65 text-center uppercase tracking-widest">
             VERIFY ANY WIN AT ANY TIME USING THE DRUM HASH.
           </p>
 
           {/* Footer Metadata */}
-          <div className="border-t border-white/5 pt-3 flex justify-between text-[8px] text-white/30 uppercase">
+          <div className="border-t border-white/5 pt-3 flex justify-between text-[8px] text-white/65 uppercase">
             <span>TX SERIAL:</span>
-            <span className="text-white/50">{transactionSerial}</span>
+            <span className="text-white/80">{transactionSerial}</span>
           </div>
         </div>
       )}

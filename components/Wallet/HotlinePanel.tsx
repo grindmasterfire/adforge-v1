@@ -44,7 +44,7 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
           <h4 className="text-[11px] font-black text-white uppercase tracking-[0.4em]">Little Gem Direct Hotline</h4>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[8px] text-white/30 font-black uppercase tracking-widest italic flex items-center">
+          <span className="text-[8px] text-white/65 font-black uppercase tracking-widest italic flex items-center">
             {/* Copy: warmer idle status */}
             {loading ? 'Transmitting...' : hasError ? 'Connection error. Try again.' : ''}
           </span>
@@ -67,7 +67,7 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
             className={`flex flex-col max-w-[85%] ${msg.sender === 'USER' ? 'self-end items-end' : 'self-start items-start'}`}
           >
             <div className="flex items-center gap-2 mb-1 px-1">
-              <span className="text-[8px] text-white/20 font-mono font-bold uppercase col-span-2">
+              <span className="text-[8px] text-white/60 font-mono font-bold uppercase col-span-2">
                 {msg.sender === 'LITTLE_GEM' ? 'MS. GEMS' : msg.sender}
               </span>
               <span className="text-[8px] text-white/10 font-mono italic">#{msg.id.slice(0, 10).toUpperCase()}</span>
@@ -87,10 +87,10 @@ export const HotlinePanel: React.FC<HotlinePanelProps> = ({
         {loading && (
           <div className="flex flex-col max-w-[85%] self-start items-start animate-pulse">
             <div className="flex items-center gap-2 mb-1 px-1">
-              <span className="text-[8px] text-white/40 font-mono font-bold uppercase">Ms. Gems</span>
+              <span className="text-[8px] text-white/75 font-mono font-bold uppercase">Ms. Gems</span>
               <span className="text-[8px] text-white/10 font-mono italic">[Transmitting...]</span>
             </div>
-            <div className="p-4 rounded-[12px] shadow-lg bg-[#21222C] text-white/40 rounded-tl-none border border-white/5">
+            <div className="p-4 rounded-[12px] shadow-lg bg-[#21222C] text-white/75 rounded-tl-none border border-white/5">
               <p className="text-[12px] leading-relaxed font-sans font-medium uppercase tracking-widest">[ Analyzing database matrices ... ]</p>
             </div>
           </div>

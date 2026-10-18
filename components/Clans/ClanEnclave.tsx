@@ -123,7 +123,7 @@ const ClanEnclave: React.FC<ClanEnclaveProps> = ({
       <div className="flex flex-col items-center justify-center py-10 px-4 bg-black/85 border border-[#D32F2F] rounded-[8px] shadow-[0_0_40px_rgba(211,47,47,0.2)] text-center gap-2 w-full font-mono">
         <span className="text-4xl mb-1 opacity-30">🚫</span>
         <h3 className="text-sm font-black text-[#D32F2F] uppercase tracking-widest">Access Denied</h3>
-        <p className="text-white/40 text-[8px] uppercase tracking-widest mt-1">Clearance Weight 70+ Required</p>
+        <p className="text-white/75 text-[8px] uppercase tracking-widest mt-1">Clearance Weight 70+ Required</p>
       </div>
     );
   }
@@ -144,7 +144,7 @@ const ClanEnclave: React.FC<ClanEnclaveProps> = ({
             className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeSubTab === t.id 
                 ? 'bg-white/10 border-b-2 border-[#FFD700] text-[#FFD700]' 
-                : 'text-white/40 hover:text-white'
+                : 'text-white/75 hover:text-white'
             }`}
           >
             {t.label}
@@ -176,7 +176,7 @@ const ClanEnclave: React.FC<ClanEnclaveProps> = ({
         {activeSubTab === 'RECRUITS' && (
           <div className="flex flex-col gap-2 font-mono h-full overflow-hidden bg-black/40 border border-white/5 rounded-[8px] p-3 shadow-2xl">
             <div className="border-b border-white/10 pb-2 shrink-0">
-              <h4 className="text-[9px] font-black uppercase tracking-wider text-white/40 italic">Recruit Pipeline</h4>
+              <h4 className="text-[9px] font-black uppercase tracking-wider text-white/75 italic">Recruit Pipeline</h4>
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar no-scrollbar">
               <ClanApplicationVoter clanId={clanId} />

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.web.adforgev1.twa",
+      "sha256_cert_fingerprints": [
+        "96:14:29:C5:2F:AD:AC:04:12:E8:A2:0B:D7:FE:75:7E:80:22:2A:E8:9D:52:34:4F:9F:EC:7F:B1:33:71:76:43"
+      ]
+    }
+  }
+]

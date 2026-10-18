@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useBrain } from '../../logic/brainfile';
-import { handleClanJoinRaffle, generateAllianceMembers } from './clanRaffleActions';
+import { handleClanJoinRaffle } from './clanRaffleActions';
+import { useAllianceMembers } from './useAllianceMembers';
 import { ClanHero } from './ClanHero';
 import { ClanNavBar } from './ClanNavBar';
 import { ClanRegistrySection } from './ClanRegistrySection';
@@ -34,7 +35,6 @@ export const ClanBridge: React.FC = () => {
   const [vitalsLoading, setVitalsLoading] = useState<boolean>(true);
 
   // Authenticated flags for privilege evaluation
-  const isArchitect = !!acolyte?.isArchitect;
   const isInClan = !!acolyte?.clan_id;
   const isSummoned = !!acolyte?.summons_expiry && acolyte.summons_expiry > Date.now();
 
@@ -123,23 +123,25 @@ export const ClanBridge: React.FC = () => {
   // Compute viewer security authorization weights
   const viewerWeight = useMemo(() => {
     if (!acolyte) return 0;
-    if (acolyte.role === 'Founder' || isArchitect) return 100;
+    if (acolyte.role === 'Founder' || acolyte.role === 'King') return 100;
     if (acolyte.role === 'Sergeant') return 90;
     if (acolyte.role === 'Admin') return 80;
     if (acolyte.role === 'Mod') return 70;
-    if (acolyte.isBannerman) return 50; 
+    if (acolyte.role === 'Knight' || acolyte.isKnight) return 60;
+    // Weight 50+ = royalty, matching functions/src/royalty.ts
+    if (acolyte.role === 'Bannerman' || acolyte.isBannerman) return 50;
     return 10;
-  }, [acolyte, isArchitect]);
+  }, [acolyte]);
 
   // Sync routing state on status shift
   useEffect(() => {
-    if (!isInClan && !isArchitect && activeTab !== 'REGISTRY') {
+    if (!isInClan && activeTab !== 'REGISTRY') {
       setActiveTab('REGISTRY'); 
     }
-  }, [isInClan, isArchitect, activeTab]);
+  }, [isInClan, activeTab]);
 
   const handleTabChange = (tab: ClanViewTab) => {
-    if (!isInClan && tab !== 'REGISTRY' && !isArchitect) return;
+    if (!isInClan && tab !== 'REGISTRY') return;
     setActiveTab(tab);
     setSelectedClanId(null); 
   };
@@ -148,7 +150,8 @@ export const ClanBridge: React.FC = () => {
     setSelectedClanId(id);
   };
 
-  const allianceMembers: ClanMember[] = useMemo(() => generateAllianceMembers(), []);
+  // Live roster of users whose clan_id matches the viewer's clan
+  const allianceMembers: ClanMember[] = useAllianceMembers(acolyte?.clan_id);
 
   const handleClanAction = async (targetUid: string, action: string, payload?: any) => {
     await matrixAction(targetUid, action, payload);
@@ -160,7 +163,7 @@ export const ClanBridge: React.FC = () => {
     return <ClanEmbassy selectedClanId={selectedClanId} onClose={() => setSelectedClanId(null)} />;
   }
 
-  if (!isInClan && !isArchitect) {
+  if (!isInClan) {
     return (
       <div className="flex flex-col w-full font-mono relative space-y-8 animate-in fade-in duration-500 pb-6" id="normie-browser-onboarding">
         <ClanRegistrySection 
@@ -187,14 +190,12 @@ export const ClanBridge: React.FC = () => {
           activeTab={activeTab} 
           onTabChange={handleTabChange} 
           viewerWeight={viewerWeight} 
-          isArchitect={isArchitect} 
           onShowCharter={() => setShowCharter(true)}
         />
         
         <ClanTabsContent
           activeTab={activeTab}
           isInClan={isInClan}
-          isArchitect={isArchitect}
           isSummoned={isSummoned}
           viewerWeight={viewerWeight}
           viewerUid={acolyte.uid}
@@ -216,7 +217,6 @@ export const ClanBridge: React.FC = () => {
           viewerWeight={viewerWeight} 
           viewerUid={acolyte.uid} 
           onAction={handleClanAction} 
-          isArchitect={isArchitect} 
           id="clans-roster-overlay"
         />
       )}

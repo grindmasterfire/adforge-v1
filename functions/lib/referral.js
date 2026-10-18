@@ -58,19 +58,55 @@ exports.registerReferral = (0, https_1.onCall)(async (request) => {
     if (referrerUid === uid) {
         throw new https_1.HttpsError('invalid-argument', 'Acolytes cannot refer themselves.');
     }
-    // 5. Atomic write batch to persist the referral node and update counts
-    const batch = db.batch();
-    // Update current user's referred_by pointer
-    batch.update(currentUserRef, {
-        referred_by: referrerUid
+    // 5. Atomic write batch to persist the referral node and credit ancestors by tier
+    // Walk the referred_by chain up to 4 levels, collecting ancestors and canon points
+    const tierPointsMap = { 0: 10, 1: 5, 2: 3, 3: 2 }; // Tier 1-4 canon points per recruit
+    const ancestorChain = [];
+    let currentUid = referrerUid;
+    let tier = 0;
+    // Stop at a cycle back to the caller — a loop would credit the caller's own account
+    while (currentUid && currentUid !== uid && tier < 4) {
+        ancestorChain.push({
+            uid: currentUid,
+            tier: tier + 1,
+            points: tierPointsMap[tier]
+        });
+        try {
+            const doc = await db.collection('users').doc(currentUid).get();
+            currentUid = doc.data()?.referred_by;
+        }
+        catch {
+            break;
+        }
+        tier++;
+    }
+    // Transaction, not batch: re-check referred_by so two concurrent claims (with
+    // different codes) can't both credit an ancestor chain.
+    await db.runTransaction(async (batch) => {
+        const fresh = (await batch.get(currentUserRef)).data() || {};
+        if (fresh.referred_by) {
+            throw new https_1.HttpsError('already-exists', 'User has already been referred by another acolyte.');
+        }
+        // Update current user's referred_by pointer
+        batch.update(currentUserRef, {
+            referred_by: referrerUid
+        });
+        // Credit each ancestor tier with canon points
+        ancestorChain.forEach((ancestor) => {
+            const ancestorRef = db.collection('users').doc(ancestor.uid);
+            const updates = {
+                referral_points: admin.firestore.FieldValue.increment(ancestor.points)
+            };
+            // Tier 1 (direct referrer): +10 points and increment referral_count
+            // Tier 2: +5 points only
+            // Tier 3: +3 points only
+            // Tier 4: +2 points only
+            if (ancestor.tier === 1) {
+                updates.referral_count = admin.firestore.FieldValue.increment(1);
+            }
+            batch.update(ancestorRef, updates);
+        });
     });
-    // Increment invite count and award 100 base network points/bounties to the referrer
-    const referrerRef = db.collection('users').doc(referrerUid);
-    batch.update(referrerRef, {
-        referral_count: admin.firestore.FieldValue.increment(1),
-        referral_points: admin.firestore.FieldValue.increment(100) // Default start point allocation
-    });
-    await batch.commit();
     return {
         success: true,
         referrerAlias: referrerData.alias || 'Anonymous'
@@ -117,41 +153,43 @@ exports.claimBounty = (0, firestore_1.onDocumentUpdated)('users/{uid}', async (e
     const db = admin.firestore();
     logger.info(`Executing referral bounty payout. Recruit: ${recruitUid}, Referrer: ${referrerUid}`);
     try {
-        // 4. Create an atomic write batch to ensure the entire operation succeeds or fails as a unit
-        const batch = db.batch();
+        // 4. Transaction: re-read bounty_claimed so overlapping trigger runs can't pay twice
         const recruitRef = db.collection('users').doc(recruitUid);
         const referrerRef = db.collection('users').doc(referrerUid);
-        // A. Reward recruit and flag bounty_claimed: true
-        batch.update(recruitRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(1000),
-            bounty_claimed: true
+        await db.runTransaction(async (batch) => {
+            const freshRecruit = (await batch.get(recruitRef)).data() || {};
+            if (freshRecruit.bounty_claimed === true)
+                return;
+            // A. Reward recruit and flag bounty_claimed: true
+            batch.update(recruitRef, {
+                wallet_balance: admin.firestore.FieldValue.increment(1000),
+                bounty_claimed: true
+            });
+            // B. Reward referrer
+            batch.update(referrerRef, {
+                wallet_balance: admin.firestore.FieldValue.increment(1000)
+            });
+            // C. Write systemic ledger card to recruit's transactions subcollection
+            const recruitTxRef = recruitRef.collection('transactions').doc();
+            batch.set(recruitTxRef, {
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                type: 'SYSTEM',
+                delta: 1000,
+                ledger_impact: 'WALLET',
+                message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
+                settled: true
+            });
+            // D. Write systemic ledger card to referrer's transactions subcollection
+            const referrerTxRef = referrerRef.collection('transactions').doc();
+            batch.set(referrerTxRef, {
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                type: 'SYSTEM',
+                delta: 1000,
+                ledger_impact: 'WALLET',
+                message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
+                settled: true
+            });
         });
-        // B. Reward referrer
-        batch.update(referrerRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(1000)
-        });
-        // C. Write systemic ledger card to recruit's transactions subcollection
-        const recruitTxRef = recruitRef.collection('transactions').doc();
-        batch.set(recruitTxRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'SYSTEM',
-            delta: 1000,
-            ledger_impact: 'WALLET',
-            message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
-            settled: true
-        });
-        // D. Write systemic ledger card to referrer's transactions subcollection
-        const referrerTxRef = referrerRef.collection('transactions').doc();
-        batch.set(referrerTxRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'SYSTEM',
-            delta: 1000,
-            ledger_impact: 'WALLET',
-            message: 'BOUNTY ACTIVATED: REFERRAL THRESHOLD REACHED',
-            settled: true
-        });
-        // E. Commit the entire batch atomically
-        await batch.commit();
         logger.info(`Referral bounty batch successfully committed for recruit ${recruitUid} and referrer ${referrerUid}`);
     }
     catch (error) {

@@ -27,7 +27,9 @@ export function drawWinnerAndComputeShares(
   const winnerUid = winningTicketData.uid;
   const winningTicketSerial = winningTicketData.serial;
 
-  const prizeCoins = Math.floor(potCoins * 0.75);
+  // Winner's share rounds UP so tiny (1-coin "dust") pots still pay the winner;
+  // vault floors and platform takes the remainder, so the three always sum to pot.
+  const prizeCoins = Math.min(potCoins, Math.ceil(potCoins * 0.75));
   const vaultCoins = Math.floor(potCoins * 0.15);
   const platformCoins = potCoins - prizeCoins - vaultCoins;
 

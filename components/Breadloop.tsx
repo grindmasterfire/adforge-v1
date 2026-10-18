@@ -3,7 +3,7 @@
  * Protocol: Responsive full-bleed stage layouts.
  * Updated: Removed legacy desktop max-width constraints on the inner main container.
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 
@@ -15,6 +15,7 @@ import { WinnerCelebration } from './Breadloop/WinnerCelebration';
 import { SealedRaffleResult } from './Breadloop/SealedRaffleResult';
 import { BreadloopLobby } from './Breadloop/BreadloopLobby';
 import { RaffleResult } from '../types/breadloop';
+import { useBreadloopCurtain } from './Breadloop/useBreadloopCurtain';
 
 type BreadloopStage =
   | 'SCHEDULE'
@@ -41,6 +42,19 @@ const Breadloop: React.FC = () => {
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [activeWindowEnd, setActiveWindowEnd] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Server-backed curtain: if the user arrives (or is routed here) after their
+  // window's curtain, open straight into the theater — once per window.
+  const curtain = useBreadloopCurtain(acolyte?.uid);
+  const autoLaunchedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (curtain.phase !== 'SHOWTIME' || autoLaunchedRef.current === curtain.windowId) return;
+    autoLaunchedRef.current = curtain.windowId;
+    if (stage === 'SCHEDULE') {
+      setActiveWindowId(curtain.windowId);
+      setStage('THEATER');
+    }
+  }, [curtain, stage]);
 
   /**
    * handleSeatConfirmed
@@ -116,6 +130,7 @@ const Breadloop: React.FC = () => {
    */
   const handleResultDismiss = () => {
     setSessionResult(null);
+    setLivenessPassed(false); // next window must pause for its own liveness check
     setActiveWindowId(null);
     setActiveWindowEnd(null);
     setStage('SCHEDULE');
@@ -146,7 +161,9 @@ const Breadloop: React.FC = () => {
               />
             )}
 
-            {stage === 'THEATER' && (
+            {/* Theater stays mounted under the liveness check so the video only
+                pauses; unmounting it restarted playback at ad 1 and re-fired the check */}
+            {(stage === 'THEATER' || stage === 'LIVENESS') && (
               <AdTheater
                 windowId={activeWindowId}
                 onLivenessTrigger={handleLivenessTrigger}
@@ -157,11 +174,13 @@ const Breadloop: React.FC = () => {
             )}
 
             {stage === 'LIVENESS' && (
-              <LivenessGauntlet
-                windowId={activeWindowId}
-                onSuccess={handleLivenessSuccess}
-                onFailure={handleLivenessFailure}
-              />
+              <div className="fixed inset-0 z-[7500] bg-[#0A0A0F]/95 overflow-y-auto flex items-center justify-center p-4">
+                <LivenessGauntlet
+                  windowId={activeWindowId}
+                  onSuccess={handleLivenessSuccess}
+                  onFailure={handleLivenessFailure}
+                />
+              </div>
             )}
 
             {stage === 'THANKYOU' && activeWindowId && (
@@ -191,7 +210,7 @@ const Breadloop: React.FC = () => {
         ) : (
           <div className="flex flex-col gap-3 font-mono text-center">
             <span className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto" />
-            <span className="text-[10px] text-white/40 uppercase font-black tracking-widest mt-2">
+            <span className="text-[10px] text-white/75 uppercase font-black tracking-widest mt-2">
               SIGNAL_SYNAPSE_TUNING...
             </span>
           </div>

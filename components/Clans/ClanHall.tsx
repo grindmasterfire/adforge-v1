@@ -7,7 +7,7 @@ import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 interface ClanHallProps {
   clan: ClanData;
   viewerWeight: number;
-  onJoinRaffle: (id: string, qty: number) => void;
+  onJoinRaffle: (id: string, qty: number) => Promise<void> | void;
 }
 
 /**
@@ -135,20 +135,20 @@ const ClanHall: React.FC<ClanHallProps> = ({ clan, viewerWeight, onJoinRaffle })
       */}
       <div className={`p-5 border-2 rounded-[12px] flex flex-col gap-3 bg-black/40 ${isBelowCriticalMass ? 'border-[#D32F2F] shadow-[0_0_30px_rgba(211,47,47,0.2)]' : 'border-white/5 shadow-2xl'}`}>
         <div className="flex flex-col gap-1">
-          <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-white/40 italic">Alliance Stability Monitor</h4>
+          <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-white/75 italic">Alliance Stability Monitor</h4>
           <span className={`text-sm font-black uppercase ${isBelowCriticalMass ? 'text-[#D32F2F] animate-pulse' : 'text-green-500'}`}>
             {isBelowCriticalMass ? 'Critical Mass Failure: fewer than 4 units docked' : 'Federation Stable'}
           </span>
         </div>
         <div className="flex flex-col items-start">
-          <span className="text-[10px] text-white/20 font-black uppercase tracking-widest italic">Persistent Stake Law:</span>
+          <span className="text-[10px] text-white/60 font-black uppercase tracking-widest italic">Persistent Stake Law:</span>
           <span className="text-[10px] text-[#FFD600] font-black uppercase tracking-widest animate-pulse">Account Bound Stakes: Active</span>
         </div>
       </div>
 
       {/* ALLIANCE MARKETPLACE (744H Law Enforced) */}
       {mirrors.length === 0 ? (
-        <div className="p-8 border border-dashed border-white/10 rounded-[12px] bg-black/40 text-center text-white/40 italic text-sm">
+        <div className="p-8 border border-dashed border-white/10 rounded-[12px] bg-black/40 text-center text-white/75 italic text-sm">
           No active alliance drums online
         </div>
       ) : (
@@ -167,10 +167,10 @@ const ClanHall: React.FC<ClanHallProps> = ({ clan, viewerWeight, onJoinRaffle })
 
       {/* SETTLEMENT LOGS (Forensic Hashes Only) */}
       <div className="flex flex-col gap-4" id="clan-settlement-logs">
-        <h4 className="text-[11px] font-black text-white/30 uppercase tracking-[0.6em] px-2 italic">Alliance Settlement Logs</h4>
+        <h4 className="text-[11px] font-black text-white/65 uppercase tracking-[0.6em] px-2 italic">Alliance Settlement Logs</h4>
         <div className="flex flex-col border border-white/5 rounded-[12px] overflow-hidden bg-[#101014]/60 shadow-inner">
           {history.length === 0 ? (
-            <div className="p-8 text-center text-[10px] text-white/40 italic">
+            <div className="p-8 text-center text-[10px] text-white/75 italic">
               No settlement records yet.
             </div>
           ) : (
@@ -185,15 +185,15 @@ const ClanHall: React.FC<ClanHallProps> = ({ clan, viewerWeight, onJoinRaffle })
               {history.map((h, i) => (
                 <div key={i} className="flex flex-col gap-1 p-4 text-[10px] hover:bg-white/[0.02] transition-all border-b border-white/5 last:border-0">
                   <div className="flex justify-between">
-                    <span className="text-white/40 uppercase font-bold text-[8px]">Drum</span>
+                    <span className="text-white/75 uppercase font-bold text-[8px]">Drum</span>
                     <span className="text-white font-black uppercase">{h.drum}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/40 uppercase font-bold text-[8px]">Winning Hash</span>
+                    <span className="text-white/75 uppercase font-bold text-[8px]">Winning Hash</span>
                     <span className="text-[#FFD600] font-mono font-bold tracking-widest">{h.hash}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/40 uppercase font-bold text-[8px]">Jackpot</span>
+                    <span className="text-white/75 uppercase font-bold text-[8px]">Jackpot</span>
                     <span className="text-[#FFF200] font-black">{(h.jackpot || 0).toLocaleString()} COINS</span>
                   </div>
                 </div>
@@ -211,7 +211,7 @@ const ClanHall: React.FC<ClanHallProps> = ({ clan, viewerWeight, onJoinRaffle })
       */}
       <div className="bg-black/60 border border-white/5 p-5 rounded-[12px] flex flex-col gap-6 shadow-inner">
         <h5 className="text-[11px] font-black text-[#FFD600] uppercase tracking-[0.5em] italic border-b border-white/5 pb-4">Federation Economy Law</h5>
-        <div className="grid grid-cols-1 gap-10 text-[10px] text-white/30 uppercase leading-relaxed font-bold italic">
+        <div className="grid grid-cols-1 gap-10 text-[10px] text-white/65 uppercase leading-relaxed font-bold italic">
           <p>
             "THE MONTHLY LAW: ALLIANCE DRUMS TURN ON A HARD-LOCKED 744H (31-DAY) CYCLE. JACKPOT SETTLEMENT FOLLOWS THE 75/15/10 CLEAVE ARCHITECTURE."
           </p>

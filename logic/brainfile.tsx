@@ -61,7 +61,6 @@ export const BrainProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     view, setView, acolyte: identity.acolyte, crew: social.crew, transactions: ledger.transactions, loading: identity.loading, summitEngine,
     inboxItems: ledger.inboxItems,
     markInboxRead: ledger.markInboxRead,
-    updateBalanceWithReceipt: ledger.updateBalanceWithReceipt,
     executeMilestoneHandshake: ledger.executeMilestoneHandshake,
     settleArrears: ledger.settleArrears,
     generateForensicProof: ledger.generateForensicProof,

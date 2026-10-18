@@ -21,7 +21,7 @@ import { useUserRaffleTickets } from './Raffles/useUserRaffleTickets';
 type Tab = 'HALL' | 'MARKET';
 
 const Raffles: React.FC = () => {
-  const { acolyte, updateBalanceWithReceipt, clearCelebration } = useBrain();
+  const { acolyte, clearCelebration } = useBrain();
   const [activeTab, setActiveTab] = useState<Tab>('MARKET');
   const [isSeeding, setIsSeeding] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
@@ -145,13 +145,13 @@ const Raffles: React.FC = () => {
         <div className="flex border-b border-white/5 bg-black/40 shrink-0">
           <button 
             onClick={() => setActiveTab('MARKET')}
-            className={`flex-1 py-6 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${activeTab === 'MARKET' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/40 hover:text-white'}`}
+            className={`flex-1 py-6 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${activeTab === 'MARKET' ? 'bg-[#FF5E00] text-white shadow-lg' : 'text-white/75 hover:text-white'}`}
           >
             RAFFLES
           </button>
           <button 
             onClick={() => setActiveTab('HALL')}
-            className={`flex-1 py-6 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${activeTab === 'HALL' ? 'bg-[#FFD700] text-black shadow-lg' : 'text-white/40 hover:text-white'}`}
+            className={`flex-1 py-6 text-[11px] font-black uppercase tracking-[0.4em] transition-all ${activeTab === 'HALL' ? 'bg-[#FFD700] text-black shadow-lg' : 'text-white/75 hover:text-white'}`}
           >
             RAFFLE HALL
           </button>
@@ -167,7 +167,7 @@ const Raffles: React.FC = () => {
                 <p className="text-[11px] text-[#D32F2F] font-black uppercase tracking-wide">{errorMessage}</p>
                 <button
                   onClick={() => setErrorMessage(null)}
-                  className="text-[9px] text-white/40 hover:text-white uppercase font-black tracking-widest shrink-0"
+                  className="text-[9px] text-white/75 hover:text-white uppercase font-black tracking-widest shrink-0"
                 >
                   DISMISS
                 </button>

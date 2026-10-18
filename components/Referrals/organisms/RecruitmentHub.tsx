@@ -68,7 +68,7 @@ const RecruitmentHub: React.FC<RecruitmentHubProps> = ({ acolyte, networkRecruit
 
       {/* REFERRAL TREE SHARE LINK */}
       <div className="bg-[#21222C]/70 backdrop-blur-md p-6 border border-[#D32F2F] shadow-[0_0_20px_rgba(211,47,47,0.1)] rounded-[12px]">
-        <h4 className="text-[10px] text-white/40 uppercase tracking-[0.4em] font-black mb-4 italic font-sans">REFERRAL TREE SHARE LINK</h4>
+        <h4 className="text-[10px] text-white/75 uppercase tracking-[0.4em] font-black mb-4 italic font-sans">REFERRAL TREE SHARE LINK</h4>
 
         {/* Link display container with copy button */}
         <div className="flex flex-col gap-0 items-stretch overflow-hidden rounded-[8px] border border-white/10">

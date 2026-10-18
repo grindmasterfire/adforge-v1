@@ -49,7 +49,7 @@ export const GateWarningModal: React.FC<GateWarningModalProps> = ({ board, onAcc
           </button>
           <button 
             onClick={onExit} 
-            className="w-full py-4 text-white/20 hover:text-white uppercase text-[10px] font-black tracking-widest transition-colors"
+            className="w-full py-4 text-white/60 hover:text-white uppercase text-[10px] font-black tracking-widest transition-colors"
           >
             {/* Copy pass: internal "NODE" identifier replaced with user-facing "Leave" */}
             Leave

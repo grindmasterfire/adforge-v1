@@ -78,52 +78,6 @@ export async function declineApplicationAction(crewId: string, aid: string): Pro
 }
 
 /**
- * initiateTransferAction
- * Purpose: Initiates crew transfer to another recipient.
- */
-export async function initiateTransferAction(crewId: string, rid: string): Promise<void> {
-  // Before writing to Firestore, fetch the recipient user document and verify is_council === true
-  const recipientSnap = await getDoc(doc(db, "users", rid));
-  if (!recipientSnap.exists() || recipientSnap.data()?.is_council !== true) {
-    throw new Error('TRANSFER_BLOCKED: recipient is not a Council member');
-  }
-
-  try {
-    await updateDoc(doc(db, "crews", crewId), {
-      handshake_status: 'OFFERED',
-      pending_recipient_id: rid,
-      expiry: Timestamp.fromDate(new Date(Date.now() + 86400000))
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `crews/${crewId}`);
-  }
-}
-
-/**
- * acceptTransferAction
- * Purpose: Accepts a crew transfer.
- */
-export async function acceptTransferAction(crewId: string): Promise<void> {
-  try {
-    await updateDoc(doc(db, "crews", crewId), { handshake_status: 'ACCEPTED' });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `crews/${crewId}`);
-  }
-}
-
-/**
- * cancelHandshakeAction
- * Purpose: Cancels a pending crew transfer handshake.
- */
-export async function cancelHandshakeAction(crewId: string): Promise<void> {
-  try {
-    await updateDoc(doc(db, "crews", crewId), { handshake_status: 'NULL', pending_recipient_id: null });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `crews/${crewId}`);
-  }
-}
-
-/**
  * flagPostAction
  * Purpose: Authenticated flag execution using transaction-based duplicate gate logic.
  * Enforces the Weighted Justice System under God Prompt 12.
@@ -157,7 +111,7 @@ export async function flagPostAction(
       if (acolyte.isKnight) roleW = 60;
       else if (acolyte.isBannerman) roleW = 50;
     }
-    const flaggerWeight = acolyte.isArchitect ? 100 : roleW;
+    const flaggerWeight = roleW;
 
     // If weight >= 70, it's an instant removal
     if (flaggerWeight >= 70) {

@@ -82,7 +82,7 @@ const AcolyteRegistry: React.FC = () => {
   return (
     <div className="bg-[#101014]/60 border border-[#D32F2F] rounded-[12px] overflow-hidden shadow-2xl font-mono">
       {/* 4-COLUMN FORENSIC HEADER */}
-      <div className="grid grid-cols-4 bg-white/5 p-5 text-[9px] font-black text-white/30 uppercase tracking-[0.3em] border-b border-white/10">
+      <div className="grid grid-cols-4 bg-white/5 p-5 text-[9px] font-black text-white/65 uppercase tracking-[0.3em] border-b border-white/10">
         <span>RANK</span>
         <span>IDENTITY</span>
         <span className="text-center">POWER SCORE</span>
@@ -94,7 +94,7 @@ const AcolyteRegistry: React.FC = () => {
       <div className="flex flex-col divide-y divide-white/5">
         {/* Copy pass: internal "NODE" identifier replaced with user-facing loading text */}
         {loading ? (
-          <div className="p-8 text-center text-white/40 text-xs animate-pulse">
+          <div className="p-8 text-center text-white/75 text-xs animate-pulse">
             Loading members...
           </div>
         ) : (
@@ -104,7 +104,7 @@ const AcolyteRegistry: React.FC = () => {
               
               <div className="flex flex-col">
                 <span className="font-black text-white uppercase group-hover:text-[#FFD600] transition-colors tracking-widest">{a.alias}</span>
-                <span className="text-[8px] text-white/20">{a.hash}</span>
+                <span className="text-[8px] text-white/60">{a.hash}</span>
               </div>
 
               <span className="text-center font-black text-[#FFD600] drop-shadow-[0_0_8px_rgba(255,214,0,0.2)]">
@@ -112,7 +112,7 @@ const AcolyteRegistry: React.FC = () => {
               </span>
 
               <div className="text-right flex flex-col">
-                <span className="text-[9px] text-white/40 font-mono tracking-tighter">{a.seniority}</span>
+                <span className="text-[9px] text-white/75 font-mono tracking-tighter">{a.seniority}</span>
                 <span className="text-[6px] text-white/10 uppercase mt-0.5">MMDDYYHHMMSS</span>
               </div>
             </div>

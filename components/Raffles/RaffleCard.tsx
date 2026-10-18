@@ -78,7 +78,7 @@ export const RaffleCard: React.FC<RaffleCardProps> = ({ raffle, currentTime, onJ
         <div className="flex gap-4">
           {/* Ticket Quantity Picker */}
           <div className="flex flex-col gap-1 w-24">
-            <span className="text-[7px] text-white/30 uppercase font-black">QUANTITY</span>
+            <span className="text-[7px] text-white/65 uppercase font-black">QUANTITY</span>
             <input 
               type="text" 
               inputMode="numeric"
@@ -96,7 +96,7 @@ export const RaffleCard: React.FC<RaffleCardProps> = ({ raffle, currentTime, onJ
                   setQty(val);
                 }
               }}
-              className="w-full bg-black border border-white/10 p-3 rounded-[8px] text-center font-black text-[#FFD700] outline-none focus:border-[#FF5E00] shadow-inner font-mono text-sm disabled:text-white/20 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-full bg-black border border-white/10 p-3 rounded-[8px] text-center font-black text-[#FFD700] outline-none focus:border-[#FF5E00] shadow-inner font-mono text-sm disabled:text-white/60 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
           </div>
           

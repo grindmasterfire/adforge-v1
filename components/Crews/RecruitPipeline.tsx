@@ -18,7 +18,7 @@ export const RecruitPipeline: React.FC<RecruitPipelineProps> = ({
 }) => {
   if (loadingApps) {
     return (
-      <div className="text-center py-12 text-white/40 text-[9px] uppercase tracking-widest animate-pulse font-mono">
+      <div className="text-center py-12 text-white/75 text-[9px] uppercase tracking-widest animate-pulse font-mono">
         Querying registry records...
       </div>
     );
@@ -27,8 +27,8 @@ export const RecruitPipeline: React.FC<RecruitPipelineProps> = ({
   if (applications.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center font-mono">
-        <span className="text-white/20 text-[24px] mb-3">📭</span>
-        <span className="text-white/40 text-[10px] font-black uppercase tracking-widest">
+        <span className="text-white/60 text-[24px] mb-3">📭</span>
+        <span className="text-white/75 text-[10px] font-black uppercase tracking-widest">
           NO PENDING RECRUITS FOUND IN THIS CYCLE
         </span>
         <span className="text-white/10 text-[8px] uppercase tracking-wider mt-1">
@@ -56,7 +56,7 @@ export const RecruitPipeline: React.FC<RecruitPipelineProps> = ({
               <span className="text-white text-[11px] font-black uppercase tracking-wider">
                 {app.alias || 'ANONYMOUS ACOLYTE'}
               </span>
-              <span className="text-[8px] font-mono text-white/40 uppercase tracking-widest">
+              <span className="text-[8px] font-mono text-white/75 uppercase tracking-widest">
                 [U-{app.uid ? app.uid.slice(0, 5).toUpperCase() : 'PENDING'}]
               </span>
               <span className="text-[8px] font-mono bg-white/5 text-[#FF6D00] border border-[#FF6D00]/10 px-1.5 py-0.5 rounded">
@@ -64,7 +64,7 @@ export const RecruitPipeline: React.FC<RecruitPipelineProps> = ({
               </span>
             </div>
             
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-bold text-white/40 uppercase">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-bold text-white/75 uppercase">
               <div>
                 POWER: <span className="text-[#FFD600] font-black">{app.power?.toLocaleString() ?? 0} COINS</span>
               </div>
@@ -84,14 +84,14 @@ export const RecruitPipeline: React.FC<RecruitPipelineProps> = ({
             <button
               onClick={() => onDecline(app.id)}
               disabled={processingIds[app.id]}
-              className="bg-transparent border border-white/15 hover:border-[#D32F2F] hover:text-[#D32F2F] text-white/50 text-[9px] font-black px-3 py-1.5 transition-all rounded-[4px] uppercase"
+              className="bg-transparent border border-white/15 hover:border-[#D32F2F] hover:text-[#D32F2F] text-white/80 text-[9px] font-black px-3 py-1.5 transition-all rounded-[4px] uppercase"
             >
               DECLINE
             </button>
             <button
               onClick={() => onAccept(app.id)}
               disabled={processingIds[app.id]}
-              className="bg-[#1DE9B6] hover:bg-[#1DE9B6]/80 text-black text-[9px] font-black px-3 py-1.5 transition-all rounded-[4px] uppercase disabled:bg-white/10 disabled:text-white/30"
+              className="bg-[#1DE9B6] hover:bg-[#1DE9B6]/80 text-black text-[9px] font-black px-3 py-1.5 transition-all rounded-[4px] uppercase disabled:bg-white/10 disabled:text-white/65"
             >
               {processingIds[app.id] ? 'ACCEPTING...' : 'ACCEPT'}
             </button>

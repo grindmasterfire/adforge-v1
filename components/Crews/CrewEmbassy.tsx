@@ -61,7 +61,7 @@ export const CrewEmbassy: React.FC<CrewEmbassyProps> = ({ // Inline comment: Mai
             <button // Inline comment: Option button element
               key={t} // Inline comment: Iteration identifier key
               onClick={() => setEmbassyTab(t)} // Inline comment: Tab trigger update mapping
-              className={`flex-1 py-3 text-[9px] font-black uppercase tracking-[0.2em] transition-all ${embassyTab === t ? 'bg-[#FFD700] text-black' : 'text-white/40 hover:text-white'}`} // Inline comment: Visual theme state mapping
+              className={`flex-1 py-3 text-[9px] font-black uppercase tracking-[0.2em] transition-all ${embassyTab === t ? 'bg-[#FFD700] text-black' : 'text-white/75 hover:text-white'}`} // Inline comment: Visual theme state mapping
             > {/* Inline comment: End of options button definition */}
               {t} {/* Inline comment: Active type label representation */}
             </button> // Inline comment: End option button

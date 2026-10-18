@@ -60,7 +60,7 @@ export const ClanCharter: React.FC<ClanCharterProps> = ({ onClose }) => {
             <h2 className="text-2xl font-black text-[#FFD600] tracking-[0.5em] italic leading-none">
               Sovereign Manga Charter
             </h2>
-            <span className="text-[10px] text-white/20 uppercase font-black tracking-widest mt-2">
+            <span className="text-[10px] text-white/60 uppercase font-black tracking-widest mt-2">
               "The Alliance Bible // Constitutional Charter"
             </span>
           </div>

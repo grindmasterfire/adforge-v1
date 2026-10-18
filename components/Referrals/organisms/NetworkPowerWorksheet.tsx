@@ -26,7 +26,7 @@ const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, 
         {tiers.map((t, i) => (
           <div key={i} className="flex justify-between items-center text-[11px] tracking-widest font-black group">
             <div className="flex items-center gap-3">
-              <span className="text-white/40 group-hover:text-white/60 transition-colors uppercase">{t.label}:</span>
+              <span className="text-white/75 group-hover:text-white/60 transition-colors uppercase">{t.label}:</span>
               <span className="text-[#FFD600] font-mono">({t.count})</span>
             </div>
             <span className="text-[#FFD600] font-mono">{t.points}</span>
@@ -36,11 +36,11 @@ const NetworkPowerWorksheet: React.FC<NetworkPowerWorksheetProps> = ({ acolyte, 
 
       {/* NETWORK POWER TOTAL — shows cumulative referral_points and progress to 10K ceiling */}
       <div className="flex flex-col gap-3 border-y border-white/5 py-6">
-        <div className="text-[10px] text-white/40 uppercase tracking-widest font-black">NETWORK POWER</div>
+        <div className="text-[10px] text-white/75 uppercase tracking-widest font-black">NETWORK POWER</div>
 
         <div className="flex justify-between items-center mb-3">
           <span className="text-[12px] font-black text-[#FFD600]">{acolyte?.referral_points || 0} / 10,000</span>
-          <span className="text-[10px] text-white/40">{Math.round(((acolyte?.referral_points || 0) / 10000) * 100)}%</span>
+          <span className="text-[10px] text-white/75">{Math.round(((acolyte?.referral_points || 0) / 10000) * 100)}%</span>
         </div>
 
         <div className="h-3 bg-black/40 border border-white/10 rounded-full overflow-hidden">

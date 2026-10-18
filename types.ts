@@ -59,7 +59,6 @@ export interface AcolyteData {
   hasWinningCelebration?: boolean;
   crews_forged_total: number;
   clans_forged_total?: number;
-  isArchitect?: boolean;
   // Flag to trace if World Wall guidelines has been signed in Firestore
   world_wall_signed?: boolean;
   // Vanguard & Summons Nodes
@@ -153,13 +152,6 @@ export interface BrainContextType {
   transactions: AcolyteTransaction[];
   loading: boolean;
   summitEngine: { ds: number; dr: number; dc: number; multiplier: number };
-  updateBalanceWithReceipt: (
-    amount: number,
-    target: LedgerImpact,
-    type: TransactionType,
-    message: string,
-    matrix?: any
-  ) => Promise<void>;
   executeMilestoneHandshake: (usdCost: number, offerName: string) => Promise<string | null>;
   updateAlias: (newAlias: string) => Promise<void>;
   maintainStreak: () => Promise<void>;

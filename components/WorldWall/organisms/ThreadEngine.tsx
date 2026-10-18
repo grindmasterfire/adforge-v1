@@ -8,7 +8,7 @@ import { GateWarningModal } from '../molecules/GateWarningModal';
 import ControlDrawer from '../molecules/ControlDrawer';
 import { maskFinancials } from '../../../logic/slices/socialSlice';
 import { ViewState } from '../../../types';
-import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp } from '@firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, serverTimestamp, writeBatch, doc } from '@firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../../logic/firebase';
 
 interface Post {
@@ -114,6 +114,8 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
 
   const handleSend = async () => {
     if (!msg.trim() || muteTimer) return;
+    // Matches the 1000-char cap in firestore.rules world_wall posts
+    if (msg.length > 1000) return (setViolation('POST TOO LONG (1000 MAX)'), setTimeout(() => setViolation(null), 3000));
     const sentinel = gembotSentinel(msg, 'PUBLIC');
     if (!sentinel.allowed) return (setViolation(sentinel.reason || "VIOLATION"), setTimeout(() => setViolation(null), 3000));
     const masked = !!acolyte?.clan_id ? maskFinancials(acolyte) : null;
@@ -132,7 +134,12 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
 
     setMsg('');
     try {
-      await addDoc(collection(db, 'world_wall', cleanBoardId, 'posts'), postPayload);
+      // Post + server-time stamp in one batch: rules require both, and reject a
+      // post if the previous stamp is under 15s old (server-enforced rate limit)
+      const b = writeBatch(db);
+      b.set(doc(collection(db, 'world_wall', cleanBoardId, 'posts')), postPayload);
+      if (acolyte?.uid) b.update(doc(db, 'users', acolyte.uid), { last_chaos_post: serverTimestamp() });
+      await b.commit();
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `world_wall/${cleanBoardId}/posts`);
     }
@@ -167,7 +174,7 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
       {isGates && !gateAccepted && <GateWarningModal board={board} onAccept={() => setGateAccepted(true)} onExit={onBack} />}
 
       <div className="flex items-center justify-between border-b border-white/5 pb-6 sticky top-0 bg-[#101014] z-[100] pt-4">
-        <button onClick={onBack} className="text-[10px] text-white/40 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent">← BACK</button>
+        <button onClick={onBack} className="text-[10px] text-white/75 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent">← BACK</button>
         <h3 className="text-xl font-black uppercase tracking-[0.4em] text-[#FFD700]">{board.id}</h3>
         <div className="w-12" />
       </div>
@@ -206,7 +213,7 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
               <p className="text-[14px] text-white/80 leading-relaxed uppercase tracking-wider">{renderContent(p.content)}</p>
               {displayThreads.some(t => t.content.includes(`>>[${p.hash}]`)) && (
                 <span
-                  className="text-[10px] text-white/40 font-bold self-start mt-1 bg-white/[0.03] px-2 py-0.5 rounded border border-white/5 flex items-center gap-1 select-none"
+                  className="text-[10px] text-white/75 font-bold self-start mt-1 bg-white/[0.03] px-2 py-0.5 rounded border border-white/5 flex items-center gap-1 select-none"
                   id={`backlink-${p.hash}`}
                 >
                   ↩ {displayThreads.filter(t => t.content.includes(`>>[${p.hash}]`)).length} replies

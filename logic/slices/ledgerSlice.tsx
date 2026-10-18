@@ -1,13 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { collection, doc, writeBatch, runTransaction, increment, serverTimestamp, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
-import { db, auth, OperationType, handleFirestoreError, callFunction } from '../firebase';
-import { AcolyteTransaction, TransactionType, LedgerImpact, AcolyteData, InboxItem } from '../../types';
-import { COIN_VAL, PAYOUT_MIN } from '../physics';
+import { collection, doc, query, orderBy, limit, onSnapshot, updateDoc } from '@firebase/firestore';
+import { db, OperationType, handleFirestoreError, callFunction } from '../firebase';
+import { AcolyteTransaction, AcolyteData, InboxItem } from '../../types';
 
 /**
  * LEDGER_SLICE_V1.4 - MILESTONE ARBITRAGE ENABLED
  * Sovereign financial coordination node.
- * Protocol: Atomic arbitrage and arrears management.
+ * Protocol: Read-only ledger views; every balance change is a Cloud Function call.
  */
 export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteData | null) => {
   const [transactions, setTransactions] = useState<AcolyteTransaction[]>([]);
@@ -65,32 +64,6 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     });
   }, [currentUser?.uid]);
 
-  const updateBalanceWithReceipt = useCallback(async (
-    amount: number, target: LedgerImpact, type: TransactionType, message: string, matrix?: any
-  ) => {
-    if (!currentUser) return;
-    const batch = writeBatch(db);
-    const userRef = doc(db, "users", currentUser.uid);
-    const floorAmount = Math.floor(amount);
-    const balanceNode = target === 'WALLET' ? 'wallet_balance' : 'escrow_balance';
-
-    batch.update(userRef, { [balanceNode]: increment(floorAmount) });
-    batch.set(doc(collection(userRef, "transactions")), {
-      timestamp: serverTimestamp(),
-      type,
-      delta: floorAmount,
-      message,
-      ledger_impact: target,
-      settled: target === 'WALLET',
-      matrix: matrix || null
-    });
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${currentUser.uid}/transactions`);
-    }
-  }, [currentUser]);
-
   /**
    * executeMilestoneHandshake: THE CONTRA-CREDIT SOLDER
    * Math Law: 1000:1 Base -> 20% Co-op Discount applied to Wallet Balance.
@@ -128,52 +101,8 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     transactions,
     inboxItems,
     markInboxRead,
-    updateBalanceWithReceipt,
     executeMilestoneHandshake,
     settleArrears,
     generateForensicProof: (drum: string, ticket: string) => `${drum}:${ticket}`.toUpperCase()
   };
-};
-
-/**
- * executePayout: Atomic payout engine using a single write batch.
- * Mandated: Math.floor used for all monetary nodes.
- */
-export const executePayout = async (method: string, coinAmount: number) => {
-  if (coinAmount < PAYOUT_MIN) {
-    throw new Error(`PROTOCOL_VIOLATION: COIN_AMOUNT_BELOW_MIN (${coinAmount}/${PAYOUT_MIN})`);
-  }
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error("AUTH_REQUIRED");
-  }
-
-  const usdAmountBase = Math.floor(coinAmount / COIN_VAL);
-  const usdAmount = method === 'GOOGLE_PLAY' ? Math.floor(usdAmountBase * 1.10) : usdAmountBase;
-
-  const userRef  = doc(db, "users", user.uid);
-  const txnRef   = doc(collection(userRef, "transactions")); // new ID allocated before transaction
-
-  try {
-    await runTransaction(db, async (txn) => {
-      const snap = await txn.get(userRef);
-      const currentBalance = Math.floor(snap.data()?.wallet_balance ?? 0);
-      // Atomic guard — prevents two concurrent payouts from racing into negative balance
-      if (currentBalance < coinAmount) {
-        throw new Error("PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY");
-      }
-      txn.update(userRef, { wallet_balance: increment(-coinAmount) });
-      txn.set(txnRef, {
-        type: 'PAYOUT',
-        delta: -coinAmount,
-        usdValue: usdAmount,
-        method,
-        timestamp: serverTimestamp(),
-        message: 'PAYOUT INITIATED — PENDING EXTERNAL PROCESSING',
-        ledger_impact: 'WALLET'
-      });
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/transactions`);
-  }
 };
