@@ -6,21 +6,13 @@ import { BreadloopLobbyChat } from './BreadloopLobbyChat';
 import { BreadloopLobbyToast } from './BreadloopLobbyToast';
 import { BreadloopLobbyHud } from './BreadloopLobbyHud';
 import { useBreadloopLobbyStats } from './useBreadloopLobbyStats';
+import { getWindowId } from './getWindowId';
 
 interface BreadloopLobbyProps {
   acolyte: AcolyteData;
   onSeatConfirmed: (windowId: string, windowEnd: string) => void;
   onWindowExpired: () => void;
 }
-
-const getWindowId = (now: Date): string => {
-  const y = now.getUTCFullYear();
-  const mo = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(now.getUTCDate()).padStart(2, '0');
-  const h = String(now.getUTCHours()).padStart(2, '0');
-  const m = String(Math.floor(now.getUTCMinutes() / 10) * 10).padStart(2, '0');
-  return `${y}-${mo}-${d}-${h}-${m}`;
-};
 
 /**
  * BreadloopLobby

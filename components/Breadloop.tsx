@@ -3,7 +3,7 @@
  * Protocol: Responsive full-bleed stage layouts.
  * Updated: Removed legacy desktop max-width constraints on the inner main container.
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import RoomShell from './RoomShell';
 import { useBrain } from '../logic/brainfile';
 
@@ -15,6 +15,7 @@ import { WinnerCelebration } from './Breadloop/WinnerCelebration';
 import { SealedRaffleResult } from './Breadloop/SealedRaffleResult';
 import { BreadloopLobby } from './Breadloop/BreadloopLobby';
 import { RaffleResult } from '../types/breadloop';
+import { useBreadloopCurtain } from './Breadloop/useBreadloopCurtain';
 
 type BreadloopStage =
   | 'SCHEDULE'
@@ -41,6 +42,19 @@ const Breadloop: React.FC = () => {
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [activeWindowEnd, setActiveWindowEnd] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Server-backed curtain: if the user arrives (or is routed here) after their
+  // window's curtain, open straight into the theater — once per window.
+  const curtain = useBreadloopCurtain(acolyte?.uid);
+  const autoLaunchedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (curtain.phase !== 'SHOWTIME' || autoLaunchedRef.current === curtain.windowId) return;
+    autoLaunchedRef.current = curtain.windowId;
+    if (stage === 'SCHEDULE') {
+      setActiveWindowId(curtain.windowId);
+      setStage('THEATER');
+    }
+  }, [curtain, stage]);
 
   /**
    * handleSeatConfirmed
