@@ -12,6 +12,10 @@ export const ESCROW_TYPE_NETWORK: Record<string, string> = {
   BREADLOOP_WIN: 'BREADLOOP'
 };
 
+// Only offerwall production becomes power. Breadloop wins are raffle draws:
+// sponsor money (so they wait in escrow) but luck, so they never add power.
+export const POWER_TYPES = new Set(['ADGEM_OFFERWALL']);
+
 /** paid_through millis per network; a network with no record has paid nothing yet. */
 export async function loadPaidThrough(db: admin.firestore.Firestore): Promise<Record<string, number>> {
   const networks = Array.from(new Set(Object.values(ESCROW_TYPE_NETWORK)));

@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { calculateSummitMultiplier, rollingCrewPower } from './summitMultiplier';
-import { ESCROW_TYPE_NETWORK, loadPaidThrough } from './escrowNetworks';
+import { ESCROW_TYPE_NETWORK, POWER_TYPES, loadPaidThrough } from './escrowNetworks';
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -14,7 +14,7 @@ const MAX_ENTRIES_PER_BANK = 200;
 /**
  * settleArrears — "banking"
  * Moves sponsor-paid escrow into the wallet with the server multiplier, and
- * turns the base coins into power. Escrow is only bankable once its sponsor
+ * turns base offerwall coins into power. Escrow is only bankable once its sponsor
  * network has paid AdForge for it (escrowNetworks.ts); reversed (clawed-back)
  * entries are voided out of escrow instead. Everything runs in one transaction
  * so two concurrent calls can never settle the same entry twice.
@@ -50,6 +50,7 @@ export const settleArrears = onCall(async (request) => {
     // Never move more than the escrow the server actually credited
     let remainingEscrow = Math.max(0, Math.floor(userData.escrow_balance || 0));
     let settledBase = 0;
+    let powerBase = 0; // offerwall share of settledBase
     let voidedBase = 0;
 
     for (const entry of entriesSnap.docs) {
@@ -70,6 +71,7 @@ export const settleArrears = onCall(async (request) => {
       tx.update(entry.ref, { settled: true, settled_at: nowMs });
       remainingEscrow -= base;
       settledBase += base;
+      if (POWER_TYPES.has(d.type)) powerBase += base;
     }
 
     if (settledBase === 0 && voidedBase === 0) {
@@ -83,20 +85,22 @@ export const settleArrears = onCall(async (request) => {
       !!crewData,
       rollingCrewPower(crewData, nowMs)
     );
-    const totalPaid = Math.floor(settledBase * multiplier);
-    const bonus = totalPaid - settledBase;
+    // The multiplier boosts offerwall production only; raffle-type wins bank at 1.00x
+    const bonus = Math.floor(powerBase * multiplier) - powerBase;
+    const totalPaid = settledBase + bonus;
 
-    // Power = base banked coins only; the multiplier bonus never becomes power
+    // Power = base offerwall coins only; the multiplier bonus and raffle-type
+    // wins (Breadloop) never become power
     tx.update(userRef, {
       escrow_balance: FieldValue.increment(-(settledBase + voidedBase)),
       wallet_balance: FieldValue.increment(totalPaid),
-      power: FieldValue.increment(settledBase)
+      power: FieldValue.increment(powerBase)
     });
-    if (crewRef && crewData && settledBase > 0) {
+    if (crewRef && crewData && powerBase > 0) {
       // Feeds the crew's 30-day rolling production (Crew Delta)
       tx.update(crewRef, {
-        total_power: FieldValue.increment(settledBase),
-        power_log: FieldValue.arrayUnion({ power: settledBase, ts: nowMs, uid })
+        total_power: FieldValue.increment(powerBase),
+        power_log: FieldValue.arrayUnion({ power: powerBase, ts: nowMs, uid })
       });
     }
     // Canon: two receipts per banking event — base at 1.00x, then the bonus

@@ -26,10 +26,11 @@ const now = Date.now();
 const user = db.collection('users').doc(uid);
 const tx = user.collection('transactions');
 await db.collection('crews').doc('C1').set({ total_power: 0, power_log: [] });
-await user.set({ escrow_balance: 300, wallet_balance: 0, power: 0, streak: 0, referral_points: 0, crew_id: 'C1' });
+await user.set({ escrow_balance: 340, wallet_balance: 0, power: 0, streak: 0, referral_points: 0, crew_id: 'C1' });
 const esc = (type, delta, ms, extra = {}) => ({ type, delta, ledger_impact: 'ESCROW', settled: false, timestamp: Timestamp.fromMillis(ms), ...extra });
 await tx.doc('ADGEM_paid').set(esc('ADGEM_OFFERWALL', 100, now - 2 * 3600e3));
 await tx.doc('ADGEM_unpaid').set(esc('ADGEM_OFFERWALL', 100, now));
+await tx.doc('BREADLOOP_paid').set(esc('BREADLOOP_WIN', 40, now - 2 * 3600e3));
 await tx.doc('BREADLOOP_clawed').set(esc('BREADLOOP_WIN', 50, now - 2 * 3600e3, { reversed: true }));
 await tx.doc('forged').set(esc('GIFT', 50, now - 2 * 3600e3));
 
@@ -37,20 +38,22 @@ await tx.doc('forged').set(esc('GIFT', 50, now - 2 * 3600e3));
 let r = await bank();
 let u = (await user.get()).data();
 t('no sponsor payment → wallet untouched', u.wallet_balance === 0, JSON.stringify(r));
-t('clawed-back entry voided out of escrow', u.escrow_balance === 250 && (await tx.doc('BREADLOOP_clawed').get()).data().voided === true, JSON.stringify(u));
+t('clawed-back entry voided out of escrow', u.escrow_balance === 290 && (await tx.doc('BREADLOOP_clawed').get()).data().voided === true, JSON.stringify(u));
 
 // AdGem pays through one hour ago; two concurrent bank calls
 await db.collection('sponsor_settlements').doc('ADGEM').set({ paid_through: Timestamp.fromMillis(now - 3600e3) });
+await db.collection('sponsor_settlements').doc('BREADLOOP').set({ paid_through: Timestamp.fromMillis(now - 3600e3) });
 await Promise.all([bank(), bank()]);
 u = (await user.get()).data();
 const crew = (await db.collection('crews').doc('C1').get()).data();
-// Crew base delta 0.05 / 2.7143 → 1.0184x → floor(100 * 1.0184) = 101
-t('paid entry banked once with multiplier', u.wallet_balance === 101, JSON.stringify(u));
-t('power = base coins only', u.power === 100, String(u.power));
+// Offerwall 100 at 1.0184x (crew base 0.05 / 2.7143) = 101, plus Breadloop 40 at 1.00x = 141
+t('paid entries banked once; bonus on offerwall only', u.wallet_balance === 141, JSON.stringify(u));
+t('power = base offerwall coins only (no Breadloop, no bonus)', u.power === 100, String(u.power));
 t('escrow keeps unpaid + unknown-type coins', u.escrow_balance === 150, String(u.escrow_balance));
 t('unpaid entry still in escrow', (await tx.doc('ADGEM_unpaid').get()).data().settled === false);
 t('forged type never banks', (await tx.doc('forged').get()).data().settled === false);
 t('crew production logged once', crew.power_log.length === 1 && crew.power_log[0].power === 100 && crew.total_power === 100, JSON.stringify(crew));
+t('Breadloop win banked to wallet', (await tx.doc('BREADLOOP_paid').get()).data().settled === true);
 const receipts = (await tx.where('ledger_impact', '==', 'WALLET').get()).docs.map(d => d.data().type).sort();
 t('two receipts: base + bonus', JSON.stringify(receipts) === '["SETTLEMENT","SETTLEMENT_BONUS"]', JSON.stringify(receipts));
 

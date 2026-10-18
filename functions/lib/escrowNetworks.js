@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ESCROW_TYPE_NETWORK = void 0;
+exports.POWER_TYPES = exports.ESCROW_TYPE_NETWORK = void 0;
 exports.loadPaidThrough = loadPaidThrough;
 /**
  * Escrow holds sponsor-funded coins until the sponsor actually pays AdForge.
@@ -13,6 +13,9 @@ exports.ESCROW_TYPE_NETWORK = {
     ADGEM_OFFERWALL: 'ADGEM',
     BREADLOOP_WIN: 'BREADLOOP'
 };
+// Only offerwall production becomes power. Breadloop wins are raffle draws:
+// sponsor money (so they wait in escrow) but luck, so they never add power.
+exports.POWER_TYPES = new Set(['ADGEM_OFFERWALL']);
 /** paid_through millis per network; a network with no record has paid nothing yet. */
 async function loadPaidThrough(db) {
     const networks = Array.from(new Set(Object.values(exports.ESCROW_TYPE_NETWORK)));
