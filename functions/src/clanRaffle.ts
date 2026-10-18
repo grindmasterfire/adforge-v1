@@ -35,7 +35,8 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
-  if (typeof price !== 'number' || price < 1 || price > 1000) {
+  // Whole coins only: a fractional price floors to a 0-coin ticket in joinRaffle
+  if (typeof price !== 'number' || !Number.isInteger(price) || price < 1 || price > 1000) {
     throw new HttpsError('invalid-argument', 'Price must be between 1 and 1,000 coins.');
   }
 
@@ -47,7 +48,7 @@ export const seedClanRaffle = onCall(async (request) => {
   // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
   // conversion already used elsewhere (payout.ts's COIN_VAL). Same floor as seedRaffle.
   const MIN_SEED_STAKE = 1000;
-  if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
+  if (typeof stake !== 'number' || !Number.isInteger(stake) || stake < MIN_SEED_STAKE) {
     throw new HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
   }
 
@@ -83,12 +84,7 @@ export const seedClanRaffle = onCall(async (request) => {
     }
   }
 
-  const walletBalance = userData.wallet_balance || 0;
-  const floorStake = Math.floor(stake);
-
-  if (walletBalance < floorStake) {
-    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
-  }
+  const floorStake = stake;
 
   let durationMs = 24 * 60 * 60 * 1000;
   if (type === 'COMMON_ALLIANCE_DRUM' || type === 'ROYALTY_ALLIANCE_DRUM') {
@@ -105,8 +101,13 @@ export const seedClanRaffle = onCall(async (request) => {
   const newRaffleId = generateRaffleId();
   const raffleRef = db.collection('clan_raffles').doc(newRaffleId);
 
-  const batch = db.batch();
-
+  // One transaction: re-check the balance and debit atomically, so two
+  // concurrent seeds can't both pass the check and overdraw the wallet.
+  await db.runTransaction(async (batch) => {
+  const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+  if (freshBalance < floorStake) {
+    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+  }
   batch.update(userRef, {
     wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
   });
@@ -150,8 +151,7 @@ export const seedClanRaffle = onCall(async (request) => {
     ledger_impact: 'WALLET',
     settled: true
   });
-
-  await batch.commit();
+  });
 
   return { success: true, raffleId: newRaffleId };
 });

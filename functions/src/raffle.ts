@@ -44,8 +44,9 @@ export const joinRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid raffleId is required.');
   }
 
-  if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity <= 0) {
-    throw new HttpsError('invalid-argument', 'Quantity must be a positive integer.');
+  // Upper bound keeps one purchase well inside Firestore's 500-write transaction limit
+  if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity <= 0 || quantity > 100) {
+    throw new HttpsError('invalid-argument', 'Quantity must be a whole number from 1 to 100.');
   }
 
   const uid = request.auth.uid;
@@ -69,7 +70,7 @@ export const joinRaffle = onCall(async (request) => {
   }
 
   const raffleData = raffleSnap.data()!;
-  const { status, price, type } = raffleData;
+  const { status, type } = raffleData;
   const currentTicketCount = raffleData.ticket_count || raffleData.ticketCount || 0;
 
   // In clan raffles, status is ACTIVE instead of TURNING
@@ -107,24 +108,35 @@ export const joinRaffle = onCall(async (request) => {
     }
   }
 
-  const walletBalance = userData.wallet_balance || 0;
-  const totalCost = Math.floor(price * quantity);
-
-  if (walletBalance < totalCost) {
-    throw new HttpsError('failed-precondition', 'Insufficient wallet balance for purchase.');
-  }
-
-  // Idempotency guard — a rapid double-click or retried network call can submit the
-  // same purchase request twice, double-charging the wallet and over-issuing tickets.
-  // This is a short debounce lock, NOT a one-ticket-per-user cap: buying multiple
-  // tickets to improve raffle odds is intentional canon and remains fully allowed
-  // outside the debounce window. Placed after all validation (cap/user/membership/
-  // balance) so a legitimately failed purchase never consumes the debounce window —
-  // only an attempt that actually reaches the charge gets locked.
+  // Balance check, cap check, debounce and debit all happen inside ONE
+  // transaction: checks done outside it could pass for two concurrent calls
+  // (different raffles, or a capped drum) and overdraw the wallet / overfill.
   const PURCHASE_DEBOUNCE_MS = 5000;
   const lockRef = raffleRef.collection('purchase_locks').doc(uid);
+  const serials: string[] = [];
+  const liveRaffleRef = raffleRef;
+
   await db.runTransaction(async (txn) => {
-    const lockSnap = await txn.get(lockRef);
+    const [freshUser, freshRaffle, lockSnap] = await Promise.all([
+      txn.get(userRef), txn.get(liveRaffleRef), txn.get(lockRef)
+    ]);
+    const live = freshRaffle.data() || {};
+    if (live.status !== expectedStatus) {
+      throw new HttpsError('failed-precondition', 'This raffle is closed.');
+    }
+    const livePrice = Number(live.price);
+    if (!Number.isInteger(livePrice) || livePrice < 1) {
+      throw new HttpsError('failed-precondition', 'This raffle has an invalid ticket price.');
+    }
+    const liveCount = live.ticket_count || live.ticketCount || 0;
+    if ((type === 'DAILY_CAPPED' || type === 'CAPPED') && liveCount + quantity > 100) {
+      throw new HttpsError('resource-exhausted', 'DAILY_CAPPED drum limit (100) exceeded.');
+    }
+    const totalCost = livePrice * quantity;
+    if ((freshUser.data()?.wallet_balance || 0) < totalCost) {
+      throw new HttpsError('failed-precondition', 'Insufficient wallet balance for purchase.');
+    }
+    // Short double-submit debounce, NOT a one-ticket cap (multiple tickets are canon)
     const lastAttempt = lockSnap.exists ? (lockSnap.data()?.last_attempt_at || 0) : 0;
     if (Date.now() - lastAttempt < PURCHASE_DEBOUNCE_MS) {
       throw new HttpsError(
@@ -132,52 +144,37 @@ export const joinRaffle = onCall(async (request) => {
         'DUPLICATE_SUBMISSION: A purchase for this raffle was just submitted. Please wait a moment and try again.'
       );
     }
+
     txn.set(lockRef, { last_attempt_at: Date.now() });
-  });
-
-  // 6. Commit atomic writeBatch
-  const batch = db.batch();
-
-  // Deduct balance from user profile (Math.floor only)
-  batch.update(userRef, {
-    wallet_balance: admin.firestore.FieldValue.increment(-totalCost)
-  });
-
-  // Write each individual ticket document to the subcollection
-  const serials: string[] = [];
-  for (let i = 0; i < quantity; i++) {
-    const ticketId = raffleRef.collection('tickets').doc().id;
-    const ticketSerial = generateTicketSerial();
-    serials.push(ticketSerial);
-    batch.set(raffleRef.collection('tickets').doc(ticketId), {
-      uid,
-      serial: ticketSerial,
-      purchased_at: Date.now(),
-      status: 'ACTIVE',
-      timestamp: admin.firestore.FieldValue.serverTimestamp()
+    txn.update(userRef, {
+      wallet_balance: admin.firestore.FieldValue.increment(-totalCost)
     });
-  }
-
-  // Increment ticket count & pool value on target raffle document
-  batch.update(raffleRef, {
-    ticket_count: admin.firestore.FieldValue.increment(quantity),
-    ticketCount: admin.firestore.FieldValue.increment(quantity),
-    pot: admin.firestore.FieldValue.increment(totalCost),
-    pool: admin.firestore.FieldValue.increment(totalCost)
+    for (let i = 0; i < quantity; i++) {
+      const ticketSerial = generateTicketSerial();
+      serials.push(ticketSerial);
+      txn.set(liveRaffleRef.collection('tickets').doc(), {
+        uid,
+        serial: ticketSerial,
+        purchased_at: Date.now(),
+        status: 'ACTIVE',
+        timestamp: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    txn.update(liveRaffleRef, {
+      ticket_count: admin.firestore.FieldValue.increment(quantity),
+      ticketCount: admin.firestore.FieldValue.increment(quantity),
+      pot: admin.firestore.FieldValue.increment(totalCost),
+      pool: admin.firestore.FieldValue.increment(totalCost)
+    });
+    txn.set(userRef.collection('transactions').doc(), {
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      type: 'RAFFLE_JOIN',
+      delta: -totalCost,
+      message: `RAFFLE_JOIN: Purchased ${quantity} tickets for raffle ${raffleId}`,
+      ledger_impact: 'WALLET',
+      settled: true
+    });
   });
-
-  // Append new ledger receipt of the purchase to the user's ledger
-  const transactionRef = userRef.collection('transactions').doc();
-  batch.set(transactionRef, {
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
-    type: 'RAFFLE_JOIN',
-    delta: -totalCost,
-    message: `RAFFLE_JOIN: Purchased ${quantity} tickets for raffle ${raffleId}`,
-    ledger_impact: 'WALLET',
-    settled: true
-  });
-
-  await batch.commit();
 
   return { success: true, purchasedCount: quantity, serials };
 });

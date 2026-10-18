@@ -114,6 +114,8 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
 
   const handleSend = async () => {
     if (!msg.trim() || muteTimer) return;
+    // Matches the 1000-char cap in firestore.rules world_wall posts
+    if (msg.length > 1000) return (setViolation('POST TOO LONG (1000 MAX)'), setTimeout(() => setViolation(null), 3000));
     const sentinel = gembotSentinel(msg, 'PUBLIC');
     if (!sentinel.allowed) return (setViolation(sentinel.reason || "VIOLATION"), setTimeout(() => setViolation(null), 3000));
     const masked = !!acolyte?.clan_id ? maskFinancials(acolyte) : null;

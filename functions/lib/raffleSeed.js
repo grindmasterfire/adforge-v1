@@ -54,21 +54,23 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     if (typeof name !== 'string' || !name.trim()) {
         throw new https_1.HttpsError('invalid-argument', 'A valid name is required.');
     }
-    if (typeof price !== 'number' || price <= 0) {
-        throw new https_1.HttpsError('invalid-argument', 'Price must be greater than zero.');
+    // Whole coins only: a fractional price floors to a 0-coin ticket in joinRaffle
+    if (typeof price !== 'number' || !Number.isInteger(price) || price < 1) {
+        throw new https_1.HttpsError('invalid-argument', 'Price must be a whole number of coins (1 or more).');
     }
     const maxPrice = 1000;
     // Canon: ticket price limit
     if (price > maxPrice) {
         throw new https_1.HttpsError('invalid-argument', `Ticket price cannot exceed ${maxPrice} coins.`);
     }
-    if (typeof type !== 'string' || !type) {
-        throw new https_1.HttpsError('invalid-argument', 'Raffle type is required.');
+    const SEEDABLE_TYPES = ['DAILY', 'DAILY_UNCAPPED', 'CAPPED', 'DAILY_CAPPED', 'WEEKLY', 'MEGA_21', 'MEGA', 'MEGA_UNCAPPED', 'PRIVATE_MONTHLY'];
+    if (typeof type !== 'string' || !SEEDABLE_TYPES.includes(type)) {
+        throw new https_1.HttpsError('invalid-argument', 'Unknown raffle type.');
     }
     // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
     // conversion already used elsewhere (payout.ts's COIN_VAL).
     const MIN_SEED_STAKE = 1000;
-    if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
+    if (typeof stake !== 'number' || !Number.isInteger(stake) || stake < MIN_SEED_STAKE) {
         throw new https_1.HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
     }
     const uid = request.auth.uid;
@@ -106,11 +108,11 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
             throw new https_1.HttpsError('permission-denied', 'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank');
         }
     }
-    const walletBalance = userData.wallet_balance || 0;
-    const floorStake = Math.floor(stake);
-    if (walletBalance < floorStake) {
-        throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+    // A crew tag may only be the seeder's own crew
+    if (crewId && crewId !== userData.crew_id) {
+        throw new https_1.HttpsError('permission-denied', 'You can only seed raffles for your own crew.');
     }
+    const floorStake = stake;
     // 4. Calculate raffle duration and end time based on tier type
     let durationMs = 24 * 60 * 60 * 1000; // default to 24h (DAILY, DAILY_UNCAPPED, CAPPED)
     if (type === 'WEEKLY') {
@@ -126,53 +128,58 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     const endTimeMs = nowMs + durationMs;
     const newRaffleId = generateRaffleId();
     const raffleRef = db.collection('raffles').doc(newRaffleId);
-    // 5. Commit atomic writeBatch for the seeding transaction
-    const batch = db.batch();
-    // Deduct stake from user profile
-    batch.update(userRef, {
-        wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+    // 5. One transaction: re-check the balance and debit atomically, so two
+    // concurrent seeds can't both pass the check and overdraw the wallet.
+    await db.runTransaction(async (batch) => {
+        const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+        if (freshBalance < floorStake) {
+            throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+        }
+        // Deduct stake from user profile
+        batch.update(userRef, {
+            wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+        });
+        // Create new raffle document
+        const raffleDocData = {
+            name,
+            price,
+            type,
+            status: 'TURNING',
+            seeder_uid: uid,
+            created_at: nowMs,
+            end_time: endTimeMs,
+            expiry: endTimeMs, // Client support
+            pot: floorStake,
+            pool: floorStake, // Client support
+            ticket_count: 1,
+            ticketCount: 1, // Client support
+            memberCount: 1 // Client support
+        };
+        if (crewId) {
+            raffleDocData.crew_id = crewId;
+        }
+        batch.set(raffleRef, raffleDocData);
+        // Write seeder's first ticket to raffle tickets subcollection
+        const ticketId = raffleRef.collection('tickets').doc().id;
+        const ticketSerial = generateTicketSerial();
+        batch.set(raffleRef.collection('tickets').doc(ticketId), {
+            uid,
+            serial: ticketSerial,
+            purchased_at: nowMs,
+            status: 'ACTIVE',
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+        // Append seed transaction to user's ledger subcollection
+        const transactionRef = userRef.collection('transactions').doc();
+        batch.set(transactionRef, {
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            type: 'RAFFLE_SEED',
+            delta: -floorStake,
+            message: `RAFFLE_SEED: Seeded raffle drum "${name}" with ${floorStake} stake`,
+            ledger_impact: 'WALLET',
+            settled: true
+        });
     });
-    // Create new raffle document
-    const raffleDocData = {
-        name,
-        price,
-        type,
-        status: 'TURNING',
-        seeder_uid: uid,
-        created_at: nowMs,
-        end_time: endTimeMs,
-        expiry: endTimeMs, // Client support
-        pot: floorStake,
-        pool: floorStake, // Client support
-        ticket_count: 1,
-        ticketCount: 1, // Client support
-        memberCount: 1 // Client support
-    };
-    if (crewId) {
-        raffleDocData.crew_id = crewId;
-    }
-    batch.set(raffleRef, raffleDocData);
-    // Write seeder's first ticket to raffle tickets subcollection
-    const ticketId = raffleRef.collection('tickets').doc().id;
-    const ticketSerial = generateTicketSerial();
-    batch.set(raffleRef.collection('tickets').doc(ticketId), {
-        uid,
-        serial: ticketSerial,
-        purchased_at: nowMs,
-        status: 'ACTIVE',
-        timestamp: admin.firestore.FieldValue.serverTimestamp()
-    });
-    // Append seed transaction to user's ledger subcollection
-    const transactionRef = userRef.collection('transactions').doc();
-    batch.set(transactionRef, {
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        type: 'RAFFLE_SEED',
-        delta: -floorStake,
-        message: `RAFFLE_SEED: Seeded raffle drum "${name}" with ${floorStake} stake`,
-        ledger_impact: 'WALLET',
-        settled: true
-    });
-    await batch.commit();
     return { success: true, raffleId: newRaffleId };
 });
 //# sourceMappingURL=raffleSeed.js.map

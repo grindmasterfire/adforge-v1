@@ -44,7 +44,8 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     isBanned: d.isBanned || false,
     isMuted: d.isMuted || false,
     isBannerman: d.isBannerman || false,
-    breadloop_today: d.breadloop_today || 0,
+    // Count only applies to its own UTC day (server stamps breadloop_day)
+    breadloop_today: d.breadloop_day === new Date().toISOString().slice(0, 10) ? (d.breadloop_today || 0) : 0,
     last_breadloop_at: d.last_breadloop_at || null,
     world_wall_signed: d.world_wall_signed || false,
     isKnight: d.isKnight || false,

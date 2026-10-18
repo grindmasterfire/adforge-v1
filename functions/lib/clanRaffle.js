@@ -31,7 +31,8 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     if (typeof name !== 'string' || !name.trim()) {
         throw new https_1.HttpsError('invalid-argument', 'A valid name is required.');
     }
-    if (typeof price !== 'number' || price < 1 || price > 1000) {
+    // Whole coins only: a fractional price floors to a 0-coin ticket in joinRaffle
+    if (typeof price !== 'number' || !Number.isInteger(price) || price < 1 || price > 1000) {
         throw new https_1.HttpsError('invalid-argument', 'Price must be between 1 and 1,000 coins.');
     }
     const validTypes = ['COMMON_ALLIANCE_DRUM', 'ROYALTY_ALLIANCE_DRUM', 'CAPPED', 'DAILY', 'WEEKLY', 'MEGA_21'];
@@ -41,7 +42,7 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     // Minimum seed floor — new policy (bootstrap phase), matches the $1 = 1000 coins
     // conversion already used elsewhere (payout.ts's COIN_VAL). Same floor as seedRaffle.
     const MIN_SEED_STAKE = 1000;
-    if (typeof stake !== 'number' || stake < MIN_SEED_STAKE) {
+    if (typeof stake !== 'number' || !Number.isInteger(stake) || stake < MIN_SEED_STAKE) {
         throw new https_1.HttpsError('invalid-argument', `Stake must be at least ${MIN_SEED_STAKE} coins.`);
     }
     const uid = request.auth.uid;
@@ -65,11 +66,7 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
             throw new https_1.HttpsError('permission-denied', 'VANGUARD_RESTRICTION: Royalty drums require Vanguard status (Knight or Bannerman).');
         }
     }
-    const walletBalance = userData.wallet_balance || 0;
-    const floorStake = Math.floor(stake);
-    if (walletBalance < floorStake) {
-        throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
-    }
+    const floorStake = stake;
     let durationMs = 24 * 60 * 60 * 1000;
     if (type === 'COMMON_ALLIANCE_DRUM' || type === 'ROYALTY_ALLIANCE_DRUM') {
         durationMs = 31 * 24 * 60 * 60 * 1000; // 744 hours
@@ -84,48 +81,54 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     const endTimeMs = nowMs + durationMs;
     const newRaffleId = generateRaffleId();
     const raffleRef = db.collection('clan_raffles').doc(newRaffleId);
-    const batch = db.batch();
-    batch.update(userRef, {
-        wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+    // One transaction: re-check the balance and debit atomically, so two
+    // concurrent seeds can't both pass the check and overdraw the wallet.
+    await db.runTransaction(async (batch) => {
+        const freshBalance = (await batch.get(userRef)).data()?.wallet_balance || 0;
+        if (freshBalance < floorStake) {
+            throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
+        }
+        batch.update(userRef, {
+            wallet_balance: admin.firestore.FieldValue.increment(-floorStake)
+        });
+        batch.set(raffleRef, {
+            name,
+            price,
+            type,
+            status: 'ACTIVE',
+            seeder_uid: uid,
+            clan_id: clanId,
+            created_at: nowMs,
+            end_time: endTimeMs,
+            expiry: endTimeMs,
+            pot: floorStake,
+            pool: floorStake,
+            ticket_count: 1,
+            ticketCount: 1,
+            memberCount: 1,
+            isRoyalty: type === 'ROYALTY_ALLIANCE_DRUM',
+            mirror_type: type,
+            is_alliance_exclusive: true
+        });
+        const ticketId = raffleRef.collection('tickets').doc().id;
+        const ticketSerial = generateTicketSerial();
+        batch.set(raffleRef.collection('tickets').doc(ticketId), {
+            uid,
+            serial: ticketSerial,
+            purchased_at: nowMs,
+            status: 'ACTIVE',
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
+        });
+        const transactionRef = userRef.collection('transactions').doc();
+        batch.set(transactionRef, {
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            type: 'RAFFLE_SEED',
+            delta: -floorStake,
+            message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${floorStake} stake`,
+            ledger_impact: 'WALLET',
+            settled: true
+        });
     });
-    batch.set(raffleRef, {
-        name,
-        price,
-        type,
-        status: 'ACTIVE',
-        seeder_uid: uid,
-        clan_id: clanId,
-        created_at: nowMs,
-        end_time: endTimeMs,
-        expiry: endTimeMs,
-        pot: floorStake,
-        pool: floorStake,
-        ticket_count: 1,
-        ticketCount: 1,
-        memberCount: 1,
-        isRoyalty: type === 'ROYALTY_ALLIANCE_DRUM',
-        mirror_type: type,
-        is_alliance_exclusive: true
-    });
-    const ticketId = raffleRef.collection('tickets').doc().id;
-    const ticketSerial = generateTicketSerial();
-    batch.set(raffleRef.collection('tickets').doc(ticketId), {
-        uid,
-        serial: ticketSerial,
-        purchased_at: nowMs,
-        status: 'ACTIVE',
-        timestamp: admin.firestore.FieldValue.serverTimestamp()
-    });
-    const transactionRef = userRef.collection('transactions').doc();
-    batch.set(transactionRef, {
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        type: 'RAFFLE_SEED',
-        delta: -floorStake,
-        message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${floorStake} stake`,
-        ledger_impact: 'WALLET',
-        settled: true
-    });
-    await batch.commit();
     return { success: true, raffleId: newRaffleId };
 });
 //# sourceMappingURL=clanRaffle.js.map

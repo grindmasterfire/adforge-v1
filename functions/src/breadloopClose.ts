@@ -1,5 +1,4 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -159,20 +158,4 @@ export const closeBreadloopWindow = onSchedule({
   }
 
   return;
-});
-
-/**
- * completeBreadloopSession (STUB)
- * Purpose: STUB — rebuilt in Sprint 8 Pass 1 group model.
- * Old solo-session model sunset. closeBreadloopWindow now
- * handles all settlement.
- * Canon Reference: Breadloop V2 Group Model — Pass 1.
- */
-export const completeBreadloopSession = onCall(
-  async (request) => {
-  // OLD BREADLOOP SUNSET — solo model replaced by group windows
-  throw new HttpsError(
-    'unimplemented',
-    'completeBreadloopSession sunset. See closeBreadloopWindow.'
-  );
 });

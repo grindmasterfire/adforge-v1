@@ -6,7 +6,6 @@ export * from './clanRaffle';
 export * from './raffleClose';
 export * from './referral';
 export * from './payout';
-export * from './offerwallCallback';
 export * from './vanguard'; // dailyVanguardCalculation
 export * from './clanYield'; // dailyClanYieldCalculation
 export * from './bclassDiscovery'; // gembotBClassDiscovery
@@ -17,7 +16,6 @@ export * from './clanGovernance'; // clanBestowRank, clanBootMember, clanMuteMem
 export * from './clanAlliance';   // clanExecuteSeal, clanInitiateDissolution
 export * from './forgeNewCrew';   // forgeNewCrew
 export * from './adgemPostback';  // adgemPostback
-export * from './gembotMigrateFlags'; // gembotMigrateFlags
 export * from './gembotCyberSentinel'; // gembotCyberSentinel
 export * from './gembotVarianceAudit'; // gembotVarianceAudit
 export * from './acceptCrewApplication'; // acceptCrewApplication

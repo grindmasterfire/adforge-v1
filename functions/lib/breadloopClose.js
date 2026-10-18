@@ -1,8 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.completeBreadloopSession = exports.closeBreadloopWindow = void 0;
+exports.closeBreadloopWindow = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
-const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -139,16 +138,5 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
         await batch.commit();
     }
     return;
-});
-/**
- * completeBreadloopSession (STUB)
- * Purpose: STUB — rebuilt in Sprint 8 Pass 1 group model.
- * Old solo-session model sunset. closeBreadloopWindow now
- * handles all settlement.
- * Canon Reference: Breadloop V2 Group Model — Pass 1.
- */
-exports.completeBreadloopSession = (0, https_1.onCall)(async (request) => {
-    // OLD BREADLOOP SUNSET — solo model replaced by group windows
-    throw new https_1.HttpsError('unimplemented', 'completeBreadloopSession sunset. See closeBreadloopWindow.');
 });
 //# sourceMappingURL=breadloopClose.js.map

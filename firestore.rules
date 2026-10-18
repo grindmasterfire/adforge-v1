@@ -18,6 +18,12 @@ service cloud.firestore {
         && (!('role' in d) || d.role == me.role);
     }
 
+    // True only inside the transaction that creates the caller's first flag record
+    function isFirstFlag(postId) {
+      let flagPath = /databases/$(database)/documents/gembot_community_flags/$(postId + '_' + request.auth.uid);
+      return !exists(flagPath) && existsAfter(flagPath);
+    }
+
     // A changed field must equal its one permitted value (unchanged fields pass).
     function pinnedIfChanged(field, value) {
       return !(field in request.resource.data.diff(resource.data).affectedKeys())
@@ -90,6 +96,20 @@ service cloud.firestore {
       match /transactions/{txId} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow write: if false;
+      }
+
+      // Personal block / see-less lists: owner-only, keyed by target uid
+      match /blocks/{targetUid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['targetUid', 'timestamp'])
+          && request.resource.data.targetUid == targetUid;
+      }
+      match /mutes/{targetUid} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['targetUid', 'expiry'])
+          && request.resource.data.targetUid == targetUid;
       }
 
       // ── /users/{uid}/inbox ───────────────────────────────────────────────
@@ -440,9 +460,15 @@ service cloud.firestore {
       // Any authenticated user may read
       allow read: if request.auth != null;
       // Only author may create their own message, 280 char limit
+      // Only a confirmed seat assigned to this room ({windowId}-ROOM-n) may post,
+      // under their real alias.
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'alias', 'text', 'created_at'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.text.size() <= 280;
+        && request.resource.data.alias == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.alias
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 280
+        && get(/databases/$(database)/documents/breadloop_windows/$(roomId.split('-ROOM-')[0])/seats/$(request.auth.uid)).data.chat_room_id == roomId;
       allow update, delete: if false;
     }
 
@@ -460,17 +486,28 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null
           && get(/databases/$(database)/documents/users/$(request.auth.uid)
-             ).data.world_wall_signed == true;
+             ).data.world_wall_signed == true
+          && request.resource.data.keys().hasOnly(['author', 'uid', 'hash', 'mult', 'content', 'timestamp', 'boardId', 'flagCount', 'isVisible'])
+          && isOwnAuthorship(request.resource.data)
+          && request.resource.data.boardId == boardId
+          && request.resource.data.flagCount == 0
+          && request.resource.data.isVisible == true
+          && request.resource.data.content is string
+          && request.resource.data.content.size() <= 1000;
         allow update: if request.auth != null
           && (
-            // Anyone can increment flagCount as long as they don't modify anything else
+            // One flag per user per post: the +1 is only valid in the same
+            // transaction that creates this user's first flag record for the post.
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount'])
-             && request.resource.data.flagCount == resource.data.flagCount + 1)
+             && request.resource.data.flagCount == resource.data.flagCount + 1
+             && isFirstFlag(postId))
             ||
-            // Anyone can increment flagCount AND turn off isVisible if flagCount hits >= 10
+            // ...and the 10th distinct flag may also hide the post
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagCount', 'isVisible'])
              && request.resource.data.flagCount == resource.data.flagCount + 1
-             && request.resource.data.isVisible == false)
+             && request.resource.data.flagCount >= 10
+             && request.resource.data.isVisible == false
+             && isFirstFlag(postId))
             ||
             // Leaders (weight >= 70) can instantly flip isVisible to false
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVisible'])
@@ -510,9 +547,12 @@ service cloud.firestore {
     }
 
     // Client-written by flagPostAction() — mirrors the old gembot_flags create policy.
+    // Record id is "{postId}_{uid}" — one per user per post; flaggerUid is the caller.
     match /gembot_community_flags/{flagId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.flaggerUid == request.auth.uid
+        && flagId == request.resource.data.postId + '_' + request.auth.uid;
       allow update, delete: if false;
     }
 
