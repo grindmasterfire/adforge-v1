@@ -8,7 +8,7 @@ import { GateWarningModal } from '../molecules/GateWarningModal';
 import ControlDrawer from '../molecules/ControlDrawer';
 import { maskFinancials } from '../../../logic/slices/socialSlice';
 import { ViewState } from '../../../types';
-import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp } from '@firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, serverTimestamp, writeBatch, doc } from '@firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../../logic/firebase';
 
 interface Post {
@@ -134,7 +134,12 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
 
     setMsg('');
     try {
-      await addDoc(collection(db, 'world_wall', cleanBoardId, 'posts'), postPayload);
+      // Post + server-time stamp in one batch: rules require both, and reject a
+      // post if the previous stamp is under 15s old (server-enforced rate limit)
+      const b = writeBatch(db);
+      b.set(doc(collection(db, 'world_wall', cleanBoardId, 'posts')), postPayload);
+      if (acolyte?.uid) b.update(doc(db, 'users', acolyte.uid), { last_chaos_post: serverTimestamp() });
+      await b.commit();
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `world_wall/${cleanBoardId}/posts`);
     }

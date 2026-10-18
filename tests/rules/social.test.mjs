@@ -3,7 +3,7 @@
 // Attacker-style checks: World Wall posts/flags, Breadloop chat, blocks/mutes.
 import { readFileSync } from 'fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, addDoc, collection, runTransaction, serverTimestamp, increment } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, addDoc, collection, runTransaction, serverTimestamp, increment, writeBatch } from 'firebase/firestore';
 
 const rules = readFileSync(process.argv[2], 'utf8');
 const env = await initializeTestEnvironment({ projectId: 'demo-adforge', firestore: { rules, host: '127.0.0.1', port: 8080 } });
@@ -24,13 +24,21 @@ const t = async (name, p) => {
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const post = (over) => ({ author: 'One', uid: 'u1', hash: 'X', mult: '1.00x', content: 'hello',
   timestamp: serverTimestamp(), boardId: 'MAIN', flagCount: 0, isVisible: true, ...over });
-const posts = (uid) => collection(as(uid), 'world_wall', 'MAIN', 'posts');
+// App posts as a batch: the post + a server-time last_chaos_post stamp
+const wallPost = (uid, over, stamp = true) => {
+  const db = as(uid); const b = writeBatch(db);
+  b.set(doc(collection(db, 'world_wall', 'MAIN', 'posts')), post(over));
+  if (stamp) b.update(doc(db, 'users', uid), { last_chaos_post: serverTimestamp() });
+  return b.commit();
+};
 
 // posts
-await t('wall post impersonation blocked', assertFails(addDoc(posts('u1'), post({ author: 'Two' }))));
-await t('wall post pre-flagged/hidden blocked', assertFails(addDoc(posts('u1'), post({ flagCount: -50 }))));
-await t('wall post wrong board blocked', assertFails(addDoc(posts('u1'), post({ boardId: 'OTHER' }))));
-await t('wall post own allowed', assertSucceeds(addDoc(posts('u1'), post({}))));
+await t('wall post impersonation blocked', assertFails(wallPost('u1', { author: 'Two' })));
+await t('wall post pre-flagged/hidden blocked', assertFails(wallPost('u1', { flagCount: -50 })));
+await t('wall post wrong board blocked', assertFails(wallPost('u1', { boardId: 'OTHER' })));
+await t('wall post without rate stamp blocked', assertFails(wallPost('u1', {}, false)));
+await t('wall post own allowed', assertSucceeds(wallPost('u1', {})));
+await t('second post within 15s blocked (rate limit)', assertFails(wallPost('u1', { content: 'again' })));
 
 // flags
 const postRef = (uid) => doc(as(uid), 'world_wall', 'MAIN', 'posts', 'P1');

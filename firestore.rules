@@ -493,7 +493,12 @@ service cloud.firestore {
           && request.resource.data.flagCount == 0
           && request.resource.data.isVisible == true
           && request.resource.data.content is string
-          && request.resource.data.content.size() <= 1000;
+          && request.resource.data.content.size() <= 1000
+          // Rate limit: one post per 15s, enforced by stamping last_chaos_post with
+          // server time in the same batch (users allow-list pins it to request.time)
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('last_chaos_post', null) == null
+              || request.time > get(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_chaos_post + duration.value(15, 's'))
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last_chaos_post == request.time;
         allow update: if request.auth != null
           && (
             // One flag per user per post: the +1 is only valid in the same
