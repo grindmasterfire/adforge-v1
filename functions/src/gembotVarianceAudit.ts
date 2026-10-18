@@ -69,9 +69,15 @@ export const gembotVarianceAudit = onSchedule({
   const raffles = raffleSnap.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() } as any));
 
   // CHECK A — winner distribution fairness
+  // Winners live in server-only draw_winners (drum docs carry hashes only);
+  // legacy drums closed before that still have winner_uid on the doc
+  const winnerDocs = raffles.length
+    ? await db.getAll(...raffles.map(r => db.collection('draw_winners').doc(`raffles_${r.id}`)))
+    : [];
   const winCounts = new Map<string, number>();
-  raffles.forEach(r => {
-    if (r.winner_uid) winCounts.set(r.winner_uid, (winCounts.get(r.winner_uid) || 0) + 1);
+  raffles.forEach((r, i) => {
+    const w = winnerDocs[i]?.data()?.uid || r.winner_uid;
+    if (w) winCounts.set(w, (winCounts.get(w) || 0) + 1);
   });
   const overrepresentedWinners = Array.from(winCounts.entries())
     .filter(([, count]) => raffles.length > 0 && count >= raffles.length * WIN_RATE_FLAG_THRESHOLD)

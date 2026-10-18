@@ -57,23 +57,7 @@ export interface SatelliteCrew {
   members: number;
 }
 
-/**
- * Eternal ID Law: ADF-R-YYYYMMDDHHMM-[6-CHAR-HASH]
- */
-export const generateDrumHash = (): string => {
-  const now = new Date();
-  const dateStr = now.toISOString().replace(/[-T:]/g, '').slice(0, 12);
-  const hash = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return `ADF-R-${dateStr}-${hash}`;
-};
-
-/**
- * Eternal ID Law: T-[10-CHAR-HASH]
- */
-export const generateTicketHash = (): string => {
-  const hash = Math.random().toString(36).slice(2, 12).toUpperCase();
-  return `T-${hash}`;
-};
+// Drum and ticket serials are minted server-side only (clanRaffle.ts / raffle.ts).
 
 // CHROMATIC TIER SOLDER (FIRE PALETTE)
 export const TIER_CONFIG = {

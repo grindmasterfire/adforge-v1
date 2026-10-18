@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { AcolyteData } from '../../types';
 import { RaffleResult } from '../../types/breadloop';
@@ -40,7 +40,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
     const docRef = doc(db, 'breadloop_windows', windowId);
 
     // Subscribe to the active window live to catch the server's closeBreadloopWindow settlement
-    const unsubscribe = onSnapshot(docRef, (snapshot) => {
+    const unsubscribe = onSnapshot(docRef, async (snapshot) => {
       if (!active) return;
 
       if (snapshot.exists()) {
@@ -56,8 +56,10 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
           active = false;
           unsubscribe(); // Stop subscription to avoid redundant reads
 
-          const winnerUid = data.winner_uid;
-          const won = winnerUid === acolyte.uid;
+          // The window doc names no winner (Privacy Canon); a win shows up as
+          // this member's own BREADLOOP_{windowId} escrow entry (breadloopClose.ts)
+          const winEntry = await getDoc(doc(db, 'users', acolyte.uid, 'transactions', `BREADLOOP_${windowId}`));
+          const won = winEntry.exists();
 
           onRaffleResult({
             won,

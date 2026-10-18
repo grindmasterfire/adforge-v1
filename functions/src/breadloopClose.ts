@@ -1,4 +1,5 @@
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 
@@ -110,10 +111,11 @@ export const closeBreadloopWindow = onSchedule({
         settled: false
       });
 
+      // Window docs are member-readable: the winner is recorded privately
+      batch.set(drawWinnerRef(db, 'breadloop_windows', windowId), drawWinnerRecord('breadloop_windows', windowId, winnerUid));
       // Close window with full settlement record and cryptographic hashes
       batch.update(windowRef, {
         status: 'CLOSED',
-        winner_uid: winnerUid,
         prize_coins: prizeCoins,
         vault_coins: vaultCoins,
         platform_coins: platformCoins,

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeWalledDrums = closeWalledDrums;
 const admin = require("firebase-admin");
+const drawWinner_1 = require("./drawWinner");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
 const raffleWinHold_1 = require("./raffleWinHold");
@@ -54,9 +55,10 @@ async function closeWalledDrums(db, nowMs, scope) {
             read: false,
             ...forensics
         });
+        // Winner identity stays server-side; the drum doc keeps hashes only
+        batch.set((0, drawWinner_1.drawWinnerRef)(db, scope.collection, raffleId), (0, drawWinner_1.drawWinnerRecord)(scope.collection, raffleId, winnerUid));
         batch.update(raffleRef, {
             status: 'CLOSED',
-            winner_uid: winnerUid,
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             prize_coins: prizeCoins,

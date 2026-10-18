@@ -118,3 +118,16 @@ Tests: rules social 27 (4 new).
 | Back doors | Grep for DEV_FOUNDER_RECLAIMED / loginAsArchitect / MOCK_MEMBER / TEST_CLAN_ALPHA / ArchitectOverride / isArchitect / signInMock: none in app, functions or rules | — |
 
 Tests: crewGovernance 16 (new), banking 11, crewDissolution 8.
+
+## Clans room — DONE (deployed)
+
+| Area | Found | Fixed |
+|------|-------|-------|
+| Winner privacy (all drums + Breadloop) | Closed drum/window docs stored `winner_uid`, readable by any member, which named every winner and broke the hash-only canon | Winner is recorded in server-only `draw_winners/{collection}_{id}`. Drum docs keep hashes only. Breadloop's "did I win" reads the member's own escrow entry; the variance audit reads draw_winners (legacy docs still count) |
+| Clan size | No crew cap on admission | 9 crews (9 × 50 = 450) |
+| Alliance inventory | Never wired; always "No active stakes" (at 10% opacity) | Live list of the member's own clan-drum tickets with WIN/LOSS after the draw |
+| Fake serials | The seeder modal and roster footer showed `Math.random` "serials" | Removed; serials are issued server-side |
+| Embassy | Checked: live snapshots, no mock data | — |
+| Earlier today (already deployed) | Unanimous dissolution, withdrawal + 168h integrity clock, deed triple-handshake, clan seats (bestow/boot/mute), Sergeant resurrection, clan mutes enforced, royalty drums | clanCharter 13, clanGovernance 13 |
+
+Tests: raffleClose 5 (winner privacy), breadloopClose 3, all 5 rules suites.

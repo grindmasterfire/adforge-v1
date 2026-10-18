@@ -192,7 +192,6 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
         </div>
 
         <footer className="p-4 bg-black border-t border-white/5 flex justify-between items-center text-[8px] text-white/10 uppercase tracking-[0.4em] font-mono shrink-0">
-          <span>DECK_SERIAL: {Math.random().toString(36).slice(2, 10).toUpperCase()}</span>
           <span>ALLIANCE_SHIELD_PROTOCOL: ACTIVE</span>
         </footer>
       </div>

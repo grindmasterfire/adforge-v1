@@ -73,6 +73,12 @@ service cloud.firestore {
 
     // ── /users ───────────────────────────────────────────────────────────────
 
+    // ── /draw_winners/{id} ───────────────────────────────────────────────────
+    // Who won each drum/window (drawWinner.ts). Server-only: members see hashes.
+    match /draw_winners/{id} {
+      allow read, write: if false;
+    }
+
     // ── /public_profiles/{uid} ───────────────────────────────────────────────
     // Server-written mirror of the profile fields other members may see
     // (publicProfile.ts). Any signed-in, non-anonymous member may read; no one writes.

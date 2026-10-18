@@ -4,6 +4,7 @@ import { voidZeroEntrantDrum, sweepStaleClosingDrums, handleUnclaimedWinner, dra
 import { computeForensicDataset } from './raffleForensics';
 import { closeWalledDrums } from './walledDrumClose';
 import { holdRaffleWin } from './raffleWinHold';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -107,9 +108,10 @@ export const closeRaffle = onSchedule({
       });
 
       // D. Update raffle drum record to closed
+      // Winner identity stays server-side; the drum doc keeps hashes only
+      batch.set(drawWinnerRef(db, 'raffles', raffleId), drawWinnerRecord('raffles', raffleId, winnerUid));
       batch.update(raffleRef, {
         status: 'CLOSED',
-        winner_uid: winnerUid,
         winning_ticket_hash: winningTicketSerial,
         drum_hash: drumHash,
         prize_coins: prizeCoins,

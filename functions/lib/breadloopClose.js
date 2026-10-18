@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.closeBreadloopWindow = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
+const drawWinner_1 = require("./drawWinner");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 // Initialize admin SDK if not already initialized
@@ -97,10 +98,11 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
                 window_id: windowId,
                 settled: false
             });
+            // Window docs are member-readable: the winner is recorded privately
+            batch.set((0, drawWinner_1.drawWinnerRef)(db, 'breadloop_windows', windowId), (0, drawWinner_1.drawWinnerRecord)('breadloop_windows', windowId, winnerUid));
             // Close window with full settlement record and cryptographic hashes
             batch.update(windowRef, {
                 status: 'CLOSED',
-                winner_uid: winnerUid,
                 prize_coins: prizeCoins,
                 vault_coins: vaultCoins,
                 platform_coins: platformCoins,

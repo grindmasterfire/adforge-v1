@@ -2,6 +2,9 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { CLAN_QUORUM } from './clanSever';
 
+// Canon: 9 crews x 50 members = the 450-member clan ceiling
+const CLAN_CREW_CAPACITY = 9;
+
 if (admin.apps.length === 0) {
   admin.initializeApp();
 }
@@ -61,6 +64,10 @@ export const voteOnClanApplication = onCall(async (request) => {
       const applyingCrew = (await tx.get(db.collection('crews').doc(app.crew_id))).data();
       if (!applyingCrew || applyingCrew.clan_id) {
         throw new HttpsError('failed-precondition', 'The applying crew is no longer available.');
+      }
+      // Canon: 9 crews × 50 members = the 450-member federation ceiling
+      if (activeCrews.size >= CLAN_CREW_CAPACITY) {
+        throw new HttpsError('resource-exhausted', `Clan is full (${CLAN_CREW_CAPACITY} crews).`);
       }
       newMembers = await tx.get(db.collection('users').where('crew_id', '==', app.crew_id));
     }

@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import { drawWinnerRef, drawWinnerRecord } from './drawWinner';
 import { voidZeroEntrantDrum, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
 import { holdRaffleWin } from './raffleWinHold';
@@ -67,9 +68,10 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
       read: false,
       ...forensics
     });
+    // Winner identity stays server-side; the drum doc keeps hashes only
+    batch.set(drawWinnerRef(db, scope.collection, raffleId), drawWinnerRecord(scope.collection, raffleId, winnerUid));
     batch.update(raffleRef, {
       status: 'CLOSED',
-      winner_uid: winnerUid,
       winning_ticket_hash: winningTicketSerial,
       drum_hash: drumHash,
       prize_coins: prizeCoins,

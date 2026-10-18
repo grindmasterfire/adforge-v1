@@ -7,6 +7,7 @@ const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
 const walledDrumClose_1 = require("./walledDrumClose");
 const raffleWinHold_1 = require("./raffleWinHold");
+const drawWinner_1 = require("./drawWinner");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -92,9 +93,10 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             ...forensics
         });
         // D. Update raffle drum record to closed
+        // Winner identity stays server-side; the drum doc keeps hashes only
+        batch.set((0, drawWinner_1.drawWinnerRef)(db, 'raffles', raffleId), (0, drawWinner_1.drawWinnerRecord)('raffles', raffleId, winnerUid));
         batch.update(raffleRef, {
             status: 'CLOSED',
-            winner_uid: winnerUid,
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             prize_coins: prizeCoins,
