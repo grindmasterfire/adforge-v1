@@ -13,7 +13,7 @@ if (admin.apps.length === 0) {
  * Purpose: Scheduled function. Runs every 10 minutes. Finds all
  * OPEN windows whose window_end has passed, runs the 75/15/10
  * raffle cleave across confirmed seats where liveness_passed
- * is true, credits winner wallet, closes window.
+ * is true, credits winner escrow, closes window.
  * Solo window (1 confirmed seat): winner automatically.
  * Empty window (0 seats): closes silently, no raffle.
  * Canon Reference: Breadloop V2 — server closes windows.
@@ -78,9 +78,19 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
         const platformCoins = potCoins - prizeCoins - vaultCoins;
         const winnerRef = db.collection('users').doc(winnerUid);
         const batch = db.batch();
-        // Credit winner wallet
+        // Breadloop pots are sponsor money: the win waits in escrow until the
+        // ad network pays AdForge, then banks like offerwall coins (settleArrears.ts)
         batch.update(winnerRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(prizeCoins)
+            escrow_balance: admin.firestore.FieldValue.increment(prizeCoins)
+        });
+        batch.set(winnerRef.collection('transactions').doc(`BREADLOOP_${windowId}`), {
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            type: 'BREADLOOP_WIN',
+            delta: prizeCoins,
+            ledger_impact: 'ESCROW',
+            message: `BREADLOOP WIN: window ${windowId} — held until the sponsor pays`,
+            window_id: windowId,
+            settled: false
         });
         // Close window with full settlement record and cryptographic hashes
         batch.update(windowRef, {

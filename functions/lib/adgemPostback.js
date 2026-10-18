@@ -21,7 +21,7 @@ const ADGEM_POSTBACK_PATH = '/adgemPostback';
  * @@docblock
  * adgemPostback — HTTPS onRequest Cloud Function (GET)
  * Purpose: Receives AdGem's server-to-server v2 reward postback and credits
- *          the completing player's AdCoin wallet.
+ *          the completing player's escrow (not wallet — see settleArrears.ts).
  * Verification: AdGem's v2 GET scheme signs the *entire* postback URL (query
  *          string included) minus the `verifier` param itself, using
  *          HMAC-SHA256 with the publisher's Postback Key. We must rebuild
@@ -112,21 +112,24 @@ exports.adgemPostback = (0, https_1.onRequest)({ secrets: ['ADGEM_POSTBACK_KEY']
             amount,
             payout: payoutRaw ? Number(payoutRaw) : null,
             app_id: appId,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            settled: true
+            timestamp: admin.firestore.FieldValue.serverTimestamp()
         });
         const userRef = db.collection('users').doc(playerId);
         batch.update(userRef, {
             escrow_balance: admin.firestore.FieldValue.increment(amount)
         });
-        const userTxRef = userRef.collection('transactions').doc();
+        // Keyed by AdGem's request_id so a clawback for that request can be
+        // found and marked reversed. settled:false = waiting for AdGem to pay
+        // AdForge; settleArrears banks it only after that (escrowNetworks.ts).
+        const userTxRef = userRef.collection('transactions').doc(`ADGEM_${requestId}`);
         batch.set(userTxRef, {
             timestamp: admin.firestore.FieldValue.serverTimestamp(),
             type: 'ADGEM_OFFERWALL',
             delta: amount,
             ledger_impact: 'ESCROW',
             message: `ADGEM CREDIT: request ${requestId}`,
-            settled: true
+            request_id: requestId,
+            settled: false
         });
         await batch.commit();
         functions.logger.info(`Successfully credited ${amount} coins to player ${playerId} from AdGem request ${requestId}`);

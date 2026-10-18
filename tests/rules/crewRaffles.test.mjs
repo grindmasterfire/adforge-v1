@@ -39,6 +39,8 @@ await t('client seed blocked', assertFails(setDoc(doc(as('rival'), 'crew_raffles
 await t('client pot inflate blocked', assertFails(updateDoc(doc(as('member'), 'crew_raffles', 'R1'), { pot: 999999 })));
 await t('client ticket forge blocked', assertFails(addDoc(collection(as('member'), 'crew_raffles', 'R1', 'tickets'), { uid: 'member', serial: 'T-FAKE' })));
 await t('client history forge blocked', assertFails(setDoc(doc(as('member'), 'crew_raffle_history', 'R5'), { crew_id: 'C1' })));
+await t('client sponsor settlement read blocked', assertFails(getDoc(doc(as('rival'), 'sponsor_settlements', 'ADGEM'))));
+await t('client sponsor settlement write blocked', assertFails(setDoc(doc(as('rival'), 'sponsor_settlements', 'ADGEM'), { paid_through: new Date() })));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();

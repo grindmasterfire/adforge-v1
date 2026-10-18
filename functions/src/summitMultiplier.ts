@@ -1,0 +1,34 @@
+// Canon multiplier (MULTIPLIER_JOURNAL_COPY.md): three independent deltas,
+// summed, divided by 2.7143, plus 1.00, capped at the 1.2625x Sky Limit.
+const SUMMIT_DIVISOR = 2.7143;
+const SKY_LIMIT = 1.2625;
+const STREAK_MAX_DELTA = 0.20;
+const REF_MAX_DELTA = 0.25;
+const CREW_MAX_DELTA = 0.2625;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+const getStreakDelta = (days: number): number => {
+  if (days <= 2) return 0.00;
+  if (days >= 6) return STREAK_MAX_DELTA;
+  return (days - 2) * 0.05;
+};
+
+const getRefDelta = (networkPoints: number): number => Math.min(REF_MAX_DELTA, networkPoints / 40000);
+
+// Base 0.05 fires on crew dock, scaling to 0.2625 at 16M rolling power
+const getCrewDelta = (rollingPower: number): number => Math.min(CREW_MAX_DELTA, 0.05 + (rollingPower / 16000000));
+
+export function calculateSummitMultiplier(days: number, refPoints: number, inCrew: boolean, crewPower: number): number {
+  const totalDelta = getStreakDelta(days) + getRefDelta(refPoints) + (inCrew ? getCrewDelta(crewPower) : 0);
+  return Math.min(SKY_LIMIT, 1.00 + totalDelta / SUMMIT_DIVISOR);
+}
+
+/** Crew production over the last 30 days, from the crew's power_log entries. */
+export function rollingCrewPower(crewData: FirebaseFirestore.DocumentData | undefined, nowMs: number): number {
+  const powerLog: { power: number; ts: number }[] = crewData?.power_log || [];
+  if (powerLog.length === 0) return Math.max(0, crewData?.total_power || 0);
+  const sum = powerLog
+    .filter(e => e.ts >= nowMs - THIRTY_DAYS_MS)
+    .reduce((acc, e) => acc + (Number(e.power) || 0), 0);
+  return Math.max(0, sum);
+}

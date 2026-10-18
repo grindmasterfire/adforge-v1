@@ -392,6 +392,13 @@ service cloud.firestore {
       }
     }
 
+    // ── /sponsor_settlements ─────────────────────────────────────────────────
+    // paid_through per sponsor network: the moment escrow may bank. Set by the
+    // operator in the Firebase console only — no client may read or write it.
+    match /sponsor_settlements/{network} {
+      allow read, write: if false;
+    }
+
     // ── /crew_raffles ────────────────────────────────────────────────────────
     // Crew monthly drums: seeded by seedCrewRaffle, bought via joinRaffle, drawn
     // by closeRaffle — all Admin SDK. Readable only by members of that crew; a
