@@ -118,6 +118,15 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
       // Server-side — role/crew_id/isBooted/etc. are locked fields or another user's
       // doc entirely, rejected by firestore.rules for a client write. See crewModAction
       // Cloud Function.
+      // Enclave BANISH = boot from the crew; clan enclave mute = the clan's 30-minute mute
+      if (act === 'BANISH') {
+        await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: 'BOOT' });
+        return;
+      }
+      if (act === 'CLAN_MUTE') {
+        await callFunction('clanMuteMember', { clanId: acolyte.clan_id, targetUid });
+        return;
+      }
       const crewModActions = ['MUTE', 'UNMUTE', 'SUMMONS', 'RESTORE', 'STRIP_RANK', 'BOOT', 'BAN'];
       if (crewModActions.includes(act)) {
         await callFunction('crewModAction', { crewId: acolyte.crew_id, targetUid, action: act });
@@ -130,8 +139,9 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
         await callFunction('worldWallModAction', { targetUid, action: act });
         return;
       }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `matrix-action/${targetUid}/${act}`);
+    } catch (error: any) {
+      // Show the server's reason (rank, cap, immunity) instead of failing silently
+      window.alert(error?.message || 'That action was refused.');
     }
   }, [user, acolyte]);
 
