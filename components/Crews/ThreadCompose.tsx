@@ -73,6 +73,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
         title: sentinelTitle.filtered.toUpperCase(),
         category: newCategory,
         author: authorAlias,
+        uid: authorUid, // rules verify uid == auth.uid and author == real alias
         hash: authorUid ? authorUid.slice(-7).toUpperCase() : 'UNKNOWN',
         timestamp: Date.now(),
         replies: 1, // First post acts as the initial reply/anchor of the thread

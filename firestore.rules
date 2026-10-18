@@ -9,6 +9,15 @@ service cloud.firestore {
     // update rule below is an allow-list, so none of them can be client-written.
     // Cloud Functions use the Admin SDK, which bypasses these rules.
 
+    // Posts/messages must name their real author: uid == caller, author == the
+    // caller's real alias, and role (when present) == the caller's real role.
+    function isOwnAuthorship(d) {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return d.uid == request.auth.uid
+        && d.author == me.alias
+        && (!('role' in d) || d.role == me.role);
+    }
+
     // A changed field must equal its one permitted value (unchanged fields pass).
     function pinnedIfChanged(field, value) {
       return !(field in request.resource.data.diff(resource.data).affectedKeys())
@@ -40,16 +49,6 @@ service cloud.firestore {
         && d.is_council == false
         && d.referral_code == uid[0:8].upper()
         && d.referred_by == '';
-    }
-
-    // Canon (Charter Panel 8 §III): The crew deed (founder_id) may only transfer
-    // via the deed-holder initiating the handshake. Handshake state fields are
-    // equally protected. Full sealDeed Cloud Function migration is a future sprint;
-    // this rule enforces the deed law at the database layer in the interim.
-    function noDeedFieldsTouched() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'founder_id', 'handshake_status', 'pending_recipient_id'
-      ]);
     }
 
     // ── /users ───────────────────────────────────────────────────────────────
@@ -146,18 +145,11 @@ service cloud.firestore {
       // Canon (Crew Discoverability): Crews are publicly discoverable.
       allow read: if request.auth != null;
 
-      // Canon (Forge Law): Any authenticated user may forge a new crew.
-      allow create: if request.auth != null;
-
-      // Canon (Charter Panel 8 §III): Deed fields (founder_id, handshake_status, pending_recipient_id) are
-      // locked to the current deed-holder only — no one can steal a crew deed.
-      // Non-deed fields (members_count, modmin_count, etc.) remain broadly writable
-      // this sprint; full per-field lockdown requires Cloud Function migration for
-      // acceptApplication and matrixAction — flagged as future hardening.
-      allow update: if request.auth != null && (
-        request.auth.uid == resource.data.founder_id
-        || noDeedFieldsTouched()
-      );
+      // Crew docs are server-only: forgeNewCrew creates them; members_count,
+      // total_power, power_log (multiplier inputs), deed and dissolution fields are
+      // written only by Cloud Functions (acceptCrewApplication, leaveCrew,
+      // initiate/accept/cancelDeedTransfer, sealDeed, setCrewDissolution, ...).
+      allow create, update: if false;
 
       // Canon (Crew Permanence): No client may delete/destroy a crew document.
       allow delete: if false;
@@ -165,11 +157,20 @@ service cloud.firestore {
       // Canon (Application Gate): Applications: any auth can apply; only the deed-holder may accept or decline applications.
       match /applications/{appId} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null;
-        allow update, delete: if request.auth != null
-          && request.auth.uid == get(
-               /databases/$(database)/documents/crews/$(crewId)
-             ).data.founder_id;
+        // Only in your own name, for this crew, pending, bounded statement. power is
+        // display-only — acceptCrewApplication reads real power from the profile.
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['crew_id', 'uid', 'alias', 'power', 'current_crew_id', 'statement', 'timestamp', 'status'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.crew_id == crewId
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.statement is string
+          && request.resource.data.statement.size() <= 2000;
+        allow update: if false;
+        // Founder declines; applicant may withdraw their own
+        allow delete: if request.auth != null
+          && (request.auth.uid == resource.data.uid
+              || request.auth.uid == get(/databases/$(database)/documents/crews/$(crewId)).data.founder_id);
       }
 
       // Canon (Signal Transmission): Signals: any authenticated user can read; crew membership enforced
@@ -178,7 +179,8 @@ service cloud.firestore {
       match /signals/{sigId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == crewId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -216,7 +218,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -236,7 +239,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
     }

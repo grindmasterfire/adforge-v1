@@ -44,4 +44,9 @@ __exportStar(require("./littleGemSession"), exports); // closeHotlineSession
 __exportStar(require("./settleArrears"), exports); // settleArrears
 __exportStar(require("./recordRitual"), exports); // recordRitual
 __exportStar(require("./leaveCrew"), exports); // leaveCrew
+__exportStar(require("./initiateDeedTransfer"), exports); // initiateDeedTransfer
+__exportStar(require("./acceptDeedTransfer"), exports); // acceptDeedTransfer
+__exportStar(require("./sealDeed"), exports); // sealDeed
+__exportStar(require("./cancelDeedTransfer"), exports); // cancelDeedTransfer
+__exportStar(require("./setCrewDissolution"), exports); // setCrewDissolution
 //# sourceMappingURL=index.js.map

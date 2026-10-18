@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { doc, onSnapshot, writeBatch, increment, serverTimestamp, collection, setDoc, deleteDoc, Timestamp, updateDoc, arrayUnion, runTransaction } from '@firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, collection, setDoc, updateDoc } from '@firebase/firestore';
 import { db, OperationType, handleFirestoreError, callFunction } from '../firebase';
 import { AcolyteData, CrewData } from '../../types';
 import { gembotSentinel } from '../sentinel';
@@ -7,7 +7,7 @@ import { gembotSentinel } from '../sentinel';
 // Canon (Bug #50 Correction): Offload constants and helpers to socialUtils to respect the strict 250-line file limit
 import {
   RANK_WEIGHTS, maskFinancials, buildForgeTransaction,
-  declineApplicationAction, initiateTransferAction, acceptTransferAction, cancelHandshakeAction, forgeNewCrewAction,
+  declineApplicationAction, forgeNewCrewAction,
   applyToCrewAction, flagPostAction, blockUserAction, seeLessUserAction
 } from './socialUtils';
 import {
@@ -192,10 +192,23 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
       }
     },
     declineApplication: async (aid: string) => { if (acolyte?.crew_id) { await declineApplicationAction(acolyte.crew_id, aid); } },
-    initiateTransfer: async (rid: string) => { if (acolyte?.crew_id) { await initiateTransferAction(acolyte.crew_id, rid); } },
-    acceptTransfer: async () => { if (crew) { await acceptTransferAction(crew.id); } },
-    sealDeed: async () => { if (!crew || !user) return; const b = writeBatch(db); b.update(doc(db, "crews", crew.id), { founder_id: crew.pending_recipient_id, handshake_status: 'NULL', pending_recipient_id: null }); b.update(doc(db, "users", user.uid), { role: 'Acolyte' }); b.update(doc(db, "users", crew.pending_recipient_id!), { role: 'Founder' }); try { await b.commit(); } catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/${crew.id}/seal`); } },
-    cancelHandshake: async () => { if (acolyte?.crew_id) { await cancelHandshakeAction(acolyte.crew_id); } },
+    // Deed handshake is server-only: founder_id/role changes can't be client-written
+    initiateTransfer: async (rid: string) => {
+      try { await callFunction('initiateDeedTransfer', { recipientUid: rid }); }
+      catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/deed-offer`); }
+    },
+    acceptTransfer: async () => {
+      try { await callFunction('acceptDeedTransfer', {}); }
+      catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/deed-accept`); }
+    },
+    sealDeed: async () => {
+      try { await callFunction('sealDeed', {}); }
+      catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/deed-seal`); }
+    },
+    cancelHandshake: async () => {
+      try { await callFunction('cancelDeedTransfer', {}); }
+      catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/deed-cancel`); }
+    },
     leaveCrew: async () => {
       if (!user || !acolyte?.crew_id) return;
       // Server-side exit: role reset + crew counters are server-only fields
@@ -206,21 +219,9 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
       }
     },
     voteDissolution: async (v: boolean) => {
-      if (!acolyte?.crew_id || acolyte.role !== 'Founder') return; // Enforce Founder authority check
+      if (!acolyte?.crew_id || acolyte.role !== 'Founder') return;
       try {
-        if (v) {
-          // Replace raw updateDoc in initiation with writeBatch for atomicity
-          const b = writeBatch(db);
-          b.update(doc(db, "crews", acolyte.crew_id), { 
-            status: 'DECOMMISSIONING', 
-            dissolution_expiry: Timestamp.fromDate(new Date(Date.now() + 168 * 3600000)) 
-          });
-          await b.commit();
-        } else {
-          const b = writeBatch(db);
-          b.update(doc(db, "crews", acolyte.crew_id), { status: 'ACTIVE', dissolution_expiry: null });
-          await b.commit();
-        }
+        await callFunction('setCrewDissolution', { dissolve: v });
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, `crews/${acolyte.crew_id}/dissolution`);
       }

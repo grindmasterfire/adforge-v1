@@ -81,6 +81,7 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
     try {
       await addDoc(collection(db, 'crews', crewId, 'enclave_messages'), {
         author: acolyte?.alias || 'ME',
+        uid: acolyte?.uid, // rules verify uid/author/role against the real profile
         role: acolyte?.role || 'Acolyte',
         content: sentinel.filtered,
         timestamp: Date.now(),
