@@ -5,3 +5,4 @@ adforgev1-firebase-adminsdk-fbsvc-a4c9065707.json
 .firebase-service-account.json
 dist/
 .firebase/
+*-debug.log
