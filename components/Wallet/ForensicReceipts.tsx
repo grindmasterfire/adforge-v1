@@ -119,7 +119,12 @@ const ForensicReceipts: React.FC<ForensicReceiptsProps> = ({
                     <span className={`font-black text-sm ${t.delta >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                       {t.delta >= 0 ? '+' : ''}{t.delta.toLocaleString()}
                     </span>
-                    <span className="text-[7px] text-white/60 uppercase">COINS</span>
+                    <span className="text-[7px] text-white/60 uppercase">
+                      {/* Unsettled escrow waits on the sponsor; PENDING is a raffle win in its 24h hold */}
+                      {t.settled === false && t.ledger_impact === 'ESCROW' ? 'COINS · IN ESCROW'
+                        : t.settled === false && t.ledger_impact === 'PENDING' ? 'COINS · HELD 24H'
+                        : (t as any).voided ? 'COINS · CLAWED BACK' : 'COINS'}
+                    </span>
                   </div>
                 </div>
               ))

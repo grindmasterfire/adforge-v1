@@ -14,7 +14,8 @@ export enum ViewState {
 }
 
 export type TransactionType = 'PRODUCTION' | 'SETTLEMENT' | 'RAFFLE' | 'PAYOUT' | 'SYSTEM' | 'AMOE_TICKET';
-export type LedgerImpact = 'WALLET' | 'ESCROW';
+// ESCROW = waiting on the sponsor; PENDING = raffle win inside its 24h hold
+export type LedgerImpact = 'WALLET' | 'ESCROW' | 'PENDING';
 export type HandshakeStatus = 'NULL' | 'OFFERED' | 'ACCEPTED';
 
 export interface AcolyteTransaction {

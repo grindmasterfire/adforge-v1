@@ -11,6 +11,7 @@ interface AccountGridProps {
   aliasError?: string | null;
   isEditing: boolean;
   onEditRequest: () => void;
+  crewName?: string;
 }
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -37,7 +38,8 @@ const AccountGrid: React.FC<AccountGridProps> = ({
   permanentHash,
   aliasError,
   isEditing,
-  onEditRequest
+  onEditRequest,
+  crewName
 }) => {
   return (
     <div className="grid grid-cols-1 gap-4 font-mono"> {/* Mobile-only layout optimization: single-column grid */}
@@ -90,6 +92,10 @@ const AccountGrid: React.FC<AccountGridProps> = ({
         <div className="text-xl font-black uppercase text-white tracking-tighter truncate pb-2">
           {acolyte?.role || 'Acolyte'}
         </div>
+        {/* Daily Vanguard rank from the server census (resets every UTC day) */}
+        {(acolyte?.isKnight || acolyte?.isBannerman) && (
+          <span className="text-[9px] font-black uppercase tracking-widest text-[#FFF200]">{acolyte?.isKnight ? '⚔️ Knight today' : '🚩 Bannerman today'}</span>
+        )}
       </Card>
 
       {/* 3. UNITS */}
@@ -97,7 +103,7 @@ const AccountGrid: React.FC<AccountGridProps> = ({
         <Label text="Unit Placement" />
         {/* Copy pass: internal "LONE_UNIT"/"NULL_CLAN" identifiers replaced with user-facing fallback labels */}
         <div className="text-sm font-black uppercase text-[#FF5E00] truncate pb-2">
-          {acolyte?.crew_id ? `@${acolyte.crew_id.slice(0, 8)}` : 'No Crew'}
+          {acolyte?.crew_id ? (crewName || `@${acolyte.crew_id.slice(0, 8)}`) : 'No Crew'}
           <span className="mx-2 text-white/10">/</span>
           {acolyte?.clan_id ? `@${acolyte.clan_id.slice(0, 8)}` : 'No Clan'}
         </div>

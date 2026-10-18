@@ -1,6 +1,6 @@
 import { callFunction } from '../firebase';
 import { AcolyteData } from '../../types';
-import { calculateMaxBuff } from '../physics';
+import { calculateMaxBuff, liveStreak } from '../physics';
 
 /**
  * updateAliasAction
@@ -25,7 +25,8 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     alias: d.alias || 'Acolyte',
     role: d.role || 'Acolyte',
     power: d.power || 0,
-    multiplier: calculateMaxBuff(d.streak || 0, d.referral_points || 0, crewPower),
+    // Same inputs the server banks with: live (non-Ghost) streak and the crew base when docked
+    multiplier: calculateMaxBuff(liveStreak(d.streak || 0, d.last_ritual), d.referral_points || 0, crewPower, !!d.crew_id),
     wallet_balance: Math.max(0, Math.floor(d.wallet_balance || 0)), // clamp — negative balance is a backend anomaly, not a valid display state
     escrow_balance: Math.max(0, Math.floor(d.escrow_balance || 0)),
     pending_winnings: Math.max(0, Math.floor(d.pending_winnings || 0)),
