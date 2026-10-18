@@ -99,14 +99,14 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
       const commissionedRoles = ['Mod', 'Admin', 'Founder'];
 
       if (act === 'BESTOW_RANK' || act === 'PROMOTE') {
-        if (!(acolyte.isArchitect || RANK_WEIGHTS[acolyte.role] >= 80)) return;
+        if (!(RANK_WEIGHTS[acolyte.role] >= 80)) return;
 
         // Canon: Retrieve the rank string to assign
         const rankToBestow = pld?.newRole || pld?.rank;
 
-        // Check for Sergeant promotion which requires EXACTLY Founder (or Architect)
-        if (rankToBestow === 'Sergeant' && !acolyte.isArchitect && acolyte.role !== 'Founder') {
-          throw new Error('UNAUTHORIZED — Only Founders or Architects can bestow the Sergeant rank.');
+        // Check for Sergeant promotion which requires EXACTLY Founder
+        if (rankToBestow === 'Sergeant' && acolyte.role !== 'Founder') {
+          throw new Error('UNAUTHORIZED — Only Founders can bestow the Sergeant rank.');
         }
 
         const isCommissioned = commissionedRoles.includes(rankToBestow);

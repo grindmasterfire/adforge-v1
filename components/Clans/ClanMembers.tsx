@@ -11,7 +11,6 @@ interface ClanMembersProps {
   viewerUid: string;
   viewerWeight: number;
   onAction: (targetUid: string, action: string, payload?: any) => void;
-  isArchitect?: boolean;
   clanId?: string;
 }
 
@@ -24,7 +23,6 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
   viewerUid, 
   viewerWeight, 
   onAction, 
-  isArchitect = false,
   clanId: propClanId
 }) => {
   const { acolyte } = useBrain();
@@ -175,7 +173,6 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
           viewerWeight={viewerWeight}
           viewerUid={viewerUid}
           onAction={onAction}
-          isArchitect={isArchitect}
         />
       )}
     </div>

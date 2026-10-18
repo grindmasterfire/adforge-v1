@@ -78,13 +78,12 @@ export const crewModAction = onCall(async (request) => {
 
   const callerRole = callerData.role || 'Acolyte';
   const callerWeight = RANK_WEIGHTS[callerRole] || 10;
-  const isArchitect = callerData.isArchitect === true;
 
   // Knight carve-out: Knights (weight 60) can MUTE/UNMUTE despite being below the 70
   // floor — matches MemberStrip.tsx's `viewerWeight === ROLE_WEIGHTS.Knight` allowance.
   const isKnightMuteCarveOut = (action === 'MUTE' || action === 'UNMUTE') && callerRole === 'Knight';
 
-  if (!isArchitect && callerWeight < ACTION_MIN_WEIGHT[action] && !isKnightMuteCarveOut) {
+  if (callerWeight < ACTION_MIN_WEIGHT[action] && !isKnightMuteCarveOut) {
     throw new HttpsError('permission-denied', `Insufficient rank weight for action ${action}.`);
   }
 
@@ -98,15 +97,15 @@ export const crewModAction = onCall(async (request) => {
     throw new HttpsError('permission-denied', 'Target does not belong to the target crew.');
   }
 
-  // Founder immunity — unconditional, no Architect bypass. Matches clanBootMember's
+  // Founder immunity — unconditional, no bypass. Matches clanBootMember's
   // precedent: Founder status only changes via the dedicated deed/handshake system,
   // never through a mod-action tool.
   if (targetData.role === 'Founder') {
     throw new HttpsError('permission-denied', 'Cannot action the crew Founder.');
   }
 
-  // Sergeant immunity — weight-gated (Founder or Architect only), not unconditional.
-  if (targetData.role === 'Sergeant' && !(callerWeight >= 100 || isArchitect)) {
+  // Sergeant immunity — weight-gated (Founder only), not unconditional.
+  if (targetData.role === 'Sergeant' && callerWeight < 100) {
     throw new HttpsError('permission-denied', 'Sergeant is immune to this action below Founder authority.');
   }
 

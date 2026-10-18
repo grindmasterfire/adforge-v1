@@ -26,8 +26,6 @@ interface EnclaveBoardProps {
 const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
   // HOOK STATE 1: useBrain custom hook to access global session context of the signed-in user (acolyte).
   const { acolyte } = useBrain();
-  const isArchitect = !!acolyte?.isArchitect;
-
   // HOOK STATE 2: Local state holding the list of fetched alliance tactical threads from Firestore.
   const [threads, setThreads] = useState<EnclaveThread[]>([]);
 
@@ -46,11 +44,10 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
   // This mirrors the security rules of the parent Enclave tab and prevents read leaks.
   const viewerWeight = useMemo(() => {
     if (!acolyte) return 0;
-    if (isArchitect) return 100;
     let w = getRoleWeight(acolyte.role || '');
     if (w === 10 && acolyte.isBannerman) w = 50; // Bannerman boost allocation
     return w;
-  }, [acolyte, isArchitect]);
+  }, [acolyte]);
 
   // FIRESTORE LISTENER SUBSCRIPTION:
   // Establishes a real-time reactive onSnapshot feed to synchronise alliance threads.

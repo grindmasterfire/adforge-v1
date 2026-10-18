@@ -21,8 +21,6 @@ const DEFAULT_OFFLINE_THREADS: EnclaveThread[] = [
  */
 const EnclaveBoard: React.FC = () => {
   const { acolyte } = useBrain();
-  const isArchitect = !!acolyte?.isArchitect;
-
   // Real-time strategy board discussion threads
   const [threads, setThreads] = useState<EnclaveThread[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -35,11 +33,10 @@ const EnclaveBoard: React.FC = () => {
    */
   const viewerWeight = useMemo(() => {
     if (!acolyte) return 0;
-    if (isArchitect) return ROLE_WEIGHTS.Founder; // Architects obtain ultimate authority
     let w = getRoleWeight(acolyte.role || '');
     if (w === ROLE_WEIGHTS.Acolyte && acolyte.isBannerman) w = ROLE_WEIGHTS.Bannerman;
     return w;
-  }, [acolyte, isArchitect]);
+  }, [acolyte]);
 
   /**
    * Secure Firestore Subscription: Enclave Threads

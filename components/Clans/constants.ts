@@ -83,25 +83,3 @@ export const TIER_CONFIG = {
   WEEKLY: { border: 'border-[#FAFAFA]', text: 'text-[#FAFAFA]', label: 'WEEKLY MIRROR' },
   MEGA: { border: 'border-[#FFF200]', text: 'text-[#FFF200]', label: 'MEGA MIRROR' }
 };
-
-export const MOCK_CLAN_DATA: ClanVitals = {
-  id: 'ADF-C-2026-SOLAR',
-  name: 'THE_SOLAR_RECON',
-  sigil: '☀️',
-  power: 450000000,
-  activeCrews: 7,
-  vanguardStrength: 82,
-  status: 'ACTIVE'
-};
-
-export const MOCK_SATELLITES: SatelliteCrew[] = [
-  { id: 'C1', name: 'VOID_WALKERS', power: 120000000, members: 50 },
-  { id: 'C2', name: 'NEON_HEISTERS', power: 85000000, members: 48 },
-  { id: 'C3', name: 'SILENT_KINGS', power: 45000000, members: 42 },
-  { id: 'C4', name: 'CYBER_PUNKS', power: 32000000, members: 40 },
-  { id: 'C5', name: 'GRID_RUNNERS', power: 28000000, members: 38 },
-  { id: 'C6', name: 'DATA_GHOSTS', power: 22000000, members: 35 },
-  { id: 'C7', name: 'STRIKE_FORCE', power: 18000000, members: 30 },
-  { id: 'EMPTY', name: '[ VACANT_SLOT ]', power: 0, members: 0 },
-  { id: 'EMPTY2', name: '[ VACANT_SLOT ]', power: 0, members: 0 },
-];

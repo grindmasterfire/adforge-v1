@@ -33,11 +33,10 @@ export const clanExecuteSeal = onCall(async (request) => {
     throw new HttpsError('permission-denied', 'Caller does not belong to the target clan.');
   }
 
-  // Verify caller role === 'Founder' or isArchitect — throw permission-denied if not (LEADER-only action)
+  // Verify caller role === 'Founder' — throw permission-denied if not (LEADER-only action)
   const callerRole = callerData.role || callerData.clan_role;
-  const isArchitect = callerData.isArchitect === true;
-  if (callerRole !== 'Founder' && !isArchitect) {
-    throw new HttpsError('permission-denied', 'Only the Founder or Architect can seal the alliance.');
+  if (callerRole !== 'Founder') {
+    throw new HttpsError('permission-denied', 'Only the Founder can seal the alliance.');
   }
 
   // Read clans/{clanId} doc — throw not-found if missing
@@ -92,11 +91,10 @@ export const clanInitiateDissolution = onCall(async (request) => {
     throw new HttpsError('permission-denied', 'Caller does not belong to the target clan.');
   }
 
-  // Verify caller role === 'Founder' or isArchitect — throw permission-denied if not (LEADER-only action)
+  // Verify caller role === 'Founder' — throw permission-denied if not (LEADER-only action)
   const callerRole = callerData.role || callerData.clan_role;
-  const isArchitect = callerData.isArchitect === true;
-  if (callerRole !== 'Founder' && !isArchitect) {
-    throw new HttpsError('permission-denied', 'Only the Founder or Architect can initiate clan dissolution.');
+  if (callerRole !== 'Founder') {
+    throw new HttpsError('permission-denied', 'Only the Founder can initiate clan dissolution.');
   }
 
   // Read clans/{clanId} doc — throw not-found if missing

@@ -10,7 +10,6 @@ interface RosterOverlayProps {
   viewerWeight: number;
   viewerUid: string;
   onAction: (targetUid: string, action: string, payload?: any) => void;
-  isArchitect?: boolean;
 }
 
 /**
@@ -26,7 +25,7 @@ interface RosterOverlayProps {
  * - Caps officer promotions when limits are reached to maintain structural balance.
  */
 export const RosterOverlay: React.FC<RosterOverlayProps> = ({ 
-  sigil, onClose, members, viewerWeight, viewerUid, onAction, isArchitect = false 
+  sigil, onClose, members, viewerWeight, viewerUid, onAction 
 }) => {
   const [showAll, setShowAll] = useState(false);
   const isCouncilDeck = sigil.category === 'COUNCIL';
@@ -148,7 +147,6 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
                   viewerUid={viewerUid}
                   isCapped={modminCensus.isCapped}
                   onAction={onAction}
-                  isArchitect={isArchitect}
                 />
               ))}
               {elites.length === 0 && (
@@ -178,7 +176,6 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
                         viewerUid={viewerUid}
                         isCapped={modminCensus.isCapped}
                         onAction={onAction}
-                        isArchitect={isArchitect}
                       />
                     ))}
                   </div>

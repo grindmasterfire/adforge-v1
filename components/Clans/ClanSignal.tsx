@@ -34,8 +34,8 @@ const ClanSignal: React.FC<ClanSignalProps> = ({ isMember, isSummoned, clanId })
   const [sending, setSending] = useState(false);
 
   const cId = clanId || acolyte?.clan_id || 'UNKNOWN';
-  const isArchitect = !!acolyte?.isArchitect || acolyte?.role === 'Founder';
-  const hasAccess = isMember || isArchitect;
+  const isFounder = acolyte?.role === 'Founder';
+  const hasAccess = isMember || isFounder;
 
   // Real-time signals subscription
   useEffect(() => {

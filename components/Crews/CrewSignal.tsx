@@ -44,8 +44,6 @@ interface CrewSignalProps {
 const CrewSignal: React.FC<CrewSignalProps> = ({ 
   signals, acolyte, members, isInCrew, onPost, onMatrixAction, isEmbassyMode 
 }) => {
-  const isArchitect = !!acolyte?.isArchitect;
-
   // LOGICAL_SIGNAL_FIREWALL: Merges Public and Enclave signals for docked acolytes.
   const visibleSignals = signals.filter(s => {
     // 1. EMBASSY_GATING: Total physical block for all private/enclave signals in scouting view.
@@ -53,8 +51,8 @@ const CrewSignal: React.FC<CrewSignalProps> = ({
       return !s.isEnclave && !s.isPrivate;
     }
 
-    // 2. INTERLEAVED_STREAM: Architects and verified Unit Members receive the unified chronological feed.
-    if (isArchitect || isInCrew) return true;
+    // 2. INTERLEAVED_STREAM: verified Unit Members receive the unified chronological feed.
+    if (isInCrew) return true;
     
     // 3. GUEST_RESTRICTION: Non-members are restricted to strictly public signals.
     return !s.isEnclave && !s.isPrivate;
@@ -95,8 +93,8 @@ const CrewSignal: React.FC<CrewSignalProps> = ({
         )}
       </div>
 
-      {/* INPUT CONSOLE: Only active for members/Architect (shrink-0 pins it to the bottom) */}
-      {(isInCrew || isArchitect) && (
+      {/* INPUT CONSOLE: Only active for members (shrink-0 pins it to the bottom) */}
+      {isInCrew && (
         <div className="shrink-0 border-t border-white/5 pt-3">
           <CrewInput 
             acolyte={acolyte} 
@@ -105,8 +103,8 @@ const CrewSignal: React.FC<CrewSignalProps> = ({
         </div>
       )}
 
-      {/* FIREWALL NOTICE: Displayed when not in crew/architect (shrink-0 prevents crushing) */}
-      {!isInCrew && !isArchitect && (
+      {/* FIREWALL NOTICE: Displayed when not in crew (shrink-0 prevents crushing) */}
+      {!isInCrew && (
         <div className="shrink-0 bg-[#D32F2F]/10 border border-[#D32F2F] p-3 rounded-[8px] text-center shadow-[inset_0_0_10px_rgba(211,47,47,0.1)]">
           <p className="text-[9px] text-white font-black uppercase tracking-widest italic animate-pulse">
             {isEmbassyMode ? 'EMBASSY FIREWALL ACTIVE: INTERNAL CHANNELS LOCKED' : 'GUEST VIEW ACTIVE: ENCLAVE SIGNALS HIDDEN'}

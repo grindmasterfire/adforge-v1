@@ -18,7 +18,7 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
     if (viewer?.isKnight) roleW = 60;
     else if (viewer?.isBannerman) roleW = 50;
   }
-  const viewerWeight = viewer?.isArchitect ? 100 : roleW;
+  const viewerWeight = roleW;
   const isElite = viewerWeight >= 60;
   const cooldownMin = isElite ? 10 : 60;
 
@@ -35,8 +35,8 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
   }, [viewer, cooldownMin]);
 
   const isTargetVanguard = target.isKnight || target.isBannerman;
-  // Canon: Evaluate immunity of high-ranking personnel (Sergeants, Founders, Knights, or Bannermen) from moderation overrides unless performed by an Architect.
-  const isTargetImmune = (target.role === 'Sergeant' || target.role === 'Founder' || target.isKnight || target.isBannerman) && !viewer?.isArchitect;
+  // Canon: Evaluate immunity of high-ranking personnel (Sergeants, Founders, Knights, or Bannermen) from moderation actions — no account can bypass this.
+  const isTargetImmune = (target.role === 'Sergeant' || target.role === 'Founder' || target.isKnight || target.isBannerman);
   const canFist = viewerWeight >= 60;
   const canBoot = viewerWeight >= 80;
 

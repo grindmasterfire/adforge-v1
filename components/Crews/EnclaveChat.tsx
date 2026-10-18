@@ -35,11 +35,8 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({ viewerUid, viewerWeight, memb
   // Live Subscription
   useEffect(() => {
     if (crewId === 'UNKNOWN') {
-      setMessages([
-        { id: '1', author: 'FOUNDER_PRIME', role: 'Founder', content: 'ENCLAVE SIGNAL ESTABLISHED. PREPARE FOR MONTHLY WAR DRUM ROTATION.', timestamp: Date.now() - 3600000, hash: '8F92A0284210' },
-        { id: '2', author: 'SERGEANT_STRIKE', role: 'Sergeant', content: 'PERIMETER STABLE. NO INFILTRATION DETECTED IN SECTOR 7.', timestamp: Date.now() - 1800000, hash: 'K92Z11183342' },
-        { id: '3', author: 'PROSPECT_05', role: 'Acolyte', content: 'SUMMONED: AWAITING COMMANDS.', timestamp: Date.now() - 600000, hash: 'X0P492210012' },
-      ]);
+      // No crew → no enclave; show the real empty state, never placeholder chatter
+      setMessages([]);
       return;
     }
 

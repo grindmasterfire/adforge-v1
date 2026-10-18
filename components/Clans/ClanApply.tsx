@@ -18,7 +18,7 @@ export const ClanApply: React.FC<ClanApplyProps> = ({ clanId, clanName, onSucces
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const isKing = acolyte?.role === 'Founder' || acolyte?.isArchitect;
+  const isKing = acolyte?.role === 'Founder';
   const isLoneUnit = !acolyte?.clan_id;
 
   const handleExecute = async () => {

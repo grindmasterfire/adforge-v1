@@ -21,7 +21,7 @@ export interface ForgeData {
 
 /**
  * CREW_FORGE - THE SOVEREIGN FORGE
- * Wizard-based creation flow with Architect overrides and clinical progression.
+ * Wizard-based creation flow with clinical progression.
  */
 const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => {
   const [step, setStep] = useState<'IDENTITY' | 'VISUALS'>('IDENTITY');
@@ -36,14 +36,12 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
   });
 
   const { setView } = useBrain();
-  const isArchitect = !!acolyte?.isArchitect;
-
   const requiredPower = useMemo(() => {
     const totalForged = acolyte?.crews_forged_total || 0;
     return 20000 + (totalForged * 5000);
   }, [acolyte?.crews_forged_total]);
 
-  const hasPower = isArchitect || (acolyte?.power || 0) >= requiredPower;
+  const hasPower = (acolyte?.power || 0) >= requiredPower;
 
   const handleIgnite = async () => {
     if (!forgeData.name.trim() || isIgniting) return;
@@ -55,7 +53,7 @@ const CrewForge: React.FC<CrewForgeProps> = ({ acolyte, onForge, onCancel }) => 
     }
   };
 
-  const isStep2Locked = !isArchitect && !forgeData.name.trim();
+  const isStep2Locked = !forgeData.name.trim();
 
   // POWER GATE: HUMAN TONGUE
   if (!hasPower) {

@@ -59,7 +59,6 @@ export interface AcolyteData {
   hasWinningCelebration?: boolean;
   crews_forged_total: number;
   clans_forged_total?: number;
-  isArchitect?: boolean;
   // Flag to trace if World Wall guidelines has been signed in Firestore
   world_wall_signed?: boolean;
   // Vanguard & Summons Nodes

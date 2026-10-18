@@ -6,7 +6,6 @@ interface ClanNavBarProps {
   activeTab: ClanViewTab;
   onTabChange: (tab: ClanViewTab) => void;
   viewerWeight: number;
-  isArchitect: boolean;
   onShowCharter: () => void;
 }
 
@@ -19,7 +18,6 @@ export const ClanNavBar: React.FC<ClanNavBarProps> = ({
   activeTab, 
   onTabChange, 
   viewerWeight, 
-  isArchitect, 
   onShowCharter 
 }) => {
   const tabs: { id: ClanViewTab; label: string; minWeight?: number }[] = [
@@ -38,7 +36,7 @@ export const ClanNavBar: React.FC<ClanNavBarProps> = ({
       <div className="grid grid-cols-4 gap-1 w-full">
         {tabs.map(tab => {
           const isGated = tab.minWeight ? viewerWeight < tab.minWeight : false;
-          const isDisabled = (isGated && !isArchitect);
+          const isDisabled = isGated;
           const isActive = activeTab === tab.id;
           
           return (

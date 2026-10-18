@@ -15,8 +15,8 @@ export const ClanApplicationVoter: React.FC<ClanApplicationVoterProps> = ({ clan
   const [actionId, setActionId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const isFounder = acolyte?.role === 'Founder' || acolyte?.isArchitect;
-  const isMemberOfThisClan = acolyte?.clan_id === clanId || acolyte?.isArchitect;
+  const isFounder = acolyte?.role === 'Founder';
+  const isMemberOfThisClan = acolyte?.clan_id === clanId;
 
   useEffect(() => {
     if (!clanId) return;

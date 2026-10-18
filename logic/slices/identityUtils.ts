@@ -37,7 +37,6 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     referral_points: d.referral_points || 0,
     hasWinningCelebration: d.hasWinningCelebration || false,
     crews_forged_total: d.crews_forged_total || 0,
-    isArchitect: d.isArchitect || false,
     sum_stakes: d.sum_stakes || 0,
     production_24h: d.production_24h || 0,
     summons_expiry: d.summons_expiry || 0,

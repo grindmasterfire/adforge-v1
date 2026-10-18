@@ -13,14 +13,13 @@ import { updateAliasAction, mapUserDocToAcolyte } from './identityUtils';
 export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, currentView: ViewState) => {
   const [acolyte, setAcolyte] = useState<AcolyteData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [devUser, setDevUser] = useState<{ uid: string } | null>(null);
 
   const currentViewRef = useRef<ViewState>(currentView);
   useEffect(() => {
     currentViewRef.current = currentView;
   }, [currentView]);
 
-  const currentUser = auth.currentUser || devUser;
+  const currentUser = auth.currentUser;
 
   // Capture ?ref= once on initial page load, before login fires. loginWithGoogle uses
   // signInWithPopup (not a redirect), so the main page's URL never actually changes
@@ -134,7 +133,6 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
     try {
       await signOut(auth);
       sessionStorage.clear();
-      setDevUser(null);
       setView(ViewState.SPLASH);
     } catch (err) { console.error("DISCONNECT_FAILURE:", err); }
   };
@@ -168,14 +166,14 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
       }
     };
 
-    const authUnsub = devUser ? null : onAuthStateChanged(auth, handleSession);
-    if (devUser) handleSession(devUser);
+    // Real Firebase Auth sessions only — no mock/dev session path
+    const authUnsub = onAuthStateChanged(auth, handleSession);
 
     return () => {
-      authUnsub?.();
+      authUnsub();
       unsub();
     };
-  }, [devUser, crewPower]);
+  }, [crewPower]);
 
   return { acolyte, loading, logout, updateAlias, maintainStreak, recordChaosPost, clearCelebration, forceIdentitySolder };
 };

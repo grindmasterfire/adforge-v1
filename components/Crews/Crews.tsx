@@ -37,17 +37,13 @@ const Crews: React.FC = () => {
   const [charterCrewId, setCharterCrewId] = useState<string | null>(null); // Inline comment: Track which browsed crew's charter to show on the Registry/Browse screen
   const [registrySearchQuery, setRegistrySearchQuery] = useState(''); // Inline comment: Search filter state for the registry browse input
   const [rosterSearchQuery, setRosterSearchQuery] = useState(''); // Inline comment: Search filter state for the crew roster input
-  const [architectView, setArchitectView] = useState<'WORKSTATION' | 'REGISTRY'>('WORKSTATION'); // Inline comment: State of view for admins/architects
   // Load real-time data from Firestore
   const { membersList, signalsList, registryCrews, isLoadingRegistry } = useCrewRealtimeData(rawAcolyte?.crew_id || null);
 
 
 
-  // Profile used as-is: the old client override gave every Founder (and two dev
-  // UIDs) fake power 100000 + architect UI. isArchitect is server-only per
-  // firestore.rules noServerOnlyUserFields, so it is the sole trusted source.
+  // Profile used as-is — no client-side role or power overrides of any kind.
   const acolyte = rawAcolyte;
-  const isArchitect = acolyte?.isArchitect === true;
   const isInCrew = !!acolyte?.crew_id;
   const isSummoned = acolyte?.summons_expiry ? acolyte.summons_expiry > Date.now() : false;
   const isEmbassyMode = useMemo(() => {
@@ -55,16 +51,14 @@ const Crews: React.FC = () => {
     return selectedCrewId !== acolyte?.crew_id;
   }, [selectedCrewId, acolyte?.crew_id]);
   const viewerWeight = useMemo(() => {
-    if (isArchitect) return 100;
     const me = membersList.find(m => m.uid === acolyte?.uid);
     return me ? me.weight : 10;
-  }, [acolyte?.uid, membersList, isArchitect]);
+  }, [acolyte?.uid, membersList]);
   const currentCrewData = useMemo(() => {
     if (selectedCrewId) return registryCrews.find(c => c.id === selectedCrewId);
     if (isInCrew) return registryCrews.find(c => c.id === acolyte?.crew_id) || (crew as RegistryCrew); // registryCrews has full enriched shape — prefer it; cast is fallback only
-    if (isArchitect) return registryCrews[0] || null;
     return null;
-  }, [selectedCrewId, isInCrew, acolyte?.crew_id, isArchitect, crew, registryCrews]);
+  }, [selectedCrewId, isInCrew, acolyte?.crew_id, crew, registryCrews]);
   const isKing = viewerWeight === 100;
 
   const resetEmbassy = () => { // Inline comment: Action method to clear target and exit embassy overlay
@@ -86,7 +80,7 @@ const Crews: React.FC = () => {
     ); // Inline comment: Return complete
   } // Inline comment: End of conditional branch
 
-  const isRegistryView = (!isInCrew && !isArchitect) || (isArchitect && architectView === 'REGISTRY');
+  const isRegistryView = !isInCrew;
 
   if (isRegistryView) {
     return (
@@ -105,14 +99,6 @@ const Crews: React.FC = () => {
                 </button>
               ))}
             </div>
-            {isArchitect && (
-              <button 
-                onClick={() => setArchitectView('WORKSTATION')} 
-                className="bg-[#FFD700] text-black px-3 py-1.5 rounded-[8px] text-[9px] font-black uppercase hover:bg-white shadow-md"
-              >
-                AUDIT WORKSTATION
-              </button>
-            )}
           </div>
           {registryTab === 'BROWSE' ? (
             <div className="flex flex-col gap-8">
@@ -144,7 +130,6 @@ const Crews: React.FC = () => {
         <div className="flex flex-col gap-2">
           <div className="flex justify-between items-center px-1">
             <span className="text-[9px] text-white/60 uppercase font-black tracking-widest">UNIT WORKSTATION PROTOCOL</span>
-            {isArchitect && <button onClick={() => setArchitectView('REGISTRY')} className="text-white/75 hover:text-white uppercase text-[9px] font-black tracking-widest">REGISTRY AUDIT</button>}
           </div>
           {currentCrewData && <ZenithHUD data={currentCrewData} onShowCharter={() => setShowCharter(true)} />}
         </div>
@@ -155,7 +140,7 @@ const Crews: React.FC = () => {
             // Canon (Bug #8): All active crew members are cleared to view the tactical enclave workstation tab
             { id: 'ENCLAVE', label: 'ENCLAVE', gate: true },
             { id: 'MEMBERS', label: 'MEMBERS' },
-            { id: 'SOVEREIGNTY', label: 'SOVEREIGNTY', gate: isArchitect || (isKing && isInCrew) }
+            { id: 'SOVEREIGNTY', label: 'SOVEREIGNTY', gate: isKing && isInCrew }
           ].filter(t => t.gate !== false).map(t => (
             <button key={t.id} onClick={() => setActiveTab(t.id as WorkstationTab)} className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all ${activeTab === t.id ? 'bg-[#FFD700] text-black shadow-md' : 'text-white/75 hover:text-white'}`}>{t.label}</button>
           ))}
@@ -207,7 +192,6 @@ const Crews: React.FC = () => {
                 viewerUid={acolyte?.uid || ''} 
                 crew={currentCrewData} 
                 members={membersList} 
-                isArchitect={isArchitect} 
                 onInitiateHandshake={initiateTransfer} 
                 onSealDeed={sealDeed} 
                 onCancelHandshake={cancelHandshake} 

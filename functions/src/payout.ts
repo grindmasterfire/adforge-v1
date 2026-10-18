@@ -62,11 +62,11 @@ export const executePayout = onCall(async (request) => {
 
   const userData = userSnap.data()!;
   const currentBalance = userData.wallet_balance || 0;
-  const isUserArchitect = userData.isArchitect === true;
 
   // Construction Phase Lock — Play Store compliance, Sprint 12 Day 2.
   const constructionPhase = configSnap.exists ? configSnap.data()?.construction_phase === true : false;
-  if (constructionPhase && !isUserArchitect) {
+  // No account is exempt: the lock applies to every user while construction_phase is on.
+  if (constructionPhase) {
     throw new HttpsError(
       'failed-precondition',
       'CONSTRUCTION_PHASE_ACTIVE — redemption not yet available'

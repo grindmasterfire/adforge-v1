@@ -74,7 +74,7 @@ export async function applyToClanAction(
   clanName: string,
   statement: string
 ): Promise<void> {
-  if (!acolyte || (acolyte.role !== 'Founder' && !acolyte.isArchitect) || !acolyte.crew_id) {
+  if (!acolyte || acolyte.role !== 'Founder' || !acolyte.crew_id) {
     throw new Error('CLAN_APPLY_BLOCKED: only Crew Founders may apply to a Clan');
   }
 
@@ -114,8 +114,7 @@ export async function voteOnClanApplicationAction(
   applicationId: string,
   vote: boolean
 ): Promise<void> {
-  const isArchitect = !!acolyte?.isArchitect;
-  if (!isArchitect && (!acolyte || acolyte.role !== 'Founder' || acolyte.clan_id !== clanId)) {
+  if (!acolyte || acolyte.role !== 'Founder' || acolyte.clan_id !== clanId) {
     throw new Error('VOTE_BLOCKED: only Founders of member crews may vote');
   }
 

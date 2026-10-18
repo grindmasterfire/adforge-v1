@@ -36,12 +36,12 @@ export const ClanEmbassy: React.FC<ClanEmbassyProps> = ({ selectedClanId, onClos
   // Local state to toggle showing the official rule book / charter modal
   const [showCharter, setShowCharter] = useState(false);
 
-  // Real-time scouted clan state (replaces MOCK_CLAN_DATA/MOCK_SATELLITES)
+  // Real-time scouted clan state from Firestore
   const [clanVitals, setClanVitals] = useState<ClanVitals | null>(null);
   const [satellites, setSatellites] = useState<SatelliteCrew[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const isMemberOfThisClan = acolyte?.clan_id === selectedClanId || acolyte?.isArchitect;
+  const isMemberOfThisClan = acolyte?.clan_id === selectedClanId;
 
   useEffect(() => {
     setLoading(true);

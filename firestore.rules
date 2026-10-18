@@ -14,14 +14,9 @@ service cloud.firestore {
     // MUST be assigned server-side by a governance flow — never self-claimed. Before
     // this lock, any authenticated user could set is_council=true on their own doc
     // and walk into the Modmin Enclave (clan AND crew). Now sealed on both.
-    // Package 4 Task 3: 'isArchitect' added to the lock list. isArchitect is a real
-    // superuser flag checked server-side by payout.ts, clanAlliance.ts, clanGovernance.ts,
-    // and social.ts (bypasses the payout construction-phase lock, grants Founder-weight
-    // clan/crew authority). Before this lock, any authenticated user could self-write
-    // isArchitect=true on their own document via a direct Firestore SDK call — a live
-    // privilege escalation to full admin authority, independent of and more serious than
-    // the removed client-side ArchitectOverride.tsx component (which only faked local
-    // React state and never touched Firestore).
+    // 'isArchitect' is RETIRED (2026-10-18): every server and client check for it was
+    // removed, so the flag grants nothing. It stays on this lock list only so no user
+    // can ever write it to their own document again.
     function noServerOnlyUserFields() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
         'role', 'wallet_balance', 'escrow_balance', 'power',
@@ -453,7 +448,6 @@ service cloud.firestore {
                get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
-               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isArchitect == true
              ))
           );
         allow delete: if false;

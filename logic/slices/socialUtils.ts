@@ -157,7 +157,7 @@ export async function flagPostAction(
       if (acolyte.isKnight) roleW = 60;
       else if (acolyte.isBannerman) roleW = 50;
     }
-    const flaggerWeight = acolyte.isArchitect ? 100 : roleW;
+    const flaggerWeight = roleW;
 
     // If weight >= 70, it's an instant removal
     if (flaggerWeight >= 70) {

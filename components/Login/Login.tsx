@@ -1,7 +1,6 @@
 import React from 'react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useBrain } from '../../logic/brainfile';
-import { loginWithGoogle, auth } from '../../logic/firebase';
+import { loginWithGoogle } from '../../logic/firebase';
 import { ViewState } from '../../types';
 import LoginBackdrop from './molecules/LoginBackdrop';
 import LoginPanel from './organisms/LoginPanel';
@@ -9,7 +8,7 @@ import LoginPanel from './organisms/LoginPanel';
 /**
  * LOGIN_SWITCHBOARD
  * Role: Auth Handshake Coordinator
- * Architecture: Backdrop + Logic Panel + Secret Override
+ * Architecture: Backdrop + Logic Panel (Google sign-in only)
  */
 const Login: React.FC = () => {
   const { setView } = useBrain();
@@ -23,13 +22,6 @@ const Login: React.FC = () => {
     }
   };
 
-  const handleDevLogin = async () => {
-    const email = import.meta.env.VITE_DEV_EMAIL;
-    const password = import.meta.env.VITE_DEV_PASSWORD;
-    if (!email || !password) return;
-    await signInWithEmailAndPassword(auth, email, password);
-  };
-
   return (
     <div className="h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden font-sans bg-black">
       <LoginBackdrop />
@@ -39,14 +31,6 @@ const Login: React.FC = () => {
         onLogin={handleLogin}
       />
 
-      {import.meta.env.DEV && (
-        <button
-          onClick={handleDevLogin}
-          className="text-xs text-white/60 mt-2 underline"
-        >
-          DEV LOGIN
-        </button>
-      )}
 
     </div>
   );

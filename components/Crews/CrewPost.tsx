@@ -33,7 +33,7 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
   // IMMUINITY_LOGIC: Sergeants and Vanguards cannot be BOOTED/BANNED by Mods/Admins
   const isImmune = targetMember && (targetMember.weight >= 90 || targetMember.isVanguard);
 
-  const viewerWeight = viewer?.isArchitect ? 100 : getRoleWeight(viewer?.role || '');
+  const viewerWeight = getRoleWeight(viewer?.role || '');
   const canSummons = viewerWeight >= 100;
   const canBan = viewerWeight >= 100;
   const canMute = viewerWeight >= 60;

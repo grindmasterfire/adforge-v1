@@ -5,7 +5,6 @@ import { doc, onSnapshot } from 'firebase/firestore';
 
 interface PayoutGateProps {
   balance: number;
-  isArchitect: boolean;
   isAuthReady: boolean;
 }
 
@@ -14,7 +13,7 @@ interface PayoutGateProps {
  * Role: Professional financial conduit for Acolyte rewards.
  * Logic: Enforces $5.00 (5000 Coin) minimum via dynamic gating and server-side verification.
  */
-const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthReady }) => {
+const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isAuthReady }) => {
   const [isConstructionPhase, setIsConstructionPhase] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState(PAYOUT_MIN);
 
@@ -33,7 +32,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
     return () => unsubscribe();
   }, [isAuthReady]);
 
-  const isLocked = !isArchitect && (isConstructionPhase || balance < PAYOUT_MIN || withdrawAmount < PAYOUT_MIN || withdrawAmount > balance);
+  const isLocked = isConstructionPhase || balance < PAYOUT_MIN || withdrawAmount < PAYOUT_MIN || withdrawAmount > balance;
   const remaining = Math.max(0, PAYOUT_MIN - balance);
   const usdAmount = Math.floor(withdrawAmount / 1000);
   const googlePlayBonus = Math.floor(usdAmount * 1.10);
@@ -124,7 +123,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
     <div className="flex flex-col gap-6 font-mono w-full">
       {/* TERMINAL STATUS BAR */}
       {isLocked && (
-        !isArchitect && isConstructionPhase ? (
+        isConstructionPhase ? (
           <div className="w-full bg-[#21222C]/90 border border-[#FF6D00]/50 p-6 rounded-[8px] flex flex-col items-center justify-center text-center gap-2 animate-in fade-in duration-300 shadow-md" id="construction-phase-lock-banner">
             {/* Construction Phase Lock — Play Store compliance, Sprint 12 Day 2. */}
             <span className="text-[#FF6D00] font-black text-xs uppercase tracking-[0.2em]">
@@ -146,7 +145,7 @@ const PayoutGate: React.FC<PayoutGateProps> = ({ balance, isArchitect, isAuthRea
       )}
 
       {/* AMOUNT SELECTOR */}
-      {!isLocked || (isArchitect && !isConstructionPhase) ? (
+      {!isLocked ? (
         <div className="w-full bg-[#21222C]/70 backdrop-blur-md p-5 border border-[#D32F2F] shadow-[0_0_20px_rgba(0,0,0,0.4)] rounded-[12px] flex flex-col gap-4">
           <div className="flex justify-between items-start">
             <span className="text-[10px] text-white/65 uppercase tracking-[0.3em] font-black">Withdrawal Amount</span>

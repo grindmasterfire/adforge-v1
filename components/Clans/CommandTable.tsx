@@ -24,7 +24,7 @@ interface CommandTableProps {
  * Optimized specifically for a fixed mobile-only 2-column layout to prevent visual shifting.
  */
 export const CommandTable: React.FC<CommandTableProps> = ({ onSigilClick, dockedCrews = [] }) => {
-  // Filter out vacant slots from MOCK_SATELLITES if they are objects with id 'EMPTY'
+  // Filter out vacant slots (objects with id 'EMPTY')
   const activeCrews = dockedCrews.filter(c => c.id !== 'EMPTY' && c.id !== 'EMPTY2' && c.members > 0);
 
   /**

@@ -18,7 +18,6 @@ type RegistryMode = 'BROWSE' | 'FORGE';
 interface ClanTabsContentProps {
   activeTab: ClanViewTab;
   isInClan: boolean;
-  isArchitect: boolean;
   isSummoned: boolean;
   viewerWeight: number;
   viewerUid: string;
@@ -38,7 +37,6 @@ interface ClanTabsContentProps {
 export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
   activeTab,
   isInClan,
-  isArchitect,
   isSummoned,
   viewerWeight,
   viewerUid,
@@ -67,7 +65,7 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
             - Added 'h-full w-full' to guarantee full height transmission to the internal stream.
           */}
           <div className="flex flex-col flex-1 min-h-0 h-full w-full bg-black/60 border border-white/10 rounded-[12px] overflow-hidden shadow-2xl backdrop-blur-3xl">
-            <ClanSignal isMember={isInClan || isArchitect} isSummoned={isSummoned} clanId={currentVitals.id} />
+            <ClanSignal isMember={isInClan} isSummoned={isSummoned} clanId={currentVitals.id} />
           </div>
         </div>
       )}
@@ -90,7 +88,6 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
         <ClanMembers 
           viewerUid={viewerUid} 
           viewerWeight={viewerWeight} 
-          isArchitect={isArchitect} 
           onAction={matrixAction}
           clanId={currentVitals.id}
         />
@@ -143,7 +140,7 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
         />
       )}
       
-      {activeTab === 'REGISTRY' && isArchitect && (
+      {activeTab === 'REGISTRY' && (
         <div className="flex flex-col gap-8" id="clans-registry-deck">
           <ClanRegistrySection 
             registryMode={registryMode}

@@ -9,7 +9,6 @@ interface AllianceStripProps {
   viewerUid: string;
   isCapped: boolean;
   onAction: (targetUid: string, action: string, payload?: any) => void;
-  isArchitect?: boolean;
 }
 
 /**
@@ -27,7 +26,6 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
   viewerUid,
   isCapped, 
   onAction,
-  isArchitect = false
 }) => {
   // 1. RANK & STATUS EXTRACTION
   const rawRole = (member.clan_role || member.role || 'Acolyte').toUpperCase();
@@ -59,19 +57,19 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
   /**
    * JURISDICTION & IMMUNITY LOGIC:
    * Defines clear hierarchical gates for member actions:
-   * - Mute Immunity: Knights, Bannermen, and Sergeants cannot be muted (unless targeted by an Architect).
-   * - Mute Access: Moderators (weight 70), Knights (weight 60), and Architects can mute/unmute members.
-   * - Promotion: Only Kings (weight 100) or Architects can promote Acolytes.
+   * - Mute Immunity: Knights, Bannermen, and Sergeants cannot be muted.
+   * - Mute Access: Moderators (weight 70) and Knights (weight 60) can mute/unmute members.
+   * - Promotion: Only Kings (weight 100) can promote Acolytes.
    * - Clan Boot: Restricts booting of King/Sergeant, and checks explicit weight thresholds (e.g. Admin can boot Acolyte).
    * - Strip Rank: Kings (weight 100) can strip MOD/ADMIN/SERGEANT ranks.
    */
-  const isMuteImmune = (isKnight || isBannerman || isSergeant) && !isArchitect;
-  const canMuteAction = (viewerWeight >= 70 || (viewerWeight === 60 && isKnight) || isArchitect);
-  const canPromote = (viewerWeight === 100 || isArchitect) && isAcolyte && !isBooted;
+  const isMuteImmune = isKnight || isBannerman || isSergeant;
+  const canMuteAction = (viewerWeight >= 70 || (viewerWeight === 60 && isKnight));
+  const canPromote = viewerWeight === 100 && isAcolyte && !isBooted;
   const canBootFromClan = !isBooted && member.uid !== viewerUid && !isKing && !isSergeant && (
-    isArchitect || (viewerWeight === 100) || (viewerWeight === 80 && weight === 10)
+    (viewerWeight === 100) || (viewerWeight === 80 && weight === 10)
   );
-  const canResurrect = isBooted && (viewerWeight >= 90 || isArchitect);
+  const canResurrect = isBooted && viewerWeight >= 90;
   const canStripRank = !isBooted && viewerWeight === 100 && (isSergeant || isModmin);
 
   /**
@@ -140,14 +138,14 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
         {canPromote && (
           <div className="flex gap-2 flex-wrap">
             <button
-              disabled={isCapped && !isArchitect}
+              disabled={isCapped}
               onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Mod' }); }}
               className="px-3 py-1.5 border border-[#FF5E00] text-[#FF5E00] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#FF5E00] hover:text-white transition-all disabled:opacity-20"
             >
               Promote Mod
             </button>
             <button
-              disabled={isCapped && !isArchitect}
+              disabled={isCapped}
               onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Admin' }); }}
               className="px-3 py-1.5 border border-[#FFD600] text-[#FFD600] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#FFD600] hover:text-black transition-all disabled:opacity-20"
             >
@@ -173,10 +171,10 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
 
         {!isBooted && canMuteAction && member.uid !== viewerUid && (
           <button 
-            disabled={isMuteImmune && !isArchitect}
+            disabled={isMuteImmune}
             onClick={async () => { await callFunction('clanMuteMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
             className={`px-3 py-1.5 border rounded-[6px] text-[8px] font-black uppercase transition-all ${
-              isMuteImmune && !isArchitect
+              isMuteImmune
                 ? 'opacity-20 border-white/5 text-white/60 cursor-not-allowed'
                 : (member as any).isMuted 
                   ? 'bg-[#FFFF00] text-black border-[#FFFF00]' 
