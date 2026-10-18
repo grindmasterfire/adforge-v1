@@ -90,7 +90,8 @@ export const seedCrewRaffle = onCall(async (request) => {
       ticketCount: 1,
       memberCount: 1
     });
-    // Seeder holds ticket #1
+    // Seeder holds ticket #1 and counts as member #1 (the lock stops a recount in joinRaffle)
+    txn.set(raffleRef.collection('purchase_locks').doc(uid), { last_attempt_at: 0 });
     txn.set(raffleRef.collection('tickets').doc(), {
       uid,
       serial: generateTicketSerial(),

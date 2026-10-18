@@ -132,6 +132,7 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
       isVisible: true
     };
 
+    const draft = msg;
     setMsg('');
     try {
       // Post + server-time stamp in one batch: rules require both, and reject a
@@ -141,7 +142,10 @@ const ThreadEngine: React.FC<ThreadEngineProps> = ({ board, onBack, uidFilter, b
       if (acolyte?.uid) b.update(doc(db, 'users', acolyte.uid), { last_chaos_post: serverTimestamp() });
       await b.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `world_wall/${cleanBoardId}/posts`);
+      // Give the draft back: the usual cause is the 15s rate limit or an active mute
+      setMsg(draft);
+      setViolation('POST NOT SENT — WAIT 15 SECONDS BETWEEN POSTS');
+      setTimeout(() => setViolation(null), 3000);
     }
   };
 

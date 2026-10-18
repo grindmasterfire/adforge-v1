@@ -488,6 +488,15 @@ service cloud.firestore {
     // call site (raffle.ts, raffleSeed.ts, clanRaffle.ts all write { uid, ... }).
     // Does not affect the path-scoped tickets rules above — Firestore resolves
     // normal (non-collectionGroup) reads against the most specific matching path.
+    // My Activity: your own posts across every board (posts are member-readable anyway)
+    match /{path=**}/posts/{postId} {
+      allow read: if request.auth != null;
+    }
+    // My Activity: your own outgoing crew applications only
+    match /{path=**}/applications/{appId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     match /{path=**}/tickets/{ticketId} {
       allow read: if request.auth != null &&
         request.auth.uid == resource.data.uid;
@@ -610,11 +619,12 @@ service cloud.firestore {
              && request.resource.data.isVisible == false
              && isFirstFlag(postId))
             ||
-            // Leaders (weight >= 70) can instantly flip isVisible to false
+            // Leaders (weight >= 70: Mod, Admin, Sergeant, Founder) can instantly hide
             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVisible'])
              && request.resource.data.isVisible == false
              && (
-               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Sergeant'
+               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
                || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder'
              ))

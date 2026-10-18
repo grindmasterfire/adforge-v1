@@ -29,7 +29,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
   const isStakeBelowMin = stake !== '' && stakeNum < SEED_STAKE_MIN;
 
   const handleExecute = () => { // Inline comment: Modal validation completion trigger
-    if (!name.trim() || price === '' || stake === '' || isStakeBelowMin) return; // Inline comment: Protect against empty values and under-minimum stake
+    if (!name.trim() || price === '' || stake === '' || isStakeBelowMin || (parseInt(price) || 0) < 1) return; // Inline comment: Protect against empty values and under-minimum stake
     onExecute(name.toUpperCase(), parseInt(price) || 0, type, parseInt(stake) || 0); // Inline comment: Forward parameters to the execution handler
   }; // Inline comment: End of execution function
 
@@ -132,7 +132,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
 
         <button
           onClick={handleExecute}
-          disabled={!name.trim() || price === '' || stake === '' || isStakeBelowMin}
+          disabled={!name.trim() || price === '' || stake === '' || isStakeBelowMin || (parseInt(price) || 0) < 1}
           className="bg-[#FFD600] hover:bg-white text-black py-6 rounded-[8px] font-black uppercase text-xs tracking-[0.6em] transition-all shadow-2xl active:scale-95 disabled:opacity-20 disabled:grayscale border-b-4 border-[#B8860B]"
         >
           START DRUM

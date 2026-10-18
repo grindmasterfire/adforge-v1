@@ -20,9 +20,12 @@ export const initiateDeedTransfer = onCall(async (request) => {
   }
 
   const recipient = (await db.collection('users').doc(recipientUid).get()).data();
-  // Recipient must be a sitting Council member inside this same crew
-  if (!recipient || recipient.crew_id !== crewId || recipient.is_council !== true) {
-    throw new HttpsError('failed-precondition', 'Recipient must be a Council member of this crew.');
+  // Recipient must sit on the crew's council: its officers (Sergeant/Admin/Mod),
+  // or a member flagged is_council. Nothing ever set is_council, so the officer
+  // ranks are the council in practice; without this no deed could ever move.
+  const isCouncil = recipient?.is_council === true || ['Sergeant', 'Admin', 'Mod'].includes(recipient?.role);
+  if (!recipient || recipient.crew_id !== crewId || !isCouncil) {
+    throw new HttpsError('failed-precondition', 'Recipient must be an officer (Sergeant, Admin or Mod) of this crew.');
   }
 
   await crewRef.update({

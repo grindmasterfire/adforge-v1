@@ -76,8 +76,6 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
             <span className="text-[8px] text-white/60 uppercase font-black tracking-[0.5em] px-1">SHELF 01: COMMUNITY CONDUIT</span>
             <div className="flex flex-wrap gap-4">
               {/* Friends feature is inactive — Sprint 12 Day 2. */}
-              <ShelfButton label="FOLLOW THREAD" action="FOLLOW_POST" />
-              <ShelfButton label="BUMP CALL" action="BUMP_CALL" disabled={bumpTimer > 0} sublabel={`${bumpTimer}M`} />
             </div>
           </div>
           <div className="flex flex-col gap-3">

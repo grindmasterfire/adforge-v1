@@ -29,7 +29,7 @@ type RegistryTab = 'BROWSE' | 'START A CREW';
 const Crews: React.FC = () => {
   const { 
     acolyte: rawAcolyte, crew, forgeNewCrew, postSignal, matrixAction, voteDissolution, 
-    acceptTransfer, sealDeed, initiateTransfer, cancelHandshake, applyToCrew
+    acceptTransfer, sealDeed, initiateTransfer, cancelHandshake, applyToCrew, leaveCrew
   } = useBrain();
   const [activeTab, setActiveTab] = useState<WorkstationTab>('SIGNAL'); // Inline comment: Current selected tab in the main workstation view
   const [registryTab, setRegistryTab] = useState<RegistryTab>('BROWSE'); // Inline comment: Sub-tab inside the browsable crew list registry
@@ -57,7 +57,8 @@ const Crews: React.FC = () => {
   }, [acolyte?.uid, membersList]);
   const currentCrewData = useMemo(() => {
     if (selectedCrewId) return registryCrews.find(c => c.id === selectedCrewId);
-    if (isInCrew) return registryCrews.find(c => c.id === acolyte?.crew_id) || (crew as RegistryCrew); // registryCrews has full enriched shape — prefer it; cast is fallback only
+    // Live crew doc on top of the one-time registry copy, so deed and dissolution changes show at once
+    if (isInCrew) return { ...(registryCrews.find(c => c.id === acolyte?.crew_id) || {}), ...(crew || {}) } as RegistryCrew;
     return null;
   }, [selectedCrewId, isInCrew, acolyte?.crew_id, crew, registryCrews]);
   const isKing = viewerWeight === 100;
@@ -147,6 +148,12 @@ const Crews: React.FC = () => {
             <button key={t.id} onClick={() => setActiveTab(t.id as WorkstationTab)} className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all ${activeTab === t.id ? 'bg-[#FFD700] text-black shadow-md' : 'text-white/75 hover:text-white'}`}>{t.label}</button>
           ))}
         </div>
+        {/* Deed step 2: only the offered officer sees this; the Founder then seals */}
+        {crew?.handshake_status === 'OFFERED' && crew?.pending_recipient_id === acolyte?.uid && (
+          <button onClick={() => acceptTransfer()} className="w-full mb-3 py-3 bg-[#FFD700] text-black text-[10px] font-black uppercase tracking-widest rounded-[8px]">
+            THE FOUNDER OFFERED YOU THE DEED — TAP TO ACCEPT
+          </button>
+        )}
         <div className="flex-1">
           {activeTab === 'SIGNAL' && (
             <div className="h-[calc(100vh-265px)] min-h-[520px] bg-black/60 border border-white/10 rounded-[8px] flex flex-col p-3 shadow-2xl backdrop-blur-3xl w-full overflow-hidden">
@@ -172,6 +179,12 @@ const Crews: React.FC = () => {
                     <MemberStrip key={m.uid} member={m} viewerWeight={viewerWeight} viewerUid={acolyte?.uid || ''} isKing={isKing} onMatrixAction={matrixAction} />
                   ))}
                  </div>
+                 {/* Founders hand off the deed or dissolve instead (leaveCrew.ts refuses them) */}
+                 {!isKing && (
+                   <button onClick={() => { if (window.confirm('Leave this crew? You lose your rank and clan seat.')) leaveCrew(); }} className="py-3 border border-[#D32F2F] text-[#D32F2F] text-[10px] font-black uppercase tracking-widest rounded-[8px]">
+                     LEAVE CREW
+                   </button>
+                 )}
               </div>
             </div>
           )}

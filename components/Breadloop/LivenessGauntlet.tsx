@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { callFunction } from '../../logic/firebase';
 
 interface LivenessGauntletProps {
@@ -33,13 +33,21 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
     setActiveNode(Math.floor(Math.random() * 9));
   }, [verifiedHits]);
 
-  // Enforce the 15-second response limit
+  // Latest callbacks in refs: the parent re-renders every second (curtain clock),
+  // and depending on the callbacks directly rebuilt this timer each second
+  const failRef = useRef(onFailure);
+  failRef.current = onFailure;
+  const doneRef = useRef(false);
+
+  // Enforce the 15-second response limit (paused once the pass is being saved)
   useEffect(() => {
     const timer = setInterval(() => {
+      if (doneRef.current) return;
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          onFailure();
+          doneRef.current = true;
+          failRef.current();
           return 0;
         }
         return prev - 1;
@@ -47,7 +55,7 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [onFailure]);
+  }, []);
 
   const handleNodeClick = async (nodeIndex: number) => {
     if (isRecording) return;
@@ -55,14 +63,20 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
       const nextHits = verifiedHits + 1;
       if (nextHits >= TARGET_HITS_NEEDED) {
         setIsRecording(true);
-        try {
-          await callFunction('recordLivenessPassed', { windowId });
-        } catch {
-          // recordLivenessPassed failure is non-critical — server re-validates on session close
-        } finally {
-          setIsRecording(false);
-          onSuccess();
+        doneRef.current = true;
+        // The seat only enters the draw if the server records the pass; one retry
+        // covers a network blip, and a real rejection is reported as a failure
+        let saved = false;
+        for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+          try {
+            await callFunction('recordLivenessPassed', { windowId });
+            saved = true;
+          } catch {
+            // retried once below, then treated as a failed check
+          }
         }
+        setIsRecording(false);
+        if (saved) onSuccess(); else failRef.current();
       } else {
         setVerifiedHits(nextHits);
       }

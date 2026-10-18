@@ -23,7 +23,8 @@ export const DrumMonitor: React.FC<DrumMonitorProps> = ({ raffle, currentTime })
   };
 
   const jackpot = Math.floor(raffle.pool * PHYSICS.JACKPOT);
-  const totalTickets = raffle.pool / raffle.price || 1;
+  // Real ticket count (pool/price was wrong whenever the seed stake differed from the price)
+  const totalTickets = Math.max(raffle.tickets || 0, raffle.owned, 1);
   const odds = raffle.owned > 0 
     ? ((raffle.owned / totalTickets) * 100).toFixed(2) + '%' 
     : '0.00%';

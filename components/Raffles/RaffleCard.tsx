@@ -30,8 +30,8 @@ export const RaffleCard: React.FC<RaffleCardProps> = ({ raffle, currentTime, onJ
   // Quantity of tickets user is planning to buy (defaults to blank/empty string for direct keyboard editing)
   const [qty, setQty] = useState<string>('');
   
-  // Upper bounds for ticket purchase: 100 max per capped drum or 999 for uncapped daily/weekly/mega
-  const maxQty = raffle.type === 'CAPPED' ? Math.min(100, 100 - (raffle.tickets || 0)) : 999;
+  // joinRaffle sells at most 100 tickets per purchase; capped drums also stop at 100 total
+  const maxQty = raffle.type === 'CAPPED' ? Math.min(100, 100 - (raffle.tickets || 0)) : 100;
   
   // Quantity parsed to number for numerical computations and calculations
   const qtyNum = parseInt(qty) || 0;
@@ -68,6 +68,7 @@ export const RaffleCard: React.FC<RaffleCardProps> = ({ raffle, currentTime, onJ
         raffle={{
           ...raffle,
           owned: raffle.owned + qtyNum,
+          tickets: (raffle.tickets || 0) + qtyNum,
           pool: raffle.pool + (qtyNum * raffle.price)
         }} 
         currentTime={currentTime} 

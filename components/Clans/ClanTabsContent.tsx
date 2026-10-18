@@ -95,6 +95,7 @@ export const ClanTabsContent: React.FC<ClanTabsContentProps> = ({
       
       {activeTab === 'RAFFLES' && (
         <ClanRaffles 
+          clanId={currentVitals.id}
           viewerWeight={viewerWeight} 
           onJoinRaffle={onJoinRaffle} 
         />

@@ -184,7 +184,9 @@ export const joinRaffle = onCall(async (request) => {
       ticket_count: FieldValue.increment(quantity),
       ticketCount: FieldValue.increment(quantity),
       pot: FieldValue.increment(totalCost),
-      pool: FieldValue.increment(totalCost)
+      pool: FieldValue.increment(totalCost),
+      // First purchase by this member (no lock yet) adds a head to the Members count
+      ...(lockSnap.exists ? {} : { memberCount: FieldValue.increment(1) })
     });
     txn.set(userRef.collection('transactions').doc(), {
       timestamp: FieldValue.serverTimestamp(),

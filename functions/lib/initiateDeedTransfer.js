@@ -20,9 +20,12 @@ exports.initiateDeedTransfer = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('invalid-argument', 'A different recipient is required.');
     }
     const recipient = (await db.collection('users').doc(recipientUid).get()).data();
-    // Recipient must be a sitting Council member inside this same crew
-    if (!recipient || recipient.crew_id !== crewId || recipient.is_council !== true) {
-        throw new https_1.HttpsError('failed-precondition', 'Recipient must be a Council member of this crew.');
+    // Recipient must sit on the crew's council: its officers (Sergeant/Admin/Mod),
+    // or a member flagged is_council. Nothing ever set is_council, so the officer
+    // ranks are the council in practice; without this no deed could ever move.
+    const isCouncil = recipient?.is_council === true || ['Sergeant', 'Admin', 'Mod'].includes(recipient?.role);
+    if (!recipient || recipient.crew_id !== crewId || !isCouncil) {
+        throw new https_1.HttpsError('failed-precondition', 'Recipient must be an officer (Sergeant, Admin or Mod) of this crew.');
     }
     await crewRef.update({
         handshake_status: 'OFFERED',

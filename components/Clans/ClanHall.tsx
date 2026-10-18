@@ -65,8 +65,9 @@ const ClanHall: React.FC<ClanHallProps> = ({ clan, viewerWeight, onJoinRaffle })
           name: data.name || 'Unknown Drum',
           price: typeof data.price === 'number' ? data.price : 100,
           pool: typeof data.pool === 'number' ? data.pool : 0,
-          tickets: typeof data.tickets === 'number' ? data.tickets : 0,
-          members: typeof data.members === 'number' ? data.members : 0,
+          // Server writes ticketCount/ticket_count and memberCount (raffle.ts)
+          tickets: Number(data.ticketCount ?? data.ticket_count ?? 0),
+          members: Number(data.memberCount ?? 0),
           expiry: typeof data.expiry === 'number' ? data.expiry : Date.now() + 744 * 3600000,
           type: (data.type as any) || 'CAPPED',
           tier: (data.tier as any) || 'ORANGE',

@@ -19,14 +19,14 @@ export const WinnerCelebration: React.FC<WinnerCelebrationProps> = ({
   result,
   onContinue,
 }) => {
+  // Ref keeps the 4s timer from restarting on every parent re-render
+  const continueRef = React.useRef(onContinue);
+  continueRef.current = onContinue;
   useEffect(() => {
     // 4-second auto-advance timeout as mandated by the spec
-    const timer = setTimeout(() => {
-      onContinue();
-    }, 4000);
-
+    const timer = setTimeout(() => continueRef.current(), 4000);
     return () => clearTimeout(timer);
-  }, [onContinue]);
+  }, []);
 
   return (
     <div 

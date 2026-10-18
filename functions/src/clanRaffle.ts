@@ -128,6 +128,8 @@ export const seedClanRaffle = onCall(async (request) => {
     is_alliance_exclusive: true
   });
 
+  // Seeder already counts as member #1; this lock tells joinRaffle not to count them again
+  batch.set(raffleRef.collection('purchase_locks').doc(uid), { last_attempt_at: 0 });
   const ticketId = raffleRef.collection('tickets').doc().id;
   const ticketSerial = generateTicketSerial();
   batch.set(raffleRef.collection('tickets').doc(ticketId), {

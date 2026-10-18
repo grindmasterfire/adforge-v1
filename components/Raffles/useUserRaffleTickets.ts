@@ -44,6 +44,7 @@ export function useUserRaffleTickets(uid: string | undefined): TicketData[] {
               id: tDoc.id,
               drumId: raffleDoc.id,
               drumName: raffleDoc.data().name,
+              serial: t.serial,
               status: t.status || 'ACTIVE',
               timestamp: t.timestamp?.toMillis?.() || Date.now(),
               isRoyalty: !!isRoy,

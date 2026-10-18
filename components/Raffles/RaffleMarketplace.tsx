@@ -82,8 +82,15 @@ export const RaffleMarketplace: React.FC<RaffleMarketplaceProps> = ({
     { id: 'MEGA_21', label: '21-DAY MEGA' }
   ];
 
-  const filteredRaffles = raffles.filter(r => 
-    activeFilter === 'ALL' ? true : r.type === activeFilter
+  // Each chip covers every server type of that length (seedRaffle accepts aliases)
+  const FILTER_GROUPS: Record<string, string[]> = {
+    CAPPED: ['CAPPED', 'DAILY_CAPPED'],
+    DAILY_UNCAPPED: ['DAILY_UNCAPPED', 'DAILY'],
+    WEEKLY: ['WEEKLY'],
+    MEGA_21: ['MEGA_21', 'MEGA', 'MEGA_UNCAPPED']
+  };
+  const filteredRaffles = raffles.filter(r =>
+    activeFilter === 'ALL' ? true : (FILTER_GROUPS[activeFilter] || [activeFilter]).includes(r.type)
   );
 
   return (

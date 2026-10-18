@@ -65,7 +65,7 @@ const Raffles: React.FC = () => {
       // Call modularized fetchClosedRaffles from the camelCase query helper file
       const results = await fetchClosedRaffles(acolyte.uid);
       // Solder completed unique closed raffles to reactive history state
-      if (results.length > 0) setHistory(results);
+      setHistory(results); // an empty result clears stale history too
     };
 
     // Execute the transaction loop
@@ -126,8 +126,11 @@ const Raffles: React.FC = () => {
     }
   };
 
+  // Ref guard: a second tap while the first seed is in flight is ignored
+  const seedingRef = React.useRef(false);
   const handleSeedExecute = async (name: string, price: number, type: RaffleType, stake: number) => {
-    if (!acolyte) return;
+    if (!acolyte || seedingRef.current) return;
+    seedingRef.current = true;
     setErrorMessage(null);
     try {
       await callFunction('seedRaffle', { name, price, type, stake });
@@ -135,6 +138,8 @@ const Raffles: React.FC = () => {
     } catch (err: any) {
       setIsSeeding(false);
       setErrorMessage(err.message || 'Failed to start drum. Please try again.');
+    } finally {
+      seedingRef.current = false;
     }
   };
 

@@ -44,9 +44,9 @@ const SovereigntyAbdication: React.FC<SovereigntyAbdicationProps> = ({
             className="bg-black border border-white/10 p-2.5 rounded-[6px] text-xs font-black uppercase text-white outline-none focus:border-[#FF5E00]"
           >
             <option value="">SELECT_RECIPIENT</option>
-            {/* Canon (Bug #51): Deed transfer recipient must be a confirmed Council member (is_council === true). */}
-            {/* Weight < 100 filter was incorrect — Council seat is the correct gate, not weight. */}
-            {members.filter(m => m.is_council === true).map(m => (
+            {/* Canon (Bug #51): the deed goes to a Council member — the crew's officers
+                (Sergeant/Admin/Mod) or anyone flagged is_council (initiateDeedTransfer.ts) */}
+            {members.filter(m => m.is_council === true || ['Sergeant', 'Admin', 'Mod'].includes(m.role)).map(m => (
               <option key={m.uid} value={m.uid}>{m.alias} (W:{m.weight})</option>
             ))}
           </select>

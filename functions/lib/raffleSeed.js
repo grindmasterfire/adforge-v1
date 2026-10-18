@@ -8,6 +8,7 @@ const raffleLimits_1 = require("./raffleLimits");
 const crypto = require("crypto");
 const raffleBanCheck_1 = require("./raffleBanCheck");
 const stakePoints_1 = require("./stakePoints");
+const SEED_DEBOUNCE_MS = 10000;
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -99,9 +100,14 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
         if (freshBalance < floorStake) {
             throw new https_1.HttpsError('failed-precondition', 'Insufficient wallet balance for seeding.');
         }
+        // A double-tapped START DRUM used to create two drums and charge twice
+        if (Date.now() - (Number(freshUser.last_seed_at) || 0) < SEED_DEBOUNCE_MS) {
+            throw new https_1.HttpsError('already-exists', 'DUPLICATE_SUBMISSION: a drum was just started. Wait a moment.');
+        }
         // Deduct stake from user profile
         batch.update(userRef, {
             wallet_balance: firestore_1.FieldValue.increment(-floorStake),
+            last_seed_at: Date.now(),
             // Seeding is staking: counts toward today's Vanguard stake
             ...(0, stakePoints_1.stakeFields)(freshUser, floorStake, stakePoints_1.PUBLIC_STAKE_WEIGHT, Date.now())
         });
@@ -125,6 +131,8 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
             raffleDocData.crew_id = crewId;
         }
         batch.set(raffleRef, raffleDocData);
+        // Seeder already counts as member #1; this lock tells joinRaffle not to count them again
+        batch.set(raffleRef.collection('purchase_locks').doc(uid), { last_attempt_at: 0 });
         // Write seeder's first ticket to raffle tickets subcollection
         const ticketId = raffleRef.collection('tickets').doc().id;
         const ticketSerial = generateTicketSerial();
