@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const raffleLimits_1 = require("./raffleLimits");
 const crypto = require("crypto");
 const raffleBanCheck_1 = require("./raffleBanCheck");
+const royalty_1 = require("./royalty");
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
@@ -32,13 +33,13 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     if (typeof name !== 'string' || !name.trim()) {
         throw new https_1.HttpsError('invalid-argument', 'A valid name is required.');
     }
-    // Same price + stake bounds as public drums — clan drums are the public
-    // raffle behind a membership wall (raffleLimits.ts)
-    (0, raffleLimits_1.assertSeedLimits)(price, stake);
     const validTypes = ['COMMON_ALLIANCE_DRUM', 'ROYALTY_ALLIANCE_DRUM', 'CAPPED', 'DAILY', 'WEEKLY', 'MEGA_21'];
     if (typeof type !== 'string' || !validTypes.includes(type)) {
         throw new https_1.HttpsError('invalid-argument', 'Invalid raffle type.');
     }
+    // Same 1-1,000 bounds as public drums; Royalty drums get the higher
+    // royalty ceiling (raffleLimits.ts)
+    (0, raffleLimits_1.assertSeedLimits)(price, stake, type === 'ROYALTY_ALLIANCE_DRUM');
     const uid = request.auth.uid;
     const db = admin.firestore();
     const userRef = db.collection('users').doc(uid);
@@ -53,12 +54,8 @@ exports.seedClanRaffle = (0, https_1.onCall)(async (request) => {
     if (!clanId) {
         throw new https_1.HttpsError('failed-precondition', 'MEMBER_GATEPLAY_FAILURE: You do not belong to any alliance.');
     }
-    if (type === 'ROYALTY_ALLIANCE_DRUM') {
-        const isKnight = !!userData.isKnight;
-        const isBannerman = !!userData.isBannerman;
-        if (!isKnight && !isBannerman) {
-            throw new https_1.HttpsError('permission-denied', 'VANGUARD_RESTRICTION: Royalty drums require Vanguard status (Knight or Bannerman).');
-        }
+    if (type === 'ROYALTY_ALLIANCE_DRUM' && !(0, royalty_1.isRoyaltyMember)(userData)) {
+        throw new https_1.HttpsError('permission-denied', 'Royalty drums are for royalty only (Bannerman, Knight, Mod, Admin, Founder).');
     }
     const floorStake = stake;
     let durationMs = 24 * 60 * 60 * 1000;

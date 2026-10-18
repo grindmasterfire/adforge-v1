@@ -11,12 +11,13 @@ import { VanguardCarousel, ScoredMember } from './VanguardCarousel';
 import { MemberStrip } from './MemberStrip';
 import CrewEnclave from './CrewEnclave';
 import CrewSovereignty from './CrewSovereignty';
+import CrewRaffles from './CrewRaffles';
 import CrewSignal from './CrewSignal'; // Inline comment: Component to handle broad Signal and communications
 import CrewForge from './CrewForge'; // Inline comment: Component for starting or forging new crews
 import { CrewEmbassy } from './CrewEmbassy'; // Inline comment: Extracted Embassy Mode viewport component to keep under 250-line cap
 import { RegistryCrew } from './constants';
 import { useCrewRealtimeData } from './crewFirestore';
-type WorkstationTab = 'SIGNAL' | 'ENCLAVE' | 'MEMBERS' | 'SOVEREIGNTY';
+type WorkstationTab = 'SIGNAL' | 'ENCLAVE' | 'MEMBERS' | 'RAFFLES' | 'SOVEREIGNTY';
 type EmbassyTab = 'SIGNAL' | 'APPLY';
 type RegistryTab = 'BROWSE' | 'START A CREW';
 
@@ -140,6 +141,7 @@ const Crews: React.FC = () => {
             // Canon (Bug #8): All active crew members are cleared to view the tactical enclave workstation tab
             { id: 'ENCLAVE', label: 'ENCLAVE', gate: true },
             { id: 'MEMBERS', label: 'MEMBERS' },
+            { id: 'RAFFLES', label: 'RAFFLES', gate: isInCrew },
             { id: 'SOVEREIGNTY', label: 'SOVEREIGNTY', gate: isKing && isInCrew }
           ].filter(t => t.gate !== false).map(t => (
             <button key={t.id} onClick={() => setActiveTab(t.id as WorkstationTab)} className={`flex-1 py-2.5 text-[8px] font-black uppercase tracking-wider transition-all ${activeTab === t.id ? 'bg-[#FFD700] text-black shadow-md' : 'text-white/75 hover:text-white'}`}>{t.label}</button>
@@ -173,6 +175,7 @@ const Crews: React.FC = () => {
               </div>
             </div>
           )}
+          {activeTab === 'RAFFLES' && <CrewRaffles />}
           {activeTab === 'SOVEREIGNTY' && (
             isLoadingRegistry ? (
               <div className="text-center py-20 text-white/75 uppercase tracking-widest text-[9px] font-mono animate-pulse">

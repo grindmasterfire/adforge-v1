@@ -57,7 +57,7 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     }
     // Price + stake bounds shared with seedClanRaffle (raffleLimits.ts)
     (0, raffleLimits_1.assertSeedLimits)(price, stake);
-    const SEEDABLE_TYPES = ['DAILY', 'DAILY_UNCAPPED', 'CAPPED', 'DAILY_CAPPED', 'WEEKLY', 'MEGA_21', 'MEGA', 'MEGA_UNCAPPED', 'PRIVATE_MONTHLY'];
+    const SEEDABLE_TYPES = ['DAILY', 'DAILY_UNCAPPED', 'CAPPED', 'DAILY_CAPPED', 'WEEKLY', 'MEGA_21', 'MEGA', 'MEGA_UNCAPPED'];
     if (typeof type !== 'string' || !SEEDABLE_TYPES.includes(type)) {
         throw new https_1.HttpsError('invalid-argument', 'Unknown raffle type.');
     }
@@ -72,30 +72,6 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     const userData = userSnap.data();
     // Ban gate — checks both isBanned and config/platform.banned_uids.
     await (0, raffleBanCheck_1.assertNotBanned)(db, uid, userData);
-    // Server-side rank weight validation using the canonical ROLE_WEIGHTS/RANK_WEIGHTS map
-    const RANK_WEIGHTS = {
-        'Founder': 100,
-        'King': 100,
-        'Sergeant': 90,
-        'Admin': 80,
-        'Mod': 70,
-        'Knight': 60,
-        'Bannerman': 50,
-        'Acolyte': 10
-    };
-    const userRole = userData.role || 'Acolyte';
-    let userWeight = RANK_WEIGHTS[userRole] || 10;
-    if (userData.is_bannerman || userData.isBannerman) {
-        if (userWeight < 50) {
-            userWeight = 50;
-        }
-    }
-    // Fallback/preserve existing behavior for global/public raffles if type is PRIVATE_MONTHLY
-    if (type === 'PRIVATE_MONTHLY') {
-        if (userWeight < 50) {
-            throw new https_1.HttpsError('permission-denied', 'SEED_BLOCKED: crew private monthly requires Modmin or Bannerman rank');
-        }
-    }
     // A crew tag may only be the seeder's own crew
     if (crewId && crewId !== userData.crew_id) {
         throw new https_1.HttpsError('permission-denied', 'You can only seed raffles for your own crew.');
@@ -108,9 +84,6 @@ exports.seedRaffle = (0, https_1.onCall)(async (request) => {
     }
     else if (type === 'MEGA_21' || type === 'MEGA' || type === 'MEGA_UNCAPPED') {
         durationMs = 21 * 24 * 60 * 60 * 1000;
-    }
-    else if (type === 'PRIVATE_MONTHLY') {
-        durationMs = 31 * 24 * 60 * 60 * 1000;
     }
     const nowMs = Date.now();
     const endTimeMs = nowMs + durationMs;

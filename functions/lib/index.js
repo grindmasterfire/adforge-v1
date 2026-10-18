@@ -19,6 +19,7 @@ __exportStar(require("./breadloop"), exports);
 __exportStar(require("./raffle"), exports);
 __exportStar(require("./raffleSeed"), exports);
 __exportStar(require("./clanRaffle"), exports);
+__exportStar(require("./crewRaffleSeed"), exports); // seedCrewRaffle
 __exportStar(require("./raffleClose"), exports);
 __exportStar(require("./referral"), exports);
 __exportStar(require("./payout"), exports);

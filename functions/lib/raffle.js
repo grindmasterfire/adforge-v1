@@ -5,6 +5,7 @@ const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 const raffleBanCheck_1 = require("./raffleBanCheck");
+const royalty_1 = require("./royalty");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -51,12 +52,19 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
     let raffleRef = null;
     let raffleSnap = null;
     let isClan = false;
+    let isCrew = false;
+    // Public first, then the two walled gardens (clan drums, crew monthly drums)
     raffleRef = db.collection('raffles').doc(raffleId);
     raffleSnap = await raffleRef.get();
     if (!raffleSnap.exists) {
         raffleRef = db.collection('clan_raffles').doc(raffleId);
         raffleSnap = await raffleRef.get();
-        isClan = true;
+        isClan = raffleSnap.exists;
+    }
+    if (!raffleSnap.exists) {
+        raffleRef = db.collection('crew_raffles').doc(raffleId);
+        raffleSnap = await raffleRef.get();
+        isCrew = true;
     }
     if (!raffleRef || !raffleSnap || !raffleSnap.exists) {
         throw new https_1.HttpsError('not-found', 'Raffle document not found.');
@@ -64,8 +72,8 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
     const raffleData = raffleSnap.data();
     const { status, type } = raffleData;
     const currentTicketCount = raffleData.ticket_count || raffleData.ticketCount || 0;
-    // In clan raffles, status is ACTIVE instead of TURNING
-    const expectedStatus = isClan ? 'ACTIVE' : 'TURNING';
+    // Walled drums (clan, crew) use ACTIVE instead of TURNING
+    const expectedStatus = isClan || isCrew ? 'ACTIVE' : 'TURNING';
     if (status !== expectedStatus) {
         throw new https_1.HttpsError('failed-precondition', `This raffle is ${status.toLowerCase()} and write-locked or closed.`);
     }
@@ -91,6 +99,14 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
         if (!userClanId || userClanId !== raffleClanId) {
             throw new https_1.HttpsError('permission-denied', 'MEMBER_GATEPLAY_FAILURE: Caller does not belong to target alliance.');
         }
+        // Royalty drums are royalty-only to join as well as to seed
+        if (raffleData.mirror_type === 'ROYALTY_ALLIANCE_DRUM' && !(0, royalty_1.isRoyaltyMember)(userData)) {
+            throw new https_1.HttpsError('permission-denied', 'Royalty drums are for royalty only (Bannerman, Knight, Mod, Admin, Founder).');
+        }
+    }
+    // Crew monthly drums are private to the crew that seeded them
+    if (isCrew && (!userData.crew_id || userData.crew_id !== raffleData.crew_id)) {
+        throw new https_1.HttpsError('permission-denied', 'This drum is private to its crew.');
     }
     // Balance check, cap check, debounce and debit all happen inside ONE
     // transaction: checks done outside it could pass for two concurrent calls

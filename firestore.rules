@@ -392,6 +392,29 @@ service cloud.firestore {
       }
     }
 
+    // ── /crew_raffles ────────────────────────────────────────────────────────
+    // Crew monthly drums: seeded by seedCrewRaffle, bought via joinRaffle, drawn
+    // by closeRaffle — all Admin SDK. Readable only by members of that crew; a
+    // list query must filter crew_id == the reader's crew for rules to allow it.
+    match /crew_raffles/{raffleId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == resource.data.crew_id;
+      allow write: if false;
+
+      match /tickets/{ticketId} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id
+             == get(/databases/$(database)/documents/crew_raffles/$(raffleId)).data.crew_id;
+        allow write: if false;
+      }
+    }
+
+    match /crew_raffle_history/{historyId} {
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.crew_id == resource.data.crew_id;
+      allow write: if false;
+    }
+
     // ── collectionGroup: tickets ────────────────────────────────────────────
     // Canon: Enables WalletAndProfile.tsx's collectionGroup('tickets') query
     // (owner viewing their own raffle tickets across all raffles/clan_raffles).

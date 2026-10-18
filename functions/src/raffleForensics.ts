@@ -5,7 +5,7 @@ export interface ForensicDataset {
   winner_odds: number;
   winner_entry_order: number;
   drum_duration_ms: number;
-  drum_type: 'PUBLIC' | 'CLAN';
+  drum_type: 'PUBLIC' | 'CLAN' | 'CREW';
   cap: number | null;
   fill_rate: number | null;
   seeder_uid: string | null;
@@ -16,7 +16,7 @@ export function computeForensicDataset(
   ticketsSnap: FirebaseFirestore.QuerySnapshot,
   winnerUid: string,
   raffleData: any,
-  drumType: 'PUBLIC' | 'CLAN'
+  drumType: 'PUBLIC' | 'CLAN' | 'CREW'
 ): ForensicDataset {
   const totalTickets = ticketsSnap.size;
   const participantMap = new Map<string, number>();

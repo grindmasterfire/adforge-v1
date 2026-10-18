@@ -123,11 +123,13 @@ export const ClanBridge: React.FC = () => {
   // Compute viewer security authorization weights
   const viewerWeight = useMemo(() => {
     if (!acolyte) return 0;
-    if (acolyte.role === 'Founder') return 100;
+    if (acolyte.role === 'Founder' || acolyte.role === 'King') return 100;
     if (acolyte.role === 'Sergeant') return 90;
     if (acolyte.role === 'Admin') return 80;
     if (acolyte.role === 'Mod') return 70;
-    if (acolyte.isBannerman) return 50; 
+    if (acolyte.role === 'Knight' || acolyte.isKnight) return 60;
+    // Weight 50+ = royalty, matching functions/src/royalty.ts
+    if (acolyte.role === 'Bannerman' || acolyte.isBannerman) return 50;
     return 10;
   }, [acolyte]);
 

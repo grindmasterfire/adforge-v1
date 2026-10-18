@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { generateDrumHash } from './constants';
 import { handleClanSeedRaffle } from './clanRaffleActions';
-import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX } from '../Raffles/raffleLimits';
+import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX, ROYALTY_PRICE_MAX, ROYALTY_STAKE_MAX } from '../Raffles/raffleLimits';
 
 interface ClanRaffleStarterModalProps {
   onClose: () => void;
@@ -36,12 +36,17 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
     type: 'COMMON_ALLIANCE_DRUM' 
   });
 
+  // Royalty drums get the higher ceiling; everything else is 1-1,000
+  const isRoyaltyDrum = starterData.type === 'ROYALTY_ALLIANCE_DRUM';
+  const priceMax = isRoyaltyDrum ? ROYALTY_PRICE_MAX : TICKET_PRICE_MAX;
+  const stakeMax = isRoyaltyDrum ? ROYALTY_STAKE_MAX : SEED_STAKE_MAX;
+
   const handleStartDrum = async () => {
     if (!starterData.name.trim() || isSubmitting) return;
 
     // Weight check for exclusive Royalty drums
     if (starterData.type === 'ROYALTY_ALLIANCE_DRUM' && viewerWeight < 50) {
-      setErrorMsg("REJECTED: ROYALTY DRUMS REQUIRE VANGUARD STATUS WEIGHT 50 PLUS");
+      setErrorMsg("REJECTED: ROYALTY DRUMS ARE FOR ROYALTY ONLY (BANNERMAN AND UP)");
       return;
     }
 
@@ -50,12 +55,12 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
     const stakeNum = parseInt(starterData.stake) || 1;
 
     // Same bounds as public drums (server enforces them in raffleLimits.ts)
-    if (priceNum < TICKET_PRICE_MIN || priceNum > TICKET_PRICE_MAX) {
-      setErrorMsg(`REJECTED: TICKET PRICE MUST BE ${TICKET_PRICE_MIN}-${TICKET_PRICE_MAX.toLocaleString()} COINS`);
+    if (priceNum < TICKET_PRICE_MIN || priceNum > priceMax) {
+      setErrorMsg(`REJECTED: TICKET PRICE MUST BE ${TICKET_PRICE_MIN}-${priceMax.toLocaleString()} COINS`);
       return;
     }
-    if (stakeNum < SEED_STAKE_MIN || stakeNum > SEED_STAKE_MAX) {
-      setErrorMsg(`REJECTED: OPENING STAKE MUST BE ${SEED_STAKE_MIN}-${SEED_STAKE_MAX.toLocaleString()} COINS`);
+    if (stakeNum < SEED_STAKE_MIN || stakeNum > stakeMax) {
+      setErrorMsg(`REJECTED: OPENING STAKE MUST BE ${SEED_STAKE_MIN}-${stakeMax.toLocaleString()} COINS`);
       return;
     }
 
@@ -148,7 +153,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
                   const num = parseInt(val) || 0;
-                  const cappedVal = num > TICKET_PRICE_MAX ? String(TICKET_PRICE_MAX) : val;
+                  const cappedVal = num > priceMax ? String(priceMax) : val;
                   setStarterData({...starterData, price: cappedVal});
                 }}
                 placeholder="10"
@@ -164,7 +169,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-center">
               <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-              <span className="text-[9px] text-white/65 uppercase tracking-widest">1–1,000 COINS</span>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest">1–{stakeMax.toLocaleString()} COINS</span>
             </div>
             <div className="relative flex items-center">
               <input 
@@ -175,7 +180,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
                   const num = parseInt(val) || 0;
-                  setStarterData({...starterData, stake: num > SEED_STAKE_MAX ? String(SEED_STAKE_MAX) : val});
+                  setStarterData({...starterData, stake: num > stakeMax ? String(stakeMax) : val});
                 }}
                 placeholder="1"
                 className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/60 w-full pr-24"

@@ -5,6 +5,7 @@ const scheduler_1 = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
+const walledDrumClose_1 = require("./walledDrumClose");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -26,6 +27,11 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
     // in CLOSING from a prior run that started paying out but never finished.
     await (0, raffleCloseEdgeCases_1.sweepStaleClosingDrums)(db, 'raffles');
     await (0, raffleCloseEdgeCases_1.sweepStaleClosingDrums)(db, 'clan_raffles');
+    await (0, raffleCloseEdgeCases_1.sweepStaleClosingDrums)(db, 'crew_raffles');
+    // Walled drums first: the public section below returns early when no
+    // public drum has expired, which used to leave clan drums undrawn.
+    await (0, walledDrumClose_1.closeWalledDrums)(db, nowMs, { collection: 'clan_raffles', history: 'clan_raffle_history', scopeField: 'clan_id', drumType: 'CLAN', label: 'alliance' });
+    await (0, walledDrumClose_1.closeWalledDrums)(db, nowMs, { collection: 'crew_raffles', history: 'crew_raffle_history', scopeField: 'crew_id', drumType: 'CREW', label: 'crew' });
     // 1. Query for all active raffles whose time has expired
     const expiredRaffles = await db
         .collection('raffles')
@@ -115,94 +121,6 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             type: 'RAFFLE_WIN',
             room: 'raffle',
             message: `[ GEMBOT SENTINEL ] TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
-            winning_ticket_hash: winningTicketSerial,
-            drum_hash: drumHash,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            created_at: Date.now(),
-            ...forensics
-        });
-        await batch.commit();
-    }
-    // 6. Query and close all expired active clan_raffles
-    const expiredClanRaffles = await db
-        .collection('clan_raffles')
-        .where('status', '==', 'ACTIVE')
-        .where('end_time', '<=', nowMs)
-        .get();
-    for (const raffleDoc of expiredClanRaffles.docs) {
-        const raffleId = raffleDoc.id;
-        const raffleData = raffleDoc.data();
-        const raffleRef = raffleDoc.ref;
-        const ticketsSnap = await raffleRef.collection('tickets').get();
-        if (ticketsSnap.empty) {
-            await (0, raffleCloseEdgeCases_1.voidZeroEntrantDrum)(db, raffleRef, raffleData);
-            continue;
-        }
-        await raffleRef.update({ status: 'CLOSING', closing_started_at: Date.now() });
-        const potCoins = Math.floor(raffleData.pool || raffleData.pot || 0);
-        const { winnerUid, winningTicketSerial, prizeCoins, vaultCoins, platformCoins, drumHash } = (0, raffleCloseEdgeCases_1.drawWinnerAndComputeShares)(ticketsSnap, potCoins);
-        // Compute forensic dataset
-        const forensics = (0, raffleForensics_1.computeForensicDataset)(ticketsSnap, winnerUid, raffleData, 'CLAN');
-        const winnerSnap = await db.collection('users').doc(winnerUid).get();
-        if (!winnerSnap.exists) {
-            await (0, raffleCloseEdgeCases_1.handleUnclaimedWinner)(db, raffleRef, winnerUid, prizeCoins, drumHash, winningTicketSerial);
-            continue;
-        }
-        const batch = db.batch();
-        const winnerUserRef = db.collection('users').doc(winnerUid);
-        batch.update(winnerUserRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(prizeCoins)
-        });
-        const transactionRef = winnerUserRef.collection('transactions').doc();
-        batch.set(transactionRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'RAFFLE_WIN',
-            delta: prizeCoins,
-            message: `RAFFLE_WIN: Claimed 75% jackpot from alliance raffle drum "${raffleData.name || raffleId}"`,
-            ledger_impact: 'WALLET',
-            settled: true
-        });
-        const inboxRef = winnerUserRef.collection('inbox').doc();
-        batch.set(inboxRef, {
-            type: 'RAFFLE_WIN',
-            raffleId,
-            name: raffleData.name || '',
-            price: raffleData.price || 0,
-            serial: winningTicketSerial,
-            amount_won: prizeCoins,
-            pot_coins: potCoins,
-            vault_coins: vaultCoins,
-            platform_coins: platformCoins,
-            drum_hash: drumHash,
-            created_at: admin.firestore.FieldValue.serverTimestamp(),
-            read: false,
-            ...forensics
-        });
-        batch.update(raffleRef, {
-            status: 'CLOSED',
-            winner_uid: winnerUid,
-            winning_ticket_hash: winningTicketSerial,
-            drum_hash: drumHash,
-            prize_coins: prizeCoins,
-            vault_coins: vaultCoins,
-            platform_coins: platformCoins,
-            closed_at: Date.now()
-        });
-        const histRef = db.collection('clan_raffle_history').doc(raffleId);
-        batch.set(histRef, {
-            clan_id: raffleData.clan_id,
-            drum: raffleData.name || 'UNKNOWN_DRUM',
-            hash: winningTicketSerial,
-            jackpot: prizeCoins,
-            timestamp: admin.firestore.FieldValue.serverTimestamp()
-        });
-        const wallMsgRef = db.collection('world_wall').doc();
-        batch.set(wallMsgRef, {
-            author: 'Gembot',
-            uid: 'GEMBOT',
-            type: 'RAFFLE_WIN',
-            room: 'raffle',
-            message: `[ GEMBOT SENTINEL ] ALLIANCE TICKET ${winningTicketSerial} HAS CLAIMED THE DRUM. DRUM HASH: ${drumHash}.`,
             winning_ticket_hash: winningTicketSerial,
             drum_hash: drumHash,
             timestamp: admin.firestore.FieldValue.serverTimestamp(),

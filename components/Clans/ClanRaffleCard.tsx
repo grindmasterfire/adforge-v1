@@ -148,7 +148,7 @@ export const ClanRaffleCard: React.FC<ClanRaffleCardProps> = ({
         <div className="p-4 border border-[#D32F2F] bg-black/40 rounded-[8px] text-center">
           <span className="text-[10px] font-black uppercase text-[#D32F2F] tracking-[0.2em] block mb-1">Access Denied</span>
           <p className="text-[11px] text-white/60 font-bold uppercase italic font-mono">
-            Rank insufficient — Royalty drums require Bannerman status or above
+            Royalty only — Bannerman, Knight, Mod, Admin or Founder
           </p>
         </div>
       ) : (

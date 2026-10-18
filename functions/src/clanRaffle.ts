@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import { assertSeedLimits } from './raffleLimits';
 import * as crypto from 'crypto';
 import { assertNotBanned } from './raffleBanCheck';
+import { isRoyaltyMember } from './royalty';
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -36,14 +37,14 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'A valid name is required.');
   }
 
-  // Same price + stake bounds as public drums — clan drums are the public
-  // raffle behind a membership wall (raffleLimits.ts)
-  assertSeedLimits(price, stake);
-
   const validTypes = ['COMMON_ALLIANCE_DRUM', 'ROYALTY_ALLIANCE_DRUM', 'CAPPED', 'DAILY', 'WEEKLY', 'MEGA_21'];
   if (typeof type !== 'string' || !validTypes.includes(type)) {
     throw new HttpsError('invalid-argument', 'Invalid raffle type.');
   }
+
+  // Same 1-1,000 bounds as public drums; Royalty drums get the higher
+  // royalty ceiling (raffleLimits.ts)
+  assertSeedLimits(price, stake, type === 'ROYALTY_ALLIANCE_DRUM');
 
 
   const uid = request.auth.uid;
@@ -67,15 +68,11 @@ export const seedClanRaffle = onCall(async (request) => {
     throw new HttpsError('failed-precondition', 'MEMBER_GATEPLAY_FAILURE: You do not belong to any alliance.');
   }
 
-  if (type === 'ROYALTY_ALLIANCE_DRUM') {
-    const isKnight = !!userData.isKnight;
-    const isBannerman = !!userData.isBannerman;
-    if (!isKnight && !isBannerman) {
-      throw new HttpsError(
-        'permission-denied',
-        'VANGUARD_RESTRICTION: Royalty drums require Vanguard status (Knight or Bannerman).'
-      );
-    }
+  if (type === 'ROYALTY_ALLIANCE_DRUM' && !isRoyaltyMember(userData)) {
+    throw new HttpsError(
+      'permission-denied',
+      'Royalty drums are for royalty only (Bannerman, Knight, Mod, Admin, Founder).'
+    );
   }
 
   const floorStake = stake;

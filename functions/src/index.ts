@@ -3,6 +3,7 @@ export * from './breadloop';
 export * from './raffle';
 export * from './raffleSeed';
 export * from './clanRaffle';
+export * from './crewRaffleSeed'; // seedCrewRaffle
 export * from './raffleClose';
 export * from './referral';
 export * from './payout';
