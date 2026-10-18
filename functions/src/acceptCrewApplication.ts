@@ -93,7 +93,8 @@ export const acceptCrewApplication = onCall(async (request) => {
 
   batch.update(applicantRef, {
     crew_id: crewId,
-    role: 'Acolyte'
+    role: 'Acolyte',
+    clan_id: crewSnap.data()?.clan_id || null // new member inherits the crew's clan
   });
 
   batch.delete(applicationRef);

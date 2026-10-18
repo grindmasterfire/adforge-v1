@@ -84,6 +84,7 @@ const ClanSignal: React.FC<ClanSignalProps> = ({ isMember, isSummoned, clanId })
     try {
       await addDoc(collection(db, 'clans', cId, 'signal'), {
         author: acolyte?.alias || 'ANONYMOUS',
+        uid: acolyte?.uid, // rules verify uid/author/role against the real profile
         content: input.trim(),
         timestamp: Date.now(),
         isEnclave: isEnclaveMsg && hasAccess,

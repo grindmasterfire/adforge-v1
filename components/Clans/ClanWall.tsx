@@ -92,6 +92,7 @@ export const ClanWall: React.FC<{ members: ClanMember[], viewer: ClanMember }> =
     try {
       await addDoc(collection(db, 'clans', clanId, 'wall'), {
         author: viewer.alias || 'ANONYMOUS',
+        uid: viewer.uid, // rules verify uid/author against the real profile
         content: sentinel.filtered,
         timestamp: Date.now(),
         crew: viewer.crew_name || 'Unaligned',

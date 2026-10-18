@@ -123,6 +123,7 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
         classification,
         origin_unit: acolyte?.crew_name || 'UNALIGNED',
         author: acolyte?.alias || 'ME',
+        uid: acolyte?.uid, // rules verify uid/author against the real profile
         timestamp: Date.now(),
         replies: 1
       });

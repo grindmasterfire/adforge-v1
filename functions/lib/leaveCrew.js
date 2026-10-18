@@ -41,6 +41,7 @@ exports.leaveCrew = (0, https_1.onCall)(async (request) => {
         const wasCommissioned = ['Mod', 'Admin'].includes(user.role || '');
         tx.update(userRef, {
             crew_id: null,
+            clan_id: null, // clan membership is through the crew
             role: 'Acolyte',
             isKnight: false,
             isBannerman: false

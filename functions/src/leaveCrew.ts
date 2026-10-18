@@ -45,6 +45,7 @@ export const leaveCrew = onCall(async (request) => {
 
     tx.update(userRef, {
       crew_id: null,
+      clan_id: null, // clan membership is through the crew
       role: 'Acolyte',
       isKnight: false,
       isBannerman: false

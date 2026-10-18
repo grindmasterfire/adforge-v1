@@ -97,7 +97,8 @@ const EnclaveChat: React.FC<EnclaveChatProps> = ({
     try {
       await addDoc(collection(db, 'clans', clanId, 'enclave_messages'), {
         author: acolyte?.alias || 'ME',
-        role: acolyte?.clan_role || acolyte?.role || 'Officer',
+        uid: acolyte?.uid, // rules verify uid/author/role against the real profile
+        role: acolyte?.role || 'Acolyte',
         crew_origin: acolyte?.crew_name || 'UNALIGNED',
         content: sentinel.filtered,
         timestamp: Date.now(),

@@ -1,0 +1,78 @@
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import * as admin from 'firebase-admin';
+
+if (admin.apps.length === 0) {
+  admin.initializeApp();
+}
+
+/**
+ * voteOnClanApplication — HTTPS Callable Function
+ * Purpose: Founders of the clan's member crews vote on a crew's application.
+ * Majority of active member crews accepts; half or more against declines.
+ * On accept, the crew and all its members are linked to the clan.
+ * Params: { clanId: string, applicationId: string, vote: boolean }
+ */
+export const voteOnClanApplication = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The caller is not authenticated.');
+  }
+  const clanId = String(request.data?.clanId || '');
+  const applicationId = String(request.data?.applicationId || '');
+  const vote = request.data?.vote === true;
+  if (!clanId || !applicationId) {
+    throw new HttpsError('invalid-argument', 'clanId and applicationId are required.');
+  }
+
+  const db = admin.firestore();
+  const uid = request.auth.uid;
+  const clanRef = db.collection('clans').doc(clanId);
+  const appRef = clanRef.collection('applications').doc(applicationId);
+
+  return db.runTransaction(async (tx) => {
+    const voter = (await tx.get(db.collection('users').doc(uid))).data();
+    if (!voter || voter.role !== 'Founder' || voter.clan_id !== clanId || !voter.crew_id) {
+      throw new HttpsError('permission-denied', 'Only Founders of member crews may vote.');
+    }
+    const voterCrew = (await tx.get(db.collection('crews').doc(voter.crew_id))).data();
+    if (!voterCrew || voterCrew.founder_id !== uid || voterCrew.clan_id !== clanId) {
+      throw new HttpsError('permission-denied', 'Only Founders of member crews may vote.');
+    }
+
+    const app = (await tx.get(appRef)).data();
+    if (!app || app.status !== 'PENDING') {
+      throw new HttpsError('failed-precondition', 'Application is not pending.');
+    }
+    const voterUids: string[] = app.voter_uids || [];
+    if (voterUids.includes(uid)) {
+      throw new HttpsError('already-exists', 'ALREADY_VOTED');
+    }
+
+    const activeCrews = await tx.get(db.collection('crews')
+      .where('clan_id', '==', clanId).where('status', '==', 'ACTIVE'));
+    const totalCrews = activeCrews.size || 1;
+    const votesFor = (app.votes_for || 0) + (vote ? 1 : 0);
+    const votesAgainst = (app.votes_against || 0) + (vote ? 0 : 1);
+    const status = votesFor > totalCrews / 2 ? 'ACCEPTED'
+      : votesAgainst >= totalCrews / 2 ? 'DECLINED' : 'PENDING';
+
+    let newMembers: FirebaseFirestore.QuerySnapshot | null = null;
+    if (status === 'ACCEPTED') {
+      const applyingCrew = (await tx.get(db.collection('crews').doc(app.crew_id))).data();
+      if (!applyingCrew || applyingCrew.clan_id) {
+        throw new HttpsError('failed-precondition', 'The applying crew is no longer available.');
+      }
+      newMembers = await tx.get(db.collection('users').where('crew_id', '==', app.crew_id));
+    }
+
+    tx.update(appRef, { voter_uids: [...voterUids, uid], votes_for: votesFor, votes_against: votesAgainst, status });
+    if (newMembers) {
+      tx.update(clanRef, {
+        member_crews: admin.firestore.FieldValue.arrayUnion(app.crew_id),
+        activeCrews: admin.firestore.FieldValue.increment(1)
+      });
+      tx.update(db.collection('crews').doc(app.crew_id), { clan_id: clanId });
+      newMembers.docs.forEach(m => tx.update(m.ref, { clan_id: clanId }));
+    }
+    return { status };
+  });
+});

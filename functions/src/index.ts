@@ -33,3 +33,6 @@ export * from './acceptDeedTransfer'; // acceptDeedTransfer
 export * from './sealDeed'; // sealDeed
 export * from './cancelDeedTransfer'; // cancelDeedTransfer
 export * from './setCrewDissolution'; // setCrewDissolution
+export * from './forgeClan'; // forgeClan
+export * from './applyToClan'; // applyToClan
+export * from './voteOnClanApplication'; // voteOnClanApplication

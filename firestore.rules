@@ -247,29 +247,36 @@ service cloud.firestore {
 
     // ── /clans ───────────────────────────────────────────────────────────────
     // Canon (Federation Sovereign Blueprint): Sovereign Federation paths.
-    // Update: Allow authenticated users to create and update clan documents under founder authority.
+    // Clan docs are server-only (forgeClan, voteOnClanApplication, clanAlliance,
+    // clanGovernance). Member crews, tallies and power are never client-written.
     match /clans/{clanId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.founder_uid;
-      allow update: if request.auth != null && request.auth.uid == resource.data.founder_uid;
-      allow delete: if false;
+      allow create, update, delete: if false;
 
       match /crews/{crewId} {
         allow read: if request.auth != null;
-        allow write: if request.auth != null;
+        allow write: if false;
+      }
+
+      // Applications + vote tallies: written only by applyToClan / voteOnClanApplication
+      match /applications/{appId} {
+        allow read: if request.auth != null;
+        allow write: if false;
       }
 
       match /signal/{messageId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
       match /wall/{messageId} {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId;
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -285,7 +292,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
 
@@ -301,7 +309,8 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
+          && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
     }
