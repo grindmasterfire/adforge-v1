@@ -18,7 +18,8 @@ const MAX_ENTRIES_PER_BANK = 200;
  * turns base offerwall coins into power. Escrow is only bankable once its sponsor
  * network has paid AdForge for it (escrowNetworks.ts); reversed (clawed-back)
  * entries are voided out of escrow instead. Everything runs in one transaction
- * so two concurrent calls can never settle the same entry twice.
+ * so two concurrent calls can never settle the same entry twice. Also
+ * releases raffle wins whose 24h hold is over (raffleWinHold.ts).
  */
 export const settleArrears = onCall(async (request) => {
   const uid = request.auth?.uid;
@@ -33,6 +34,11 @@ export const settleArrears = onCall(async (request) => {
     .where('ledger_impact', '==', 'ESCROW')
     .where('settled', '==', false)
     .limit(MAX_ENTRIES_PER_BANK);
+  // Raffle wins held 24h (raffleWinHold.ts) — released here, at 1.00x
+  const pendingQuery = userRef.collection('transactions')
+    .where('ledger_impact', '==', 'PENDING')
+    .where('settled', '==', false)
+    .limit(MAX_ENTRIES_PER_BANK);
 
   const result = await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
@@ -42,8 +48,9 @@ export const settleArrears = onCall(async (request) => {
     const userData = userSnap.data() || {};
     const crewId: string | null = userData.crew_id || null;
     const crewRef = crewId ? db.collection('crews').doc(crewId) : null;
-    const [entriesSnap, crewSnap] = await Promise.all([
+    const [entriesSnap, pendingSnap, crewSnap] = await Promise.all([
       tx.get(escrowQuery),
+      tx.get(pendingQuery),
       crewRef ? tx.get(crewRef) : Promise.resolve(null)
     ]);
 
@@ -75,8 +82,21 @@ export const settleArrears = onCall(async (request) => {
       if (POWER_TYPES.has(d.type)) powerBase += base;
     }
 
-    if (settledBase === 0 && voidedBase === 0) {
-      return { settledBase: 0, bonus: 0, voidedBase: 0 };
+    // Release raffle wins whose 24h hold is over — no multiplier, never power
+    let remainingPending = Math.max(0, Math.floor(userData.pending_winnings || 0));
+    let released = 0;
+    for (const entry of pendingSnap.docs) {
+      const d = entry.data();
+      const coins = Math.floor(Number(d.delta) || 0);
+      if (d.type !== 'RAFFLE_WIN' || coins <= 0 || coins > remainingPending) continue;
+      if (!(Number(d.release_at) <= nowMs)) continue;
+      tx.update(entry.ref, { settled: true, ledger_impact: 'WALLET', settled_at: nowMs });
+      remainingPending -= coins;
+      released += coins;
+    }
+
+    if (settledBase === 0 && voidedBase === 0 && released === 0) {
+      return { settledBase: 0, bonus: 0, voidedBase: 0, released: 0 };
     }
 
     const crewData = crewSnap && crewSnap.exists ? crewSnap.data() : undefined;
@@ -94,7 +114,8 @@ export const settleArrears = onCall(async (request) => {
     // wins (Breadloop) never become power
     tx.update(userRef, {
       escrow_balance: FieldValue.increment(-(settledBase + voidedBase)),
-      wallet_balance: FieldValue.increment(totalPaid),
+      wallet_balance: FieldValue.increment(totalPaid + released),
+      pending_winnings: FieldValue.increment(-released),
       power: FieldValue.increment(powerBase)
     });
     if (crewRef && crewData && powerBase > 0) {
@@ -126,7 +147,7 @@ export const settleArrears = onCall(async (request) => {
         settled: true
       });
     }
-    return { settledBase, bonus, voidedBase };
+    return { settledBase, bonus, voidedBase, released };
   });
 
   return { success: true, ...result };

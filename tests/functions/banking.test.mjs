@@ -41,22 +41,28 @@ let u = (await user.get()).data();
 t('no sponsor payment → wallet untouched', u.wallet_balance === 0, JSON.stringify(r));
 t('clawed-back entry voided out of escrow', u.escrow_balance === 290 && (await tx.doc('BREADLOOP_clawed').get()).data().voided === true, JSON.stringify(u));
 
+// Raffle wins: one past its 24h hold, one still inside it
+await user.update({ pending_winnings: 70 });
+await tx.doc('RAFFLE_WIN_old').set({ type: 'RAFFLE_WIN', delta: 50, ledger_impact: 'PENDING', settled: false, release_at: now - 1000, timestamp: Timestamp.fromMillis(now - 25 * 3600e3) });
+await tx.doc('RAFFLE_WIN_new').set({ type: 'RAFFLE_WIN', delta: 20, ledger_impact: 'PENDING', settled: false, release_at: now + 3600e3, timestamp: Timestamp.fromMillis(now) });
+
 // AdGem pays through one hour ago; two concurrent bank calls
 await db.collection('sponsor_settlements').doc('ADGEM').set({ paid_through: Timestamp.fromMillis(now - 3600e3) });
 await db.collection('sponsor_settlements').doc('BREADLOOP').set({ paid_through: Timestamp.fromMillis(now - 3600e3) });
 await Promise.all([bank(), bank()]);
 u = (await user.get()).data();
 const crew = (await db.collection('crews').doc('C1').get()).data();
-// Offerwall 100 at 1.0184x (crew base 0.05 / 2.7143) = 101, plus Breadloop 40 at 1.00x = 141
-t('paid entries banked once; bonus on offerwall only; Ghost streak ignored', u.wallet_balance === 141, JSON.stringify(u));
+// Offerwall 100 at 1.0184x (crew base 0.05 / 2.7143) = 101, Breadloop 40 at 1.00x, released raffle win 50 = 191
+t('paid entries banked once; bonus on offerwall only; Ghost streak ignored', u.wallet_balance === 191, JSON.stringify(u));
 t('power = base offerwall coins only (no Breadloop, no bonus)', u.power === 100, String(u.power));
 t('escrow keeps unpaid + unknown-type coins', u.escrow_balance === 150, String(u.escrow_balance));
 t('unpaid entry still in escrow', (await tx.doc('ADGEM_unpaid').get()).data().settled === false);
 t('forged type never banks', (await tx.doc('forged').get()).data().settled === false);
 t('crew production logged once', crew.power_log.length === 1 && crew.power_log[0].power === 100 && crew.total_power === 100, JSON.stringify(crew));
 t('Breadloop win banked to wallet', (await tx.doc('BREADLOOP_paid').get()).data().settled === true);
+t('raffle win released after 24h, newer one still held', u.pending_winnings === 20 && (await tx.doc('RAFFLE_WIN_new').get()).data().settled === false, String(u.pending_winnings));
 const receipts = (await tx.where('ledger_impact', '==', 'WALLET').get()).docs.map(d => d.data().type).sort();
-t('two receipts: base + bonus', JSON.stringify(receipts) === '["SETTLEMENT","SETTLEMENT_BONUS"]', JSON.stringify(receipts));
+t('two receipts: base + bonus', JSON.stringify(receipts) === '["RAFFLE_WIN","SETTLEMENT","SETTLEMENT_BONUS"]', JSON.stringify(receipts));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

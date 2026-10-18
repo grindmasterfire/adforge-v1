@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
 const walledDrumClose_1 = require("./walledDrumClose");
+const raffleWinHold_1 = require("./raffleWinHold");
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
     admin.initializeApp();
@@ -70,21 +71,9 @@ exports.closeRaffle = (0, scheduler_1.onSchedule)({
             continue;
         }
         const batch = db.batch();
-        // A. Credit the winner's wallet balance
+        // A. Hold the jackpot 24h before it reaches the wallet (raffleWinHold.ts)
         const winnerUserRef = db.collection('users').doc(winnerUid);
-        batch.update(winnerUserRef, {
-            wallet_balance: admin.firestore.FieldValue.increment(prizeCoins)
-        });
-        // B. Append winner transaction ledger entry
-        const transactionRef = winnerUserRef.collection('transactions').doc();
-        batch.set(transactionRef, {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'RAFFLE_WIN',
-            delta: prizeCoins,
-            message: `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`,
-            ledger_impact: 'WALLET',
-            settled: true
-        });
+        (0, raffleWinHold_1.holdRaffleWin)(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from raffle drum "${raffleData.name || raffleId}"`, raffleId);
         // C. Write owner-only winner receipt into their inbox
         const inboxRef = winnerUserRef.collection('inbox').doc();
         batch.set(inboxRef, {

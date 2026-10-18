@@ -149,6 +149,8 @@ const WalletAndProfile: React.FC = () => {
           {/* 2. LEDGER NODE */}
           <LedgerNode
             balance={acolyte?.wallet_balance || 0}
+            escrow={acolyte?.escrow_balance || 0}
+            pending={acolyte?.pending_winnings || 0}
           />
 
           {/* 3. EXTRACTION TERMINAL */}

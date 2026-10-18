@@ -28,6 +28,7 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     multiplier: calculateMaxBuff(d.streak || 0, d.referral_points || 0, crewPower),
     wallet_balance: Math.max(0, Math.floor(d.wallet_balance || 0)), // clamp — negative balance is a backend anomaly, not a valid display state
     escrow_balance: Math.max(0, Math.floor(d.escrow_balance || 0)),
+    pending_winnings: Math.max(0, Math.floor(d.pending_winnings || 0)),
     streak: d.streak || 0,
     last_ritual: d.last_ritual || null,
     last_chaos_post: d.last_chaos_post || null,

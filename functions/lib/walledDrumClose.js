@@ -4,6 +4,7 @@ exports.closeWalledDrums = closeWalledDrums;
 const admin = require("firebase-admin");
 const raffleCloseEdgeCases_1 = require("./raffleCloseEdgeCases");
 const raffleForensics_1 = require("./raffleForensics");
+const raffleWinHold_1 = require("./raffleWinHold");
 /**
  * closeWalledDrums
  * Draws every expired ACTIVE drum in a walled collection (clan or crew) with
@@ -36,15 +37,8 @@ async function closeWalledDrums(db, nowMs, scope) {
             continue;
         }
         const batch = db.batch();
-        batch.update(winnerUserRef, { wallet_balance: admin.firestore.FieldValue.increment(prizeCoins) });
-        batch.set(winnerUserRef.collection('transactions').doc(), {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-            type: 'RAFFLE_WIN',
-            delta: prizeCoins,
-            message: `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`,
-            ledger_impact: 'WALLET',
-            settled: true
-        });
+        // Jackpot is held 24h before it reaches the wallet (raffleWinHold.ts)
+        (0, raffleWinHold_1.holdRaffleWin)(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`, raffleId);
         batch.set(winnerUserRef.collection('inbox').doc(), {
             type: 'RAFFLE_WIN',
             raffleId,

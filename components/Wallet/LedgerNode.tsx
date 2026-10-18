@@ -3,13 +3,15 @@ import { toUSD } from '../../logic/physics';
 
 interface LedgerNodeProps {
   balance: number;
+  escrow: number;  // sponsor-funded coins waiting for the sponsor to pay AdForge
+  pending: number; // raffle wins inside their 24h hold
 }
 
 /**
  * LEDGER_NODE - MOBILE FLUID TYPOGRAPHY
  * Solder: text-5xl on mobile to text-9xl on desktop.
  */
-const LedgerNode: React.FC<LedgerNodeProps> = ({ balance }) => {
+const LedgerNode: React.FC<LedgerNodeProps> = ({ balance, escrow, pending }) => {
   return (
     <div className="bg-[#21222C]/70 backdrop-blur-md border-4 border-[#FFD600] p-6 rounded-[12px] flex flex-col items-center relative shadow-[0_0_80px_rgba(255,214,0,0.15)] font-mono overflow-hidden"> {/* Mobile-only layout optimization: removed md breakpoint for padding */}
       {/* SCANLINE OVERLAY */}
@@ -27,13 +29,25 @@ const LedgerNode: React.FC<LedgerNodeProps> = ({ balance }) => {
         {balance.toLocaleString()}
       </div>
       
-      <div className="text-lg text-white/75 mb-12 font-black italic uppercase tracking-[0.3em] relative z-10"> {/* Mobile-only layout optimization: removed md breakpoint for font size */}
+      <div className="text-lg text-white/75 mb-8 font-black italic uppercase tracking-[0.3em] relative z-10"> {/* Mobile-only layout optimization: removed md breakpoint for font size */}
         ≈ ${toUSD(balance)} USD
+      </div>
+
+      {/* HELD COINS: not spendable yet, shown so nothing looks lost */}
+      <div className="w-full flex flex-col gap-2 mb-8 relative z-10 text-[10px] font-black uppercase tracking-widest">
+        <div className="flex justify-between border border-white/10 rounded-[8px] px-3 py-2">
+          <span className="text-white/75">In escrow · waiting on sponsor</span>
+          <span className="text-white">{escrow.toLocaleString()}</span>
+        </div>
+        <div className="flex justify-between border border-white/10 rounded-[8px] px-3 py-2">
+          <span className="text-white/75">Raffle wins · released in 24h</span>
+          <span className="text-white">{pending.toLocaleString()}</span>
+        </div>
       </div>
 
       <div className="border-t border-white/10 pt-8 w-full text-center relative z-10">
         <p className="text-[7px] text-[#FFD600] uppercase tracking-[0.2em] font-black leading-relaxed max-w-lg mx-auto italic"> {/* Mobile-only layout optimization: removed md breakpoint for font size */}
-          "MULTIPLIERS ARE APPLIED TO BANKED COINS FROM OFFERWALLS AND BREADLOOP EARNINGS ONLY."
+          "MULTIPLIERS AND POWER COME FROM BANKED OFFERWALL COINS ONLY. RAFFLE AND BREADLOOP WINS BANK AT 1.00x."
         </p>
       </div>
     </div>

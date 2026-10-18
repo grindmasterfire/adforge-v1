@@ -1,6 +1,7 @@
 import * as admin from 'firebase-admin';
 import { voidZeroEntrantDrum, handleUnclaimedWinner, drawWinnerAndComputeShares } from './raffleCloseEdgeCases';
 import { computeForensicDataset } from './raffleForensics';
+import { holdRaffleWin } from './raffleWinHold';
 
 export interface WalledDrumScope {
   collection: 'clan_raffles' | 'crew_raffles';
@@ -49,15 +50,8 @@ export async function closeWalledDrums(db: admin.firestore.Firestore, nowMs: num
     }
 
     const batch = db.batch();
-    batch.update(winnerUserRef, { wallet_balance: admin.firestore.FieldValue.increment(prizeCoins) });
-    batch.set(winnerUserRef.collection('transactions').doc(), {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'RAFFLE_WIN',
-      delta: prizeCoins,
-      message: `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`,
-      ledger_impact: 'WALLET',
-      settled: true
-    });
+    // Jackpot is held 24h before it reaches the wallet (raffleWinHold.ts)
+    holdRaffleWin(batch, winnerUserRef, prizeCoins, `RAFFLE_WIN: Claimed 75% jackpot from ${scope.label} raffle drum "${raffleData.name || raffleId}"`, raffleId);
     batch.set(winnerUserRef.collection('inbox').doc(), {
       type: 'RAFFLE_WIN',
       raffleId,

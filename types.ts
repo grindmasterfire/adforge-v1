@@ -41,6 +41,7 @@ export interface AcolyteData {
   multiplier: number;
   wallet_balance: number;
   escrow_balance: number;
+  pending_winnings: number; // raffle wins in their 24h hold
   streak: number; 
   last_ritual: any;
   last_chaos_post?: any;
