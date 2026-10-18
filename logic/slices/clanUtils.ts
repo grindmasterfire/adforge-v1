@@ -9,13 +9,14 @@ import { AcolyteData } from '../../types';
 export async function forgeNewClanAction(
   _user: { uid: string },
   acolyte: AcolyteData,
-  name: string
+  name: string,
+  identity: Record<string, string> = {}
 ): Promise<string> {
   if (acolyte.role !== 'Founder' || !acolyte.crew_id) {
     throw new Error('CLAN_FORGE_BLOCKED: only Crew Founders may forge a clan');
   }
   try {
-    const res = await callFunction<{ success: boolean; clanId: string }>('forgeClan', { name });
+    const res = await callFunction<{ success: boolean; clanId: string }>('forgeClan', { name, ...identity });
     return res.clanId;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `clans-forge`);

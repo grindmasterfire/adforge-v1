@@ -223,16 +223,14 @@ Fixed:
   - Crew decks filter by crew id.
   - Hall cards show real ticket and member counts.
 
-Known, not yet fixed (no money or data risk; cosmetic or rank-gating mismatches where the server already refuses):
-- Client rank gates differ from the server in places, so a button appears and the server says no. The server is always the authority.
-- A few dead buttons and controls:
-  - EnclaveChat BANISH
-  - clan Resurrect / CLAN_MUTE
-  - Strategy Board thread bodies
-  - My Activity ACCEPT
-  - the Embassy shows the viewer's own crew data
-- Forge visual-lab fields (motto, charter, emblem, colours) aren't saved; only the name is.
-- Crew bans set the account-wide `isBanned`, which blocks the user from all raffles.
-- settleArrears runs once per app session, so a win released mid-session banks on the next app load.
-- The login backdrop image path is missing.
-- A referral code captured with `?ref=` can stick to the next new account on the same device.
+Third pass (same night), all deployed. Every item on the "known, not yet fixed" list is now fixed:
+- **Buttons match the server.** `logic/crewPermissions.ts` and `logic/clanPermissions.ts` copy the server's rank law, so the crew member list, the crew post drawer and the clan roster only show actions the server will accept.
+- **Refusals are explained.** Any refusal (rank, cap, immunity, cooldown) is shown to the member instead of failing silently.
+- **Dead buttons wired.** Enclave Banish boots from the crew. Clan Mute calls the clan mute. Clan Resurrect calls clanRestoreMember. Strategy Board threads keep and show their opening message. My Activity shows your application status instead of a dead Accept.
+- **Rules.** Crew mutes are now enforced on the crew board. Sergeants can enter the crew Enclave.
+- **Crew bans** are crew-only (`banned_from_crews`) and can't be undone by RESTORE. Banned applicants are refused.
+- **Forge saves everything.** Crew and clan forge save motto, charter, emblem or sigil, and colours. New clans list in the registry immediately.
+- **Embassy** shows the visited crew's posts and members.
+- **Banking** re-runs on every return to the hub (throttled to 2 minutes), so wins released mid-session bank right away.
+- **Login.** The backdrop image loads, and sign-in errors are explained.
+- **Referrals.** A captured `?ref=` can't attach to a different account.

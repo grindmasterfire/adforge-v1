@@ -3,7 +3,8 @@ import RoomShell from '../RoomShell'; // Inline comment: Page shell layout conta
 import { ZenithHUD, CharterModal } from './CrewHero'; // Inline comment: Tactical dashboard header and charter pop-up modal
 import CrewSignal from './CrewSignal'; // Inline comment: Real-time broadcast signal component
 import CrewApply from './CrewApply'; // Inline comment: Application submission form component
-import { RegistryCrew } from './constants'; // Inline comment: Strict type contract definitions for crew objects
+import { RegistryCrew } from './constants';
+import { useCrewRealtimeData } from './crewFirestore'; // Inline comment: Strict type contract definitions for crew objects
 
 interface CrewEmbassyProps { // Inline comment: Interface defining contract for the Embassy workstation component
   currentCrewData: RegistryCrew; // Inline comment: The selected crew data from the registry
@@ -19,13 +20,15 @@ interface CrewEmbassyProps { // Inline comment: Interface defining contract for 
 export const CrewEmbassy: React.FC<CrewEmbassyProps> = ({ // Inline comment: Main visual container for embassy mode
   currentCrewData, // Inline comment: Selected crew metadata
   acolyte, // Inline comment: Authenticated viewer context
-  signalsList, // Inline comment: Broadcaster streams
-  membersList, // Inline comment: Real-time target registry member lists
+  signalsList: _viewerSignals, // the viewer's own crew feed — not shown here
+  membersList: _viewerMembers,
   postSignal, // Inline comment: Signal post function mapping
   matrixAction, // Inline comment: Action matrix function mapping
   applyToCrew, // Inline comment: Backend connection mapping
   onBack, // Inline comment: Return path mapping
 }) => { // Inline comment: End of destructuring assignment
+  // The embassy shows the crew being visited, not the viewer's own crew
+  const { signalsList, membersList } = useCrewRealtimeData(currentCrewData?.id || null);
   const [embassyTab, setEmbassyTab] = useState<'SIGNAL' | 'APPLY'>('SIGNAL'); // Inline comment: Keep tab status encapsulated locally
   const [showCharter, setShowCharter] = useState(false); // Inline comment: Keep charter modal visibility status local
   const [isApplying, setIsApplying] = useState(false); // Inline comment: Secure submission lock state variable

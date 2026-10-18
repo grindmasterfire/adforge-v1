@@ -88,6 +88,9 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
     if (targetData.crew_id !== crewId && !isRestoreOfOurs) {
         throw new https_1.HttpsError('permission-denied', 'Target does not belong to the target crew.');
     }
+    if (action === 'RESTORE' && Array.isArray(targetData.banned_from_crews) && targetData.banned_from_crews.includes(crewId)) {
+        throw new https_1.HttpsError('failed-precondition', 'This member was banned from the crew; a ban cannot be restored.');
+    }
     if (action === 'RESTORE' && !isRestoreOfOurs) {
         throw new https_1.HttpsError('failed-precondition', 'Only a member booted from this crew (and not yet in another) can be restored.');
     }
@@ -147,7 +150,9 @@ exports.crewModAction = (0, https_1.onCall)(async (request) => {
                 booted_from_crew: crewId, // lets a Sergeant RESTORE them later
                 isBannerman: false,
                 isKnight: false,
-                ...(action === 'BAN' ? { isBanned: true } : {})
+                // A crew ban bars this crew only. It used to set the account-wide isBanned,
+                // which also locked the member out of every raffle on the platform
+                ...(action === 'BAN' ? { banned_from_crews: firestore_1.FieldValue.arrayUnion(crewId) } : {})
             });
             batch.update(crewRef, {
                 members_count: firestore_1.FieldValue.increment(-1),

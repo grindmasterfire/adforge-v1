@@ -19,6 +19,17 @@ exports.forgeClan = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
     }
     const name = String(request.data?.name || '').trim().slice(0, 40);
+    // Identity fields from the forge lab, length-capped and validated here
+    const clip = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+    const hex = (v, dflt) => (typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v) ? v : dflt);
+    const identity = {
+        motto: clip(request.data?.motto, 80),
+        manifesto: clip(request.data?.manifesto, 8000),
+        sigil: clip(request.data?.sigil, 400),
+        hue1: hex(request.data?.hue1, '#FFD600'),
+        hue2: hex(request.data?.hue2, '#D32F2F'),
+        jackpot_yield: 0 // so a new clan lists in the registry before the nightly yield job
+    };
     if (!name) {
         throw new https_1.HttpsError('invalid-argument', 'A clan name is required.');
     }
@@ -47,6 +58,7 @@ exports.forgeClan = (0, https_1.onCall)(async (request) => {
         const members = await tx.get(db.collection('users').where('crew_id', '==', user.crew_id));
         tx.set(clanRef, {
             name,
+            ...identity,
             founder_uid: uid,
             status: 'ACTIVE',
             member_crews: [user.crew_id],

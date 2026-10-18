@@ -59,6 +59,14 @@ r = await call('crewModAction', 'sg', { crewId: 'C', targetUid: 'a4', action: 'R
 const back = await user('a4');
 t('Sergeant RESTORE brings them back into crew + clan', ok(r) && back.crew_id === 'C' && back.clan_id === 'K' && back.isBooted === false, JSON.stringify(r) + JSON.stringify(back));
 
+// Crew ban: this crew only, never the account-wide raffle ban; banned applicant refused
+r = await call('crewModAction', 'f', { crewId: 'C', targetUid: 'a3', action: 'BAN' });
+const a3 = await user('a3');
+t('ban bars the crew, not the platform', ok(r) && a3.isBanned !== true && a3.banned_from_crews?.includes('C'), JSON.stringify(a3));
+await db.collection('crews').doc('C').collection('applications').doc('apB').set({ uid: 'a3' });
+r = await call('acceptCrewApplication', 'f', { crewId: 'C', applicationId: 'apB' });
+t('banned member cannot be re-accepted', r.error?.status === 'PERMISSION_DENIED', JSON.stringify(r));
+
 // Joining: no lifetime Power rides in; 50-seat cap
 await db.collection('users').doc('big').set({ power: 500000 });
 await db.collection('crews').doc('C').collection('applications').doc('ap1').set({ uid: 'big' });

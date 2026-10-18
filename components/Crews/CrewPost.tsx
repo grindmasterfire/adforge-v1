@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CrewSignal, AcolyteData } from '../../types';
 import { ScoredMember } from './VanguardCarousel';
-import { getRoleWeight } from '../../logic/physics';
+import { canCrewAction } from '../../logic/crewPermissions';
 
 interface CrewPostProps {
   post: CrewSignal;
@@ -33,11 +33,14 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
   // IMMUINITY_LOGIC: Sergeants and Vanguards cannot be BOOTED/BANNED by Mods/Admins
   const isImmune = targetMember && (targetMember.weight >= 90 || targetMember.isVanguard);
 
-  const viewerWeight = getRoleWeight(viewer?.role || '');
-  const canSummons = viewerWeight >= 100;
-  const canBan = viewerWeight >= 100;
-  const canMute = viewerWeight >= 60;
-  const canBoot = viewerWeight >= 70 && !isImmune;
+  // Same law as the server (logic/crewPermissions.ts): only show what will be accepted
+  const me = { role: viewer?.role, isKnight: viewer?.isKnight };
+  const target = { role: targetMember?.role };
+  const canSummons = !!targetMember && canCrewAction(me, target, 'SUMMONS');
+  const canBan = !!targetMember && canCrewAction(me, target, 'BAN');
+  const muteAction = targetMember?.isMuted ? 'UNMUTE' : 'MUTE';
+  const canMute = !!targetMember && canCrewAction(me, target, muteAction);
+  const canBoot = !!targetMember && canCrewAction(me, target, 'BOOT');
 
   return (
     <div className={`relative bg-black/60 backdrop-blur-md border rounded-[12px] p-5 flex flex-col gap-4 font-mono transition-all hover:bg-white/[0.02] ${
@@ -85,10 +88,10 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
           )}
           {canMute && (
             <button 
-              onClick={() => { onAction(post.uid, 'MUTE'); setDrawerOpen(false); }}
+              onClick={() => { onAction(post.uid, muteAction); setDrawerOpen(false); }}
               className="text-[8px] font-black text-white hover:bg-[#FFFF00] hover:text-black p-2 rounded uppercase tracking-widest transition-all"
             >
-              MUTE
+              {muteAction}
             </button>
           )}
           {canBoot && (
@@ -99,7 +102,7 @@ const CrewPost: React.FC<CrewPostProps> = ({ post, viewer, targetMember, onActio
               BOOT
             </button>
           )}
-          {canBan && !isImmune && (
+          {canBan && (
             <button 
               onClick={() => { onAction(post.uid, 'BAN'); setDrawerOpen(false); }}
               className="text-[8px] font-black text-[#D32F2F] hover:bg-[#D32F2F] hover:text-white p-2 rounded uppercase tracking-widest transition-all"

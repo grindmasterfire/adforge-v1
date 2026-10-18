@@ -1,4 +1,7 @@
 import React from 'react';
+import { useBrain } from '../../logic/brainfile';
+import { canClanAction } from '../../logic/clanPermissions';
+import { runServerAction } from '../../logic/serverAction';
 import { callFunction } from '../../logic/firebase';
 // Clan governance routes to server-side Cloud Functions — never direct Firestore writes
 import { ClanMember } from './constants';
@@ -63,14 +66,17 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
    * - Clan Boot: Restricts booting of King/Sergeant, and checks explicit weight thresholds (e.g. Admin can boot Acolyte).
    * - Strip Rank: Kings (weight 100) can strip MOD/ADMIN/SERGEANT ranks.
    */
-  const isMuteImmune = isKnight || isBannerman || isSergeant;
-  const canMuteAction = (viewerWeight >= 70 || (viewerWeight === 60 && isKnight));
-  const canPromote = viewerWeight === 100 && isAcolyte && !isBooted;
-  const canBootFromClan = !isBooted && member.uid !== viewerUid && !isKing && !isSergeant && (
-    (viewerWeight === 100) || (viewerWeight === 80 && weight === 10)
-  );
-  const canResurrect = isBooted && viewerWeight >= 90;
-  const canStripRank = !isBooted && viewerWeight === 100 && (isSergeant || isModmin);
+  // Server-matching gates (logic/clanPermissions.ts mirrors clanAuthority/clanGovernance)
+  const { acolyte: viewerProfile } = useBrain();
+  const me = { role: viewerProfile?.role, clan_role: (viewerProfile as any)?.clan_role, isKnight: viewerProfile?.isKnight, isBannerman: viewerProfile?.isBannerman };
+  const them = { role: member.role, clan_role: (member as any).clan_role === 'Member' ? null : (member as any).clan_role, isKnight, isBannerman };
+  const notSelf = member.uid !== viewerUid;
+  const isMuteImmune = !canClanAction(me, them, 'MUTE');
+  const canMuteAction = notSelf && !isBooted && canClanAction(me, them, 'MUTE');
+  const canPromote = notSelf && isAcolyte && !isBooted && canClanAction(me, them, 'BESTOW', 'Mod');
+  const canBootFromClan = notSelf && !isBooted && canClanAction(me, them, 'BOOT');
+  const canResurrect = isBooted && canClanAction(me, them, 'RESTORE');
+  const canStripRank = notSelf && !isBooted && (isSergeant || isModmin) && canClanAction(me, them, 'BESTOW', 'Acolyte');
 
   /**
    * weight-to-color mapping used to style the visual weight representations of standard roles.
@@ -128,7 +134,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
       <div className="flex flex-wrap gap-2 w-full pt-2 border-t border-white/5">
         {canResurrect && (
           <button
-            onClick={() => onAction(member.uid, 'RESURRECTION')}
+            onClick={async () => { await runServerAction('clanRestoreMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
             className="px-6 py-2 bg-[#FFD600] text-black rounded-[8px] text-[10px] font-black uppercase transition-all shadow-[0_0_20px_rgba(255,214,0,0.3)] animate-pulse"
           >
             Resurrect
@@ -139,30 +145,30 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
           <div className="flex gap-2 flex-wrap">
             <button
               disabled={isCapped}
-              onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Mod' }); }}
+              onClick={async () => { await runServerAction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Mod' }); }}
               className="px-3 py-1.5 border border-[#FF5E00] text-[#FF5E00] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#FF5E00] hover:text-white transition-all disabled:opacity-20"
             >
               Promote Mod
             </button>
-            <button
+            {canClanAction(me, them, 'BESTOW', 'Admin') && <button
               disabled={isCapped}
-              onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Admin' }); }}
+              onClick={async () => { await runServerAction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Admin' }); }}
               className="px-3 py-1.5 border border-[#FFD600] text-[#FFD600] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#FFD600] hover:text-black transition-all disabled:opacity-20"
             >
               Promote Admin
-            </button>
-            <button
-              onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Sergeant' }); }}
+            </button>}
+            {canClanAction(me, them, 'BESTOW', 'Sergeant') && <button
+              onClick={async () => { await runServerAction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Sergeant' }); }}
               className="px-3 py-1.5 border border-[#D32F2F] text-[#D32F2F] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#D32F2F] hover:text-white transition-all"
             >
               Promote Sergeant
-            </button>
+            </button>}
           </div>
         )}
 
         {!isBooted && canStripRank && (
           <button
-            onClick={async () => { await callFunction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Acolyte' }); }}
+            onClick={async () => { await runServerAction('clanBestowRank', { clanId: (member as any).clan_id, targetUid: member.uid, newRole: 'Acolyte' }); }}
             className="px-3 py-1.5 border border-[#D32F2F] text-[#FFD600] rounded-[6px] text-[8px] font-black uppercase hover:bg-[#D32F2F] hover:text-white transition-all"
           >
             Strip Rank
@@ -172,7 +178,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
         {!isBooted && canMuteAction && member.uid !== viewerUid && (
           <button 
             disabled={isMuteImmune}
-            onClick={async () => { await callFunction('clanMuteMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
+            onClick={async () => { await runServerAction('clanMuteMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
             className={`px-3 py-1.5 border rounded-[6px] text-[8px] font-black uppercase transition-all ${
               isMuteImmune
                 ? 'opacity-20 border-white/5 text-white/60 cursor-not-allowed'
@@ -187,7 +193,7 @@ export const AllianceStrip: React.FC<AllianceStripProps> = ({
 
         {canBootFromClan && (
            <button
-             onClick={async () => { await callFunction('clanBootMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
+             onClick={async () => { await runServerAction('clanBootMember', { clanId: (member as any).clan_id, targetUid: member.uid }); }}
              className="px-3 py-1.5 bg-[#D32F2F] text-[#FAFAFA] border border-[#D32F2F] hover:bg-white hover:text-[#D32F2F] rounded-[6px] text-[8px] font-black uppercase transition-all shadow-lg active:scale-95"
            >
              Remove from Clan

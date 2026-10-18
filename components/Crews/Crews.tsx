@@ -112,7 +112,7 @@ const Crews: React.FC = () => {
               </div>
             </div>
           ) : (
-            <CrewForge acolyte={acolyte} onForge={async (d) => { await forgeNewCrew(d.name); setRegistryTab('BROWSE'); }} onCancel={() => setRegistryTab('BROWSE')} />
+            <CrewForge acolyte={acolyte} onForge={async (d) => { await forgeNewCrew(d.name, { motto: d.motto, manifesto: d.manifesto, emblem: d.emblem, hue1: d.hue1, hue2: d.hue2 }); setRegistryTab('BROWSE'); }} onCancel={() => setRegistryTab('BROWSE')} />
           )}
         </div>
         {charterCrewId && (
@@ -176,7 +176,7 @@ const Crews: React.FC = () => {
                  <input value={rosterSearchQuery} onChange={e => setRosterSearchQuery(e.target.value)} placeholder="SCAN ROSTER..." className="bg-black/40 border border-white/10 p-5 rounded-[12px] text-sm font-black uppercase text-[#FFD700] outline-none" />
                  <div className="flex flex-col gap-4">
                   {membersList.filter(m => m.alias.toLowerCase().includes(rosterSearchQuery.toLowerCase())).map(m => (
-                    <MemberStrip key={m.uid} member={m} viewerWeight={viewerWeight} viewerUid={acolyte?.uid || ''} isKing={isKing} onMatrixAction={matrixAction} />
+                    <MemberStrip key={m.uid} member={m} viewerWeight={viewerWeight} viewerUid={acolyte?.uid || ''} isKing={isKing} viewer={{ role: acolyte?.role, isKnight: acolyte?.isKnight }} onMatrixAction={matrixAction} />
                   ))}
                  </div>
                  {/* Founders hand off the deed or dissolve instead (leaveCrew.ts refuses them) */}

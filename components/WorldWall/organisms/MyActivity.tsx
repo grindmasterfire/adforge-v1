@@ -11,7 +11,7 @@ const normalizeTs = (ts: any): number =>
 
 const MyActivity: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActivityTab>('APPLICATIONS');
-  const { acolyte, acceptApplication } = useBrain();
+  const { acolyte } = useBrain();
   const [apps, setApps] = useState<any[]>([]);
   const [following, setFollowing] = useState<any[]>([]);
   const [blocks, setBlocks] = useState<string[]>([]);
@@ -92,8 +92,8 @@ const MyActivity: React.FC = () => {
                   <span className="text-[11px] font-black text-white uppercase">{app.alias} | <span className="text-white/75">{app.hash}</span></span>
                   <span className="text-[8px] text-white/65 uppercase font-bold italic">{app.type} INVITATION</span>
                 </div>
-                {/* acceptApplication wires to acceptCrewApplication Cloud Function via socialSlice */}
-                <button onClick={() => acceptApplication(app.id)} className="bg-[#FF5E00] text-white px-6 py-2 rounded-[6px] text-[9px] font-black uppercase shadow-xl active:scale-95">ACCEPT</button>
+                {/* These are your own outgoing applications: the crew's officers accept them, so show status */}
+                <span className="text-[9px] font-black uppercase text-[#FFD600]">{(app as any).status || 'PENDING'}</span>
               </div>
             ))}
           </div>

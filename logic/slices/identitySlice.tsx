@@ -34,6 +34,9 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
 
   const forceIdentitySolder = useCallback(async (uid: string) => {
     const defaultAlias = `Acolyte_${uid.slice(0, 5)}`;
+    // Read the landing code before the profile exists: the profile listener clears
+    // it for existing accounts and can fire the moment this write lands
+    const pendingCode = localStorage.getItem('pending_referral_code');
     try {
       await setDoc(doc(db, "users", uid), {
         alias: defaultAlias,
@@ -78,7 +81,6 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
 
     // Register the referral, if a code was captured on landing. Never blocks account
     // creation — an invalid code, self-referral, or any other rejection is swallowed.
-    const pendingCode = localStorage.getItem('pending_referral_code');
     if (pendingCode) {
       try {
         await callFunction('registerReferral', { referrerCode: pendingCode });
@@ -145,6 +147,9 @@ export const useIdentity = (crewPower: number, setView: (v: ViewState) => void, 
         unsub = onSnapshot(doc(db, "users", user.uid), async (snap) => {
           if (!snap.exists()) await forceIdentitySolder(user.uid);
           else {
+            // An existing account can't use a captured ?ref= (signup only); drop it so
+            // it can't attach to the next new account made on this device
+            localStorage.removeItem('pending_referral_code');
             // Crew delta requires server-side power_log read (settleArrears.ts).
             // Client display uses 0 for undocked users; docked users show base 0.05 floor only.
             const effectiveCrewPower = snap.data().crew_id ? crewPower : 0;

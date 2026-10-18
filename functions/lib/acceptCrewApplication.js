@@ -79,6 +79,9 @@ exports.acceptCrewApplication = (0, https_1.onCall)(async (request) => {
             throw new https_1.HttpsError('not-found', 'Applicant profile not found.');
         if (applicantSnap.data()?.crew_id)
             throw new https_1.HttpsError('failed-precondition', 'Applicant is already in a crew.');
+        if ((applicantSnap.data()?.banned_from_crews || []).includes(crewId)) {
+            throw new https_1.HttpsError('permission-denied', 'This applicant was banned from your crew.');
+        }
         tx.update(applicantRef, {
             crew_id: crewId,
             role: 'Acolyte',

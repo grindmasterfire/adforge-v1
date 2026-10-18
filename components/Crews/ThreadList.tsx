@@ -8,6 +8,7 @@ export interface EnclaveThread {
   id: string;
   category: 'ANNOUNCEMENT' | 'RAID_PLANNING' | 'INTEL_LOG';
   title: string;
+  body?: string; // opening message of the thread
   author: string;
   hash: string;
   timestamp: string;
@@ -64,6 +65,7 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, getCatColor }) 
               <h5 className="text-[12px] font-black text-white group-hover:text-[#FFD600] transition-colors uppercase tracking-wider">
                 {t.title}
               </h5>
+              {t.body && <p className="text-[10px] text-white/75 normal-case leading-relaxed break-words mt-1">{t.body}</p>}
             </div>
             {/* Thread metadata: Authors are represented with aliases, and hashes ensure cryptographically distinct posts */}
             <div className="flex items-center gap-4 text-[9px] font-bold text-white/60 uppercase italic">

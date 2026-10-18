@@ -48,12 +48,14 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
     }
   }, [currentUser]);
 
-  const settlementExecuted = useRef(false);
+  // Last successful settle (ms). Re-runs on each return to the hub, at most every
+  // 2 minutes, so wins released or escrow paid mid-session bank without a restart
+  const settlementExecuted = useRef(0);
 
   useEffect(() => {
     if (!currentUser) {
       setTransactions([]);
-      settlementExecuted.current = false;
+      settlementExecuted.current = 0;
       return;
     }
     const q = query(collection(db, "users", currentUser.uid, "transactions"), orderBy("timestamp", "desc"), limit(50));
@@ -65,12 +67,12 @@ export const useLedger = (currentUser: { uid: string } | null, acolyte: AcolyteD
   }, [currentUser?.uid]);
 
   const settleArrears = useCallback(async () => {
-    if (!currentUser || settlementInProgress.current || settlementExecuted.current) return;
+    if (!currentUser || settlementInProgress.current || Date.now() - settlementExecuted.current < 120000) return;
 
     settlementInProgress.current = true;
     try {
       await callFunction('settleArrears', {});
-      settlementExecuted.current = true;
+      settlementExecuted.current = Date.now();
     } catch {
       // Network failure on login — server retries arrears; non-critical, swallow silently
     } finally {

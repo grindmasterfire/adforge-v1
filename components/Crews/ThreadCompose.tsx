@@ -71,6 +71,7 @@ export const ThreadCompose: React.FC<ThreadComposeProps> = ({
       // Firestore rules require the creator to be a verified member of this specific crewId.
       await addDoc(collection(db, 'crews', crewId, 'enclave_threads'), {
         title: sentinelTitle.filtered.toUpperCase(),
+        body: sentinelMsg.filtered.slice(0, 2000), // the opening message used to be thrown away
         category: newCategory,
         author: authorAlias,
         uid: authorUid, // rules verify uid == auth.uid and author == real alias

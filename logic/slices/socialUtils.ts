@@ -23,10 +23,11 @@ export const maskFinancials = (data: AcolyteData | null) => {
 export async function forgeNewCrewAction(
   _user: { uid: string },
   _acolyte: AcolyteData,
-  name: string
+  name: string,
+  identity: Record<string, string> = {}
 ): Promise<void> {
   try {
-    await callFunction<{ success: boolean; crewId: string }>('forgeNewCrew', { name });
+    await callFunction<{ success: boolean; crewId: string }>('forgeNewCrew', { name, ...identity });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `crews-forge`);
   }
