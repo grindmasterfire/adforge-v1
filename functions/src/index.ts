@@ -15,6 +15,7 @@ export * from './littleGem'; // littleGemHotline
 export * from './gembot'; // gembotWorldWall
 export * from './offerwallMilestone';
 export * from './clanGovernance'; // clanBestowRank, clanBootMember, clanMuteMember
+export * from './clanRestoreMember'; // clanRestoreMember
 export * from './clanVoteDissolution'; // clanVoteDissolution
 export * from './clanWithdrawCrew'; // clanWithdrawCrew
 export * from './clanIntegritySweep'; // clanIntegritySweep

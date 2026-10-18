@@ -124,9 +124,12 @@ export const ClanBridge: React.FC = () => {
   const viewerWeight = useMemo(() => {
     if (!acolyte) return 0;
     if (acolyte.role === 'Founder' || acolyte.role === 'King') return 100;
-    if (acolyte.role === 'Sergeant') return 90;
-    if (acolyte.role === 'Admin') return 80;
-    if (acolyte.role === 'Mod') return 70;
+    // Clan-appointed ranks (clan_role) count alongside crew rank for display;
+    // the server decides clan authority from clan seats (clanAuthority.ts)
+    const clanRole = acolyte.clan_role;
+    if (acolyte.role === 'Sergeant' || clanRole === 'Sergeant') return 90;
+    if (acolyte.role === 'Admin' || clanRole === 'Admin') return 80;
+    if (acolyte.role === 'Mod' || clanRole === 'Mod') return 70;
     if (acolyte.role === 'Knight' || acolyte.isKnight) return 60;
     // Weight 50+ = royalty, matching functions/src/royalty.ts
     if (acolyte.role === 'Bannerman' || acolyte.isBannerman) return 50;

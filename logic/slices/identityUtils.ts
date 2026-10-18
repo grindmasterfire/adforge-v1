@@ -34,6 +34,7 @@ export function mapUserDocToAcolyte(uid: string, d: any, crewPower: number): Aco
     last_chaos_post: d.last_chaos_post || null,
     crew_id: d.crew_id || null,
     clan_id: d.clan_id || null,
+    clan_role: d.clan_role || null,
     referral_count: d.referral_count || 0,
     referral_points: d.referral_points || 0,
     hasWinningCelebration: d.hasWinningCelebration || false,

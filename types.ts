@@ -47,6 +47,7 @@ export interface AcolyteData {
   last_chaos_post?: any;
   crew_id: string | null;
   clan_id: string | null;
+  clan_role?: string | null; // clan-appointed rank (Admin/Mod/Sergeant), server-written
   referral_count: number;
   referral_points?: number;
   referred_by?: string | null;

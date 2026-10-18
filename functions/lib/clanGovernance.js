@@ -3,114 +3,98 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.clanMuteMember = exports.clanBootMember = exports.clanBestowRank = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
+const clanAuthority_1 = require("./clanAuthority");
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
-const RANK_WEIGHTS = {
-    Founder: 100,
-    Sergeant: 90,
-    Admin: 80,
-    Mod: 70,
-    Knight: 60,
-    Bannerman: 50,
-    Acolyte: 10,
-};
-// Shared security helper for clan governance operations
-async function verifyClanAuthority(request, clanId, targetUid) {
-    // Auth check: throw unauthenticated if no request.auth
-    if (!request || !request.auth) {
-        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
-    }
-    const callerUid = request.auth.uid;
-    const db = admin.firestore();
-    // Read caller's users/{callerUid} doc — throw not-found if missing
-    const callerRef = db.collection('users').doc(callerUid);
-    const callerSnap = await callerRef.get();
-    if (!callerSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Caller user document does not exist.');
-    }
-    const callerData = callerSnap.data() || {};
-    // Verify caller.clan_id exists — throw failed-precondition if null
-    if (!callerData.clan_id) {
-        throw new https_1.HttpsError('failed-precondition', 'Caller does not belong to any clan.');
-    }
-    // Cross-check caller's clan_id matches clanId parameter
-    if (callerData.clan_id !== clanId) {
-        throw new https_1.HttpsError('permission-denied', 'Caller does not belong to the target clan.');
-    }
-    // Read target's users/{targetUid} doc — throw not-found if missing
-    const targetRef = db.collection('users').doc(targetUid);
-    const targetSnap = await targetRef.get();
-    if (!targetSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Target user document does not exist.');
-    }
-    const targetData = targetSnap.data() || {};
-    // Verify target.clan_id === caller.clan_id — throw permission-denied if mismatch
-    if (targetData.clan_id !== callerData.clan_id) {
-        throw new https_1.HttpsError('permission-denied', 'Target user does not belong to caller clan.');
-    }
-    const callerRole = callerData.role || callerData.clan_role || 'Acolyte';
-    const callerWeight = RANK_WEIGHTS[callerRole] || 10;
-    return { db, callerUid, callerData, targetRef, targetData, callerWeight };
+const BESTOWABLE = ['Mod', 'Admin', 'Sergeant', 'Acolyte']; // Acolyte = strip the clan rank
+const MUTE_MS = 30 * 60 * 1000;
+function requireArgs(data) {
+    const clanId = String(data?.clanId || '');
+    const targetUid = String(data?.targetUid || '');
+    if (!clanId || !targetUid)
+        throw new https_1.HttpsError('invalid-argument', 'clanId and targetUid are required.');
+    return { clanId, targetUid };
 }
-// Clan rank bestow — caller+target clan_id verified server-side before any write
+/**
+ * clanBestowRank — a commissioned officer may grant only ranks below their own
+ * (King: Admin/Sergeant/Mod; Admin: Mod), never to a peer or superior.
+ * 180 Law: Kings + Admins + Mods may not exceed min(180, 2/5 of the roster);
+ * Sergeants are exempt (NCO Law). Params: { clanId, targetUid, newRole }
+ */
 exports.clanBestowRank = (0, https_1.onCall)(async (request) => {
-    const { clanId, targetUid, newRole } = request.data || {};
-    if (!clanId || !targetUid || !newRole) {
-        throw new https_1.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid, newRole].');
+    if (!request.auth)
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    const { clanId, targetUid } = requireArgs(request.data);
+    const newRole = String(request.data?.newRole || '');
+    if (!BESTOWABLE.includes(newRole))
+        throw new https_1.HttpsError('invalid-argument', 'That rank cannot be bestowed.');
+    const db = admin.firestore();
+    const { caller, target } = await (0, clanAuthority_1.loadSeats)(db, clanId, request.auth.uid, targetUid);
+    if (!caller.seat.commissioned)
+        throw new https_1.HttpsError('permission-denied', 'Only Kings, Admins and Mods can bestow ranks.');
+    if (target.seat.rank === 'King')
+        throw new https_1.HttpsError('permission-denied', 'A King\'s rank comes from their crew deed.');
+    if (caller.seat.weight <= target.seat.weight)
+        throw new https_1.HttpsError('permission-denied', 'You can only change the rank of members below you.');
+    const roleWeight = newRole === 'Acolyte' ? 0 : clanAuthority_1.CLAN_WEIGHTS[newRole];
+    if (caller.seat.weight <= roleWeight)
+        throw new https_1.HttpsError('permission-denied', 'You can only grant ranks below your own.');
+    if (newRole === 'Mod' || newRole === 'Admin') {
+        const roster = await db.collection('users').where('clan_id', '==', clanId).get();
+        const crewIds = Array.from(new Set(roster.docs.map(d => d.data().crew_id).filter(Boolean)));
+        const crews = new Map((await Promise.all(crewIds.map(id => db.collection('crews').doc(id).get()))).map(c => [c.id, c.data()]));
+        const commissioned = roster.docs.filter(d => d.id !== targetUid
+            && clanAuthority_1.COMMISSIONED.includes((0, clanAuthority_1.clanSeat)(d.data(), crews.get(d.data().crew_id), clanId, d.id).rank)).length;
+        const cap = Math.min(clanAuthority_1.COMMISSIONED_CAP, Math.floor(roster.size * clanAuthority_1.COMMISSIONED_RATIO));
+        if (commissioned >= cap) {
+            throw new https_1.HttpsError('resource-exhausted', `180 LAW: all ${cap} commissioned seats are filled. Contact the High Council.`);
+        }
     }
-    const { db, targetRef, targetData, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
-    // Verify callerWeight >= 70 (Mod or above) — throw permission-denied if not
-    if (callerWeight < 70) {
-        throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to bestow rank.');
-    }
-    // Verify target is NOT the clan Founder (role === 'Founder') — cannot bestow on Founder
-    const targetRole = targetData.role || targetData.clan_role;
-    if (targetRole === 'Founder') {
-        throw new https_1.HttpsError('permission-denied', 'Cannot alter the rank of the clan Founder.');
-    }
-    const batch = db.batch();
-    batch.update(targetRef, { clan_role: newRole });
-    await batch.commit();
+    await target.ref.update({ clan_role: newRole === 'Acolyte' ? null : newRole });
     return { success: true };
 });
-// Clan boot — severs target clan membership atomically, decrements clan member count
+/**
+ * clanBootMember — commissioned officers only, against members below them.
+ * Kings and Sergeants (Iron Backbone) cannot be booted. The boot is recorded
+ * so a Sergeant can resurrect the member (clanRestoreMember).
+ */
 exports.clanBootMember = (0, https_1.onCall)(async (request) => {
-    const { clanId, targetUid } = request.data || {};
-    if (!clanId || !targetUid) {
-        throw new https_1.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
+    if (!request.auth)
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    const { clanId, targetUid } = requireArgs(request.data);
+    const db = admin.firestore();
+    const { caller, target } = await (0, clanAuthority_1.loadSeats)(db, clanId, request.auth.uid, targetUid);
+    if (!caller.seat.commissioned)
+        throw new https_1.HttpsError('permission-denied', 'Only Kings, Admins and Mods can boot.');
+    if (target.seat.immuneToBoot || caller.seat.weight <= target.seat.weight) {
+        throw new https_1.HttpsError('permission-denied', 'This member cannot be booted by you.');
     }
-    const { db, callerData, targetRef, targetData, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
-    // Verify callerWeight >= 70 — throw permission-denied if not
-    if (callerWeight < 70) {
-        throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to boot member.');
-    }
-    // Verify target role !== 'Founder' — cannot boot Founder
-    const targetRole = targetData.role || targetData.clan_role;
-    if (targetRole === 'Founder') {
-        throw new https_1.HttpsError('permission-denied', 'Cannot boot the clan Founder.');
-    }
-    const clanRef = db.collection('clans').doc(callerData.clan_id);
     const batch = db.batch();
-    batch.update(targetRef, { clan_id: null, clan_role: null });
-    batch.update(clanRef, { members_count: admin.firestore.FieldValue.increment(-1) });
+    batch.update(target.ref, { clan_id: null, clan_role: null });
+    batch.set(db.collection('clans').doc(clanId).collection('boots').doc(targetUid), { by: request.auth.uid, at: firestore_1.FieldValue.serverTimestamp() });
     await batch.commit();
     return { success: true };
 });
-// Clan enclave mute — 30-minute server-enforced silence, clan membership verified before write
+/**
+ * clanMuteMember — Knights (the Silence-Bringers) and commissioned officers
+ * may mute for 30 minutes. Knights, Bannermen, Sergeants and Kings are
+ * mute-immune; officers can't mute peers or superiors.
+ */
 exports.clanMuteMember = (0, https_1.onCall)(async (request) => {
-    const { clanId, targetUid } = request.data || {};
-    if (!clanId || !targetUid) {
-        throw new https_1.HttpsError('invalid-argument', 'Missing required parameters [clanId, targetUid].');
+    if (!request.auth)
+        throw new https_1.HttpsError('unauthenticated', 'The caller is not authenticated.');
+    const { clanId, targetUid } = requireArgs(request.data);
+    const db = admin.firestore();
+    const { caller, target } = await (0, clanAuthority_1.loadSeats)(db, clanId, request.auth.uid, targetUid);
+    if (!caller.seat.commissioned && caller.seat.rank !== 'Knight') {
+        throw new https_1.HttpsError('permission-denied', 'Only Knights and officers can mute.');
     }
-    const { db, targetRef, callerWeight } = await verifyClanAuthority(request, clanId, targetUid);
-    // Verify callerWeight >= 70 — throw permission-denied if not
-    if (callerWeight < 70) {
-        throw new https_1.HttpsError('permission-denied', 'Insufficient rank weight to mute member.');
+    if (target.seat.immuneToMute || caller.seat.weight <= target.seat.weight) {
+        throw new https_1.HttpsError('permission-denied', 'This member cannot be muted by you.');
     }
-    const batch = db.batch();
-    batch.update(targetRef, { clan_mute_expiry: Date.now() + 1800000 }); // 30 minutes
-    await batch.commit();
+    await target.ref.update({ clan_mute_expiry: Date.now() + MUTE_MS });
     return { success: true };
 });
 //# sourceMappingURL=clanGovernance.js.map

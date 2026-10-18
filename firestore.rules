@@ -30,6 +30,13 @@ service cloud.firestore {
              || request.resource.data[field] == value;
     }
 
+    // A clan mute (clanMuteMember) silences the member's clan posts for 30 min
+    function notClanMuted() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return !('clan_mute_expiry' in me) || me.clan_mute_expiry == null
+             || me.clan_mute_expiry < request.time.toMillis();
+    }
+
     // Mirrors forceIdentitySolder (logic/slices/identitySlice.tsx) field-for-field.
     function isFreshProfile(d, uid) {
       return d.keys().hasOnly([
@@ -288,6 +295,7 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && notClanMuted()
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
@@ -296,6 +304,7 @@ service cloud.firestore {
         allow read: if request.auth != null;
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
+          && notClanMuted()
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
       }
@@ -306,12 +315,14 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
@@ -323,12 +334,14 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true);
         allow create: if request.auth != null 
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clan_id == clanId
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Mod' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' 
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Founder' 
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('clan_role', '') in ['Mod', 'Admin']
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.is_council == true)
           && isOwnAuthorship(request.resource.data);
         allow update, delete: if false;
