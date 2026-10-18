@@ -24,7 +24,9 @@ const ControlDrawer: React.FC<ControlDrawerProps> = ({ target, viewer, onAction,
 
   useEffect(() => {
     const update = () => {
-      const last = (viewer as any)?.last_bump_at || 0;
+      // last_bump_at is a server Timestamp; older docs may hold epoch millis
+      const raw = (viewer as any)?.last_bump_at;
+      const last = raw?.toMillis ? raw.toMillis() : (Number(raw) || 0);
       const elapsed = Date.now() - last;
       const remaining = Math.max(0, (cooldownMin * 60 * 1000) - elapsed);
       setBumpTimer(Math.ceil(remaining / 60000));

@@ -4,29 +4,42 @@ service cloud.firestore {
 
     // ── HELPER FUNCTIONS ────────────────────────────────────────────────────
 
-    // Canon (Bug #50 / Sprint 6): Commissioned promotions are server-only via
-    // bestowRank Cloud Function. This extends that principle to ALL fields that
-    // carry economic or privilege weight — no client may self-mint or self-promote.
-    // The Admin SDK used by Cloud Functions bypasses these rules entirely.
-    //
-    // Sprint 12 hardening: 'is_council' added to the lock list. Council membership
-    // is a governance privilege (gates Enclave access + sovereignty abdication) and
-    // MUST be assigned server-side by a governance flow — never self-claimed. Before
-    // this lock, any authenticated user could set is_council=true on their own doc
-    // and walk into the Modmin Enclave (clan AND crew). Now sealed on both.
-    // 'isArchitect' is RETIRED (2026-10-18): every server and client check for it was
-    // removed, so the flag grants nothing. It stays on this lock list only so no user
-    // can ever write it to their own document again.
-    function noServerOnlyUserFields() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'role', 'wallet_balance', 'escrow_balance', 'power',
-        'isBannerman', 'isKnight', 'sum_stakes', 'production_24h',
-        'referral_count', 'referral_points', 'crews_forged_total',
-        'bounty_claimed', 'isTop500', 'is_council', 'isArchitect',
-        // Alias hardening: uniqueness + 30-day cooldown are enforced server-side
-        // only by the updateAlias Cloud Function (Admin SDK bypasses this rule).
-        'alias', 'alias_updated_at', 'alias_lower'
-      ]);
+    // Every field with economic or privilege weight (balances, power, role, ranks,
+    // streak, cooldowns, crew/clan ids, is_council...) is server-only: the users
+    // update rule below is an allow-list, so none of them can be client-written.
+    // Cloud Functions use the Admin SDK, which bypasses these rules.
+
+    // A changed field must equal its one permitted value (unchanged fields pass).
+    function pinnedIfChanged(field, value) {
+      return !(field in request.resource.data.diff(resource.data).affectedKeys())
+             || request.resource.data[field] == value;
+    }
+
+    // Mirrors forceIdentitySolder (logic/slices/identitySlice.tsx) field-for-field.
+    function isFreshProfile(d, uid) {
+      return d.keys().hasOnly([
+          'alias', 'alias_lower', 'role', 'power', 'wallet_balance', 'escrow_balance',
+          'streak', 'referral_count', 'referral_points', 'crews_forged_total', 'created_at',
+          'last_ritual', 'last_chaos_post', 'hasWinningCelebration', 'sum_stakes',
+          'production_24h', 'referral_code', 'referred_by', 'isBannerman', 'isKnight',
+          'bounty_claimed', 'breadloop_today', 'last_breadloop_at', 'world_wall_signed',
+          'isTop500', 'is_council', 'pii_violations', 'social_engineering_violations',
+          'room_mute_expiry', 'room_boot_expiry', 'gem_contact_type'])
+        && d.alias == 'Acolyte_' + uid[0:5]
+        && d.alias_lower == d.alias.lower()
+        && d.role == 'Acolyte'
+        && d.power == 0 && d.wallet_balance == 0 && d.escrow_balance == 0
+        && d.streak == 0 && d.referral_count == 0 && d.referral_points == 0
+        && d.crews_forged_total == 0 && d.sum_stakes == 0 && d.production_24h == 0
+        && d.breadloop_today == 0 && d.pii_violations == 0 && d.social_engineering_violations == 0
+        && d.created_at == request.time
+        && d.last_ritual == null && d.last_chaos_post == null && d.last_breadloop_at == null
+        && d.room_mute_expiry == null && d.room_boot_expiry == null && d.gem_contact_type == null
+        && d.hasWinningCelebration == false && d.isBannerman == false && d.isKnight == false
+        && d.bounty_claimed == false && d.world_wall_signed == false && d.isTop500 == false
+        && d.is_council == false
+        && d.referral_code == uid[0:8].upper()
+        && d.referred_by == '';
     }
 
     // Canon (Charter Panel 8 §III): The crew deed (founder_id) may only transfer
@@ -53,17 +66,24 @@ service cloud.firestore {
       allow read: if request.auth != null
                   && request.auth.token.firebase.sign_in_provider != 'anonymous';
 
-      // Canon (Onboarding Law): A user may create their own document on signup only
-      // (verified via forceIdentitySolder).
-      allow create: if request.auth != null && request.auth.uid == uid;
+      // Signup: a user may create only their own profile, and only with the exact
+      // zero-value defaults forceIdentitySolder writes. Without this, a new account
+      // could be born with any balance, power, role or flag it liked.
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && isFreshProfile(request.resource.data, uid);
 
-      // Canon (Personal Document Hardening): A user may update only their own document, and only safe fields.
-      // Server-only fields (role, balances, power, privilege flags, is_council) are locked here.
-      // Streak, last_ritual, last_chaos_post remain client-writable this sprint;
-      // full lockdown requires Cloud Function migration — flagged as future hardening.
+      // Updates: allow-list, not block-list. The client may touch only these four
+      // cosmetic fields, each pinned to the one value the app legitimately writes.
+      // Everything else (streak, cooldowns, crew/clan ids, mutes, violations,
+      // balances, ranks) is server-only via Cloud Functions.
       allow update: if request.auth != null
                     && request.auth.uid == uid
-                    && noServerOnlyUserFields();
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['last_chaos_post', 'last_bump_at', 'hasWinningCelebration', 'world_wall_signed'])
+                    && pinnedIfChanged('last_chaos_post', request.time)
+                    && pinnedIfChanged('last_bump_at', request.time)
+                    && pinnedIfChanged('hasWinningCelebration', false)
+                    && pinnedIfChanged('world_wall_signed', true);
 
       // ── /users/{uid}/transactions ──────────────────────────────────────────
       // Ledger is server-only. Client creates were the money mint: a forged
@@ -181,7 +201,7 @@ service cloud.firestore {
       // Canon (Crew Enclave — Modmin-only chat): Mirrors the Clan Enclave gate
       // exactly, swapping clan_id → crew_id. Access requires BOTH crew membership
       // (crew_id == crewId) AND an officer role (Mod/Admin/Founder) OR council
-      // membership (is_council). is_council is server-locked in noServerOnlyUserFields
+      // membership (is_council). is_council is server-only (users update allow-list)
       // above, so the OR-branch cannot be self-granted by a client. Messages are
       // immutable once posted — no update or delete.
       match /enclave_messages/{messageId} {

@@ -88,7 +88,8 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
 
       if (act === 'BUMP_CALL') {
         try {
-          await updateDoc(doc(db, "users", user.uid), { last_bump_at: Date.now() });
+          // Server time only — rules reject any other value, so the cooldown can't be backdated
+          await updateDoc(doc(db, "users", user.uid), { last_bump_at: serverTimestamp() });
         } catch (error) {
           handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
         }
@@ -195,24 +196,14 @@ export const useSocial = (user: { uid: string } | null, acolyte: AcolyteData | n
     acceptTransfer: async () => { if (crew) { await acceptTransferAction(crew.id); } },
     sealDeed: async () => { if (!crew || !user) return; const b = writeBatch(db); b.update(doc(db, "crews", crew.id), { founder_id: crew.pending_recipient_id, handshake_status: 'NULL', pending_recipient_id: null }); b.update(doc(db, "users", user.uid), { role: 'Acolyte' }); b.update(doc(db, "users", crew.pending_recipient_id!), { role: 'Founder' }); try { await b.commit(); } catch (error) { handleFirestoreError(error, OperationType.WRITE, `crews/${crew.id}/seal`); } },
     cancelHandshake: async () => { if (acolyte?.crew_id) { await cancelHandshakeAction(acolyte.crew_id); } },
-    leaveCrew: async () => { 
-      if (!user || !acolyte?.crew_id) return; 
-      const b = writeBatch(db); 
-      b.update(doc(db, "users", user.uid), { crew_id: null, role: 'Acolyte' }); 
-      
-      // Canon (Bug #50 / Correction 1): Decrement modmin_count atomically if leaving user was commissioned (purged 'King')
-      const wasCommissioned = ['Mod', 'Admin', 'Founder'].includes(acolyte.role || '');
-      b.update(doc(db, "crews", acolyte.crew_id), { 
-        members_count: increment(-1), 
-        total_power: increment(-acolyte.power),
-        power_log: arrayUnion({ power: -acolyte.power, ts: Date.now() }),
-        ...(wasCommissioned ? { modmin_count: increment(-1) } : {})
-      }); 
-      try { 
-        await b.commit(); 
-      } catch (error) { 
-        handleFirestoreError(error, OperationType.WRITE, `crews/${acolyte.crew_id}/leave`); 
-      } 
+    leaveCrew: async () => {
+      if (!user || !acolyte?.crew_id) return;
+      // Server-side exit: role reset + crew counters are server-only fields
+      try {
+        await callFunction('leaveCrew', {});
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `crews/${acolyte.crew_id}/leave`);
+      }
     },
     voteDissolution: async (v: boolean) => {
       if (!acolyte?.crew_id || acolyte.role !== 'Founder') return; // Enforce Founder authority check
