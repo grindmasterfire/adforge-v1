@@ -2,7 +2,7 @@
  * UNIT 18.0: BREADLOOP ATTENTION THEATER (MOBILE-ONLY INTEGRATION)
  * Protocol: Responsive full-bleed stage layouts.
  * Updated: Real <video> playback moved to AdVideoPlayer.tsx — this file is now
- * the orchestrator (sponsor overlay cycling, liveness handoff, exit/QA controls).
+ * the orchestrator (sponsor overlay cycling, liveness handoff, exit control).
  */
 import React, { useState } from 'react';
 import { AdVideoPlayer } from './AdVideoPlayer';
@@ -129,14 +129,6 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
           ABANDON STREAM
         </button>
 
-        {/* QA SKIP EXPEDITIONS */}
-        <button
-          onClick={onTheaterComplete}
-          className="text-[10px] text-[#FFD600]/60 hover:text-[#FFD600] uppercase font-black tracking-widest transition-all bg-transparent border border-[#FFD600]/20 px-4 py-2 rounded"
-          id="btn-theater-qa-skip"
-        >
-          QA: SKIP MOVIE
-        </button>
       </div>
     </div>
   );

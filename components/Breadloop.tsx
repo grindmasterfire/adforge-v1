@@ -130,6 +130,7 @@ const Breadloop: React.FC = () => {
    */
   const handleResultDismiss = () => {
     setSessionResult(null);
+    setLivenessPassed(false); // next window must pause for its own liveness check
     setActiveWindowId(null);
     setActiveWindowEnd(null);
     setStage('SCHEDULE');
@@ -160,7 +161,9 @@ const Breadloop: React.FC = () => {
               />
             )}
 
-            {stage === 'THEATER' && (
+            {/* Theater stays mounted under the liveness check so the video only
+                pauses; unmounting it restarted playback at ad 1 and re-fired the check */}
+            {(stage === 'THEATER' || stage === 'LIVENESS') && (
               <AdTheater
                 windowId={activeWindowId}
                 onLivenessTrigger={handleLivenessTrigger}
@@ -171,11 +174,13 @@ const Breadloop: React.FC = () => {
             )}
 
             {stage === 'LIVENESS' && (
-              <LivenessGauntlet
-                windowId={activeWindowId}
-                onSuccess={handleLivenessSuccess}
-                onFailure={handleLivenessFailure}
-              />
+              <div className="fixed inset-0 z-50 bg-[#0A0A0F]/95 overflow-y-auto flex items-center justify-center p-4">
+                <LivenessGauntlet
+                  windowId={activeWindowId}
+                  onSuccess={handleLivenessSuccess}
+                  onFailure={handleLivenessFailure}
+                />
+              </div>
             )}
 
             {stage === 'THANKYOU' && activeWindowId && (
