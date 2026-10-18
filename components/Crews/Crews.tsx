@@ -28,7 +28,7 @@ type RegistryTab = 'BROWSE' | 'START A CREW';
 const Crews: React.FC = () => {
   const { 
     acolyte: rawAcolyte, crew, forgeNewCrew, postSignal, matrixAction, voteDissolution, 
-    acceptTransfer, sealDeed, updateBalanceWithReceipt, initiateTransfer, cancelHandshake, applyToCrew
+    acceptTransfer, sealDeed, initiateTransfer, cancelHandshake, applyToCrew
   } = useBrain();
   const [activeTab, setActiveTab] = useState<WorkstationTab>('SIGNAL'); // Inline comment: Current selected tab in the main workstation view
   const [registryTab, setRegistryTab] = useState<RegistryTab>('BROWSE'); // Inline comment: Sub-tab inside the browsable crew list registry

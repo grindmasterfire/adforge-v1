@@ -152,13 +152,6 @@ export interface BrainContextType {
   transactions: AcolyteTransaction[];
   loading: boolean;
   summitEngine: { ds: number; dr: number; dc: number; multiplier: number };
-  updateBalanceWithReceipt: (
-    amount: number,
-    target: LedgerImpact,
-    type: TransactionType,
-    message: string,
-    matrix?: any
-  ) => Promise<void>;
   executeMilestoneHandshake: (usdCost: number, offerName: string) => Promise<string | null>;
   updateAlias: (newAlias: string) => Promise<void>;
   maintainStreak: () => Promise<void>;

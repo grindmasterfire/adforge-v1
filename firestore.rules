@@ -66,13 +66,11 @@ service cloud.firestore {
                     && noServerOnlyUserFields();
 
       // ── /users/{uid}/transactions ──────────────────────────────────────────
-      // Canon (Ledger Append-Only Rule): Ledger entries: user may create their own entries
-      // (forgeNewCrew writes a transaction client-side — moving this server-side is a future sprint).
-      // Update and delete are permanently locked; ledger is append-only.
+      // Ledger is server-only. Client creates were the money mint: a forged
+      // ESCROW row + settleArrears = free wallet coins. Owner may read only.
       match /transactions/{txId} {
         allow read: if request.auth != null && request.auth.uid == uid;
-        allow create: if request.auth != null && request.auth.uid == uid;
-        allow update, delete: if false;
+        allow write: if false;
       }
 
       // ── /users/{uid}/inbox ───────────────────────────────────────────────

@@ -21,7 +21,7 @@ import { useUserRaffleTickets } from './Raffles/useUserRaffleTickets';
 type Tab = 'HALL' | 'MARKET';
 
 const Raffles: React.FC = () => {
-  const { acolyte, updateBalanceWithReceipt, clearCelebration } = useBrain();
+  const { acolyte, clearCelebration } = useBrain();
   const [activeTab, setActiveTab] = useState<Tab>('MARKET');
   const [isSeeding, setIsSeeding] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
