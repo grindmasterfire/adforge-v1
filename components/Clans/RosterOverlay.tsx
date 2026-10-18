@@ -39,7 +39,8 @@ export const RosterOverlay: React.FC<RosterOverlayProps> = ({
 
   // Filter members based on category or unit ID
   const filteredMembers = members.filter(m => {
-    if (isCrewDeck) return m.crew_name === sigil.id || m.uid.startsWith(sigil.id);
+    // sigil.id is the crew doc id (CommandTable), so match on crew_id
+    if (isCrewDeck) return m.crew_id === sigil.id;
     
     const roleStr = (m.clan_role || m.role || '').toUpperCase();
     const weight = m.weight;

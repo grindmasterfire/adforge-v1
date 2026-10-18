@@ -163,7 +163,9 @@ exports.joinRaffle = (0, https_1.onCall)(async (request) => {
             ticket_count: firestore_1.FieldValue.increment(quantity),
             ticketCount: firestore_1.FieldValue.increment(quantity),
             pot: firestore_1.FieldValue.increment(totalCost),
-            pool: firestore_1.FieldValue.increment(totalCost)
+            pool: firestore_1.FieldValue.increment(totalCost),
+            // First purchase by this member (no lock yet) adds a head to the Members count
+            ...(lockSnap.exists ? {} : { memberCount: firestore_1.FieldValue.increment(1) })
         });
         txn.set(userRef.collection('transactions').doc(), {
             timestamp: firestore_1.FieldValue.serverTimestamp(),

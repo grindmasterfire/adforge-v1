@@ -15,12 +15,14 @@ interface RaffleInventoryProps {
 export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, history, raffles, onTicketClick }) => {
   const [activeTab, setActiveTab] = useState<'ACTIVE' | 'HISTORY'>('ACTIVE');
 
-  const activeJackpots = tickets
+  // One ticker entry per drum held (not one per ticket)
+  const heldDrums: TicketData[] = Array.from(new Map<string, TicketData>(tickets.map(t => [t.drumId, t])).values());
+  const activeJackpots = heldDrums
     .map(t => {
       const raffle = raffles.find(r => r.id === t.drumId);
       if (!raffle) return null;
       const jackpot = Math.floor(raffle.pool * 0.75);
-      const totalTickets = raffle.pool / raffle.price || 1;
+      const totalTickets = Math.max(raffle.tickets || 0, raffle.owned, 1);
       const odds = raffle.owned > 0 ? ((raffle.owned / totalTickets) * 100).toFixed(2) : '0.00';
       return { drum: t.drumName, jackpot, odds };
     })
@@ -30,8 +32,13 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
     window.print();
   };
 
+  const [copied, setCopied] = useState('');
+  // Confirms the copy only when the clipboard actually accepted it
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(text);
+      setTimeout(() => setCopied(''), 1500);
+    }).catch(() => setCopied(''));
   };
 
   return (
@@ -116,7 +123,7 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
                 className="grid grid-cols-3 px-6 py-4 bg-[#16161E]/40 border border-white/5 rounded-[8px] text-[10px] font-mono items-center cursor-pointer hover:border-[#FFD700]/40 transition-all active:scale-[0.99]"
               >
                 <span className="text-white font-black">{t.drumName}</span>
-                <span className="text-[#FFD700]">{t.id}</span>
+                <span className="text-[#FFD700]">{t.serial || t.id}</span>
                 <span className="text-right text-white/60">{new Date(t.timestamp).toLocaleTimeString()}</span>
               </div>
             ))}
@@ -145,7 +152,7 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
                       onClick={() => copyToClipboard(h.winnerHash || '')}
                       className="bg-black border border-[#D32F2F]/30 p-4 rounded-[8px] font-mono text-[11px] text-[#FFF200] cursor-pointer hover:border-[#FFF200] transition-all"
                     >
-                      {h.winnerHash || 'NULL'}
+                      {copied && copied === h.winnerHash ? 'COPIED' : (h.winnerHash || 'NULL')}
                     </div>
                     {h.drumHash && (
                       <div 
@@ -154,7 +161,7 @@ export const RaffleInventory: React.FC<RaffleInventoryProps> = ({ tickets, histo
                       >
                         <span className="text-[7px] text-white/60 uppercase font-black">POOL INTEGRITY HASH</span>
                         <div className="bg-black/40 border border-white/5 p-2 rounded-[6px] font-mono text-[8px] text-white/65 truncate group-hover:text-white/80 group-hover:border-white/20 transition-all">
-                          {h.drumHash}
+                          {copied && copied === h.drumHash ? 'COPIED' : h.drumHash}
                         </div>
                       </div>
                     )}

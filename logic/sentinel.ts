@@ -56,7 +56,8 @@ export const gembotSentinel = (input: string, context: ContextType): SentinelRes
 
   // 1. FORBIDDEN TERMS (HARD GATE)
   for (const term of FORBIDDEN_TERMS) {
-    if (input.toUpperCase().includes(term)) {
+    // Whole words only: "PIT" must not block HOSPITAL or PITCH
+    if (new RegExp(`\\b${term}\\b`).test(input.toUpperCase())) {
       return { 
         allowed: false, 
         reason: `PROTOCOL_VIOLATION: FORBIDDEN_TERM [${term}]`, 

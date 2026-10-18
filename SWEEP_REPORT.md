@@ -188,3 +188,51 @@ Tests: raffleClose 6.
 - vitest 64 pass. Client and functions typecheck clean.
 - Deployed: all functions (Node 22), Firestore rules, hosting.
 - Run everything: `scratchpad runall.sh` pattern. Run each `tests/functions/*.test.mjs` with `emulators:exec --only auth,firestore,functions` in its own session (fixtures share ids).
+
+## Second pass — button-by-button audit (2026-10-18 night) — DEPLOYED
+
+Fixed:
+- **Breadloop**:
+  - The liveness timer, winner auto-advance and result watcher no longer reset on every re-render (they could stall).
+  - A failed liveness save is now reported as a failure instead of showing "passed".
+  - "Seat confirmed" is no longer hidden by the cooldown panel.
+- **Raffles**:
+  - Ticket quantity capped at 100 (the server limit).
+  - Server-side 10s seed debounce plus a client in-flight guard (a double tap made two drums).
+  - Price 0 is blocked.
+  - Odds and remaining tickets use the real ticket count.
+  - The Members count is real.
+  - Active tickets show their serial.
+  - Filter chips cover every drum type.
+  - The ticker shows each drum once.
+  - Copying a hash confirms it.
+  - Empty history clears.
+- **World Wall**:
+  - Sergeants can hide posts.
+  - My Activity queries are allowed by the rules.
+  - The draft is restored when a post is rejected.
+  - "PIT"/"DOX" match whole words only.
+  - FOLLOW THREAD and BUMP CALL removed (they did nothing).
+- **Crews**:
+  - The deed transfer works end to end. Officers (Sergeant/Admin/Mod) can receive it, and the recipient gets an ACCEPT banner.
+  - Sovereignty reads the live crew doc.
+  - A LEAVE CREW button exists.
+- **Clans**:
+  - The Raffles tab shows the clan's drums.
+  - Roster governance buttons send the clan id.
+  - Crew decks filter by crew id.
+  - Hall cards show real ticket and member counts.
+
+Known, not yet fixed (no money or data risk; cosmetic or rank-gating mismatches where the server already refuses):
+- Client rank gates differ from the server in places, so a button appears and the server says no. The server is always the authority.
+- A few dead buttons and controls:
+  - EnclaveChat BANISH
+  - clan Resurrect / CLAN_MUTE
+  - Strategy Board thread bodies
+  - My Activity ACCEPT
+  - the Embassy shows the viewer's own crew data
+- Forge visual-lab fields (motto, charter, emblem, colours) aren't saved; only the name is.
+- Crew bans set the account-wide `isBanned`, which blocks the user from all raffles.
+- settleArrears runs once per app session, so a win released mid-session banks on the next app load.
+- The login backdrop image path is missing.
+- A referral code captured with `?ref=` can stick to the next new account on the same device.

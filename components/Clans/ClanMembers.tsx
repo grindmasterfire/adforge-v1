@@ -61,6 +61,7 @@ export const ClanMembers: React.FC<ClanMembersProps> = ({
           // Stake points expire at the UTC day boundary (functions/src/stakePoints.ts)
           stake_today: data.stake_day === Math.floor(Date.now() / 86400000) ? Number(data.stake_points) || 0 : 0,
           crew_id: data.crew_id || '',
+          clan_id: data.clan_id || '', // governance buttons send this as clanId
           crew_name: data.crew_name || '',
           is_council: data.is_council === true,
           isKnight: data.isKnight === true,

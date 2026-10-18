@@ -157,7 +157,14 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
       <BreadloopLobbyHud countdown={countdown} seatCount={seatCount} />
 
       <div className="w-full flex flex-col items-center mb-6">
-        {cooldownTimeLeft ? (
+        {/* A confirmed seat wins over the cooldown panel: confirming starts the 4h
+            clock, which used to hide the curtain countdown right away */}
+        {isConfirmed ? (
+          <div className="w-full flex flex-col items-center p-4 bg-green-950/20 border border-[#1DE9B6]/10 rounded-lg text-center font-mono">
+            <div className="text-[#FFD600] font-black text-sm tracking-widest uppercase">[ SEAT CONFIRMED — CURTAIN RISES IN {countdown} ]</div>
+            <div className="text-[10px] text-white/75 uppercase tracking-widest mt-1">YOUR 4-HOUR CLOCK IS NOW RUNNING</div>
+          </div>
+        ) : cooldownTimeLeft ? (
           <div className="w-full flex flex-col items-center p-4 bg-yellow-950/20 border border-[#FFD600]/10 rounded-lg text-center font-mono">
             <div className="text-[#FFD600] font-black text-2xl tracking-wider mb-1">{cooldownTimeLeft}</div>
             <div className="text-[10px] text-white/75 uppercase tracking-widest">NEXT ELIGIBLE SESSION IN {cooldownTimeLeft}</div>
@@ -166,7 +173,7 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
           <div className="w-full flex flex-col items-center p-4 bg-red-950/20 border border-[#D32F2F]/20 rounded-lg text-center text-[#D32F2F] font-mono">
             <div className="font-black text-xs tracking-widest uppercase">DAILY LIMIT REACHED — RESETS MIDNIGHT UTC</div>
           </div>
-        ) : !isConfirmed ? (
+        ) : (
           <div className="w-full text-center">
             <button
               onClick={handleConfirmSeat}
@@ -176,11 +183,6 @@ export const BreadloopLobby: React.FC<BreadloopLobbyProps> = ({
               {isConfirming ? 'RESERVING SEAT...' : 'CONFIRM MY SEAT'}
             </button>
             <div className="text-[10px] text-white/75 uppercase tracking-widest mt-2 font-mono">ONCE CONFIRMED YOU CANNOT LEAVE THIS SESSION</div>
-          </div>
-        ) : (
-          <div className="w-full flex flex-col items-center p-4 bg-green-950/20 border border-[#1DE9B6]/10 rounded-lg text-center font-mono">
-            <div className="text-[#FFD600] font-black text-sm tracking-widest uppercase">[ SEAT CONFIRMED — CURTAIN RISES IN {countdown} ]</div>
-            <div className="text-[10px] text-white/75 uppercase tracking-widest mt-1">YOUR 4-HOUR CLOCK IS NOW RUNNING</div>
           </div>
         )}
       </div>

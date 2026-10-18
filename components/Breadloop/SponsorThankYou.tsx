@@ -30,6 +30,9 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
     { name: "ADFORGE TEST REEL", focus: "Sponsor slots open — test footage this cycle" }
   ];
 
+  // Ref: the parent re-renders every second; depending on the callback re-subscribed each time
+  const resultRef = React.useRef(onRaffleResult);
+  resultRef.current = onRaffleResult;
   useEffect(() => {
     if (!windowId) {
       setError("No active window specified.");
@@ -61,7 +64,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
           const winEntry = await getDoc(doc(db, 'users', acolyte.uid, 'transactions', `BREADLOOP_${windowId}`));
           const won = winEntry.exists();
 
-          onRaffleResult({
+          resultRef.current({
             won,
             prizeCoins: data.prize_coins ?? 0,
             potCoins: data.pot_coins ?? 0,
@@ -83,7 +86,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
       active = false;
       unsubscribe();
     };
-  }, [windowId, acolyte.uid, onRaffleResult]);
+  }, [windowId, acolyte.uid]);
 
   return (
     <div className="w-full max-w-md mx-auto flex flex-col gap-6 font-mono text-left animate-in slide-in-from-bottom-8 duration-500" id="sponsor-thankyou-node">

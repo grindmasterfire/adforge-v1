@@ -27,6 +27,7 @@ export interface TicketData {
   id: string;
   drumId: string;
   drumName: string;
+  serial?: string; // T-XXXXXXXXXX printed on the ticket (server-minted)
   status: 'ACTIVE' | 'DRAWING' | 'WIN' | 'LOSS';
   timestamp: number;
   isRoyalty?: boolean;
