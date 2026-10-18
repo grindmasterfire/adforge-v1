@@ -99,13 +99,16 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
         </div>
 
         <p className="text-sm text-white/90 leading-relaxed">
-          You watched the full Breadloop and passed the check, so you're in this round's draw. Stay on this screen — the winner is picked a few minutes after the show ends.
+          This round's sponsors thank you for watching — and as their thank-you, they've given you a <span className="text-[#FFD600] font-black">free AMOE ticket</span> into this round's draw. No purchase needed.
+        </p>
+        <p className="text-xs text-white/75 leading-relaxed">
+          Stay on this screen — the winner is picked a few minutes after the show ends.
         </p>
 
         {/* LIST OF SPONSORS */}
         <div className="flex flex-col gap-3 mt-2 border-t border-white/5 pt-4">
           <span className="text-[10px] text-white/75 uppercase font-black tracking-widest">
-            THIS ROUND'S SPONSORS
+            🥂 A TOAST TO THIS ROUND'S SPONSORS
           </span>
           {sponsors.map((sp, idx) => (
             <div key={idx} className="flex gap-4 items-start bg-white/[0.01] border border-white/5 p-3 rounded-[8px]" id={`sponsor-card-${idx}`}>
@@ -141,7 +144,7 @@ export const SponsorThankYou: React.FC<SponsorThankYouProps> = ({
           </span>
           
           <p className="text-xs text-white/90 font-semibold">
-            Results usually arrive 5–15 minutes after the show.
+            Results usually arrive within 10 minutes of the show ending.
           </p>
 
           <div className="flex gap-2 items-center justify-center my-1">

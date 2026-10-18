@@ -4,9 +4,9 @@ import { db, handleFirestoreError, OperationType } from '../../logic/firebase';
 import { getWindowId } from './getWindowId';
 
 const WINDOW_MS = 10 * 60 * 1000;
-// How long after curtain a seat holder may still start the show. Must stay
-// below SHOW_GRACE_MS in functions/src/breadloopClose.ts (5 min) so the
-// server never draws the window while a viewer is mid-show.
+// How long after curtain a seat holder may still start the show. Their
+// liveness check then lands ~2 min into the show; breadloopRecord.ts accepts it
+// up to 330s after curtain and breadloopClose.ts draws at 6 min.
 export const CLIENT_SHOW_GRACE_MS = 3 * 60 * 1000;
 
 export type BreadloopCurtain =

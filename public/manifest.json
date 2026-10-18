@@ -4,7 +4,7 @@
   "description": "The co-op earning platform where members own the machine. Watch. Earn. Raffle. Win.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0A0A0F",
   "theme_color": "#101014",
   "icons": [

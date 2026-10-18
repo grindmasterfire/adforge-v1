@@ -15,6 +15,7 @@ import Clans from './components/Clans';
 import Worldwall from './components/Worldwall';
 import Atmosphere from './components/shared/Atmosphere';
 import { BreadloopCurtainBanner } from './components/shared/BreadloopCurtainBanner';
+import { PortraitGuard } from './components/shared/PortraitGuard';
 
 const App: React.FC = () => {
   const { view, loading } = useBrain();
@@ -97,6 +98,7 @@ const App: React.FC = () => {
       )}
 
       <BreadloopCurtainBanner />
+      <PortraitGuard />
 
       <div className="flex-1 overflow-hidden relative z-10">
         {isDashboard ? <MainNav /> : (

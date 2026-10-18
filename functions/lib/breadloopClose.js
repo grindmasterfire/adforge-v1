@@ -27,8 +27,9 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
     // window_end is curtain time — the show (75s theater + liveness) runs AFTER it.
     // Drawing at window_end closed every window before any seat could pass
     // liveness, so no one was ever eligible. Wait out a grace period first;
-    // the client stops launching shows at 3 min (CLIENT_SHOW_GRACE_MS).
-    const SHOW_GRACE_MS = 5 * 60 * 1000;
+    // the client stops launching shows at 3 min (CLIENT_SHOW_GRACE_MS) and the
+    // last liveness check is accepted at 330s (breadloopRecord.ts).
+    const SHOW_GRACE_MS = 6 * 60 * 1000;
     const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - SHOW_GRACE_MS);
     // Find all OPEN windows whose show grace period has fully elapsed
     const expiredWindows = await db

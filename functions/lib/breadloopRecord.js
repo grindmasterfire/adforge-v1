@@ -40,10 +40,10 @@ exports.recordLivenessPassed = (0, https_1.onCall)(async (request) => {
     if (seatSnap.data()?.liveness_passed === true) {
         return { ok: true };
     }
-    // The check appears ~30s into the show, which starts at window_end (curtain).
-    // Reject calls before the show could have reached it, or past 4.5 min: the
-    // client may launch the show up to 3 min late (CLIENT_SHOW_GRACE_MS), the check
-    // lands ~30-45s later, and closeBreadloopWindow draws at 5 min.
+    // The check opens slot 3 of 5 (120s into the 5 x 60s show), which starts at
+    // window_end (curtain). Accept 90s-330s after curtain (30s slack for phone clock skew): the client may launch
+    // the show up to 3 min late (CLIENT_SHOW_GRACE_MS), the check lands 120s into
+    // it plus up to 15s to answer, and closeBreadloopWindow draws at 6 min.
     const windowSnap = await db.collection('breadloop_windows').doc(windowId).get();
     const windowData = windowSnap.data();
     const curtainMs = windowData?.window_end?.toMillis ? windowData.window_end.toMillis() : 0;
@@ -51,7 +51,7 @@ exports.recordLivenessPassed = (0, https_1.onCall)(async (request) => {
     if (!curtainMs || windowData?.status !== 'OPEN') {
         throw new https_1.HttpsError('failed-precondition', 'This Breadloop is not running.');
     }
-    if (sinceCurtain < 25 * 1000 || sinceCurtain > 270 * 1000) {
+    if (sinceCurtain < 90 * 1000 || sinceCurtain > 330 * 1000) {
         throw new https_1.HttpsError('failed-precondition', 'Liveness check is outside the show window.');
     }
     // Mark liveness as passed — required for raffle eligibility

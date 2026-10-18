@@ -4,8 +4,10 @@
  * Updated: Real <video> playback moved to AdVideoPlayer.tsx — this file is now
  * the orchestrator (sponsor overlay cycling, liveness handoff, exit control).
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdVideoPlayer } from './AdVideoPlayer';
+import { SEGMENT_SECONDS } from './theaterConfig';
+import { useIsLandscape } from '../shared/useIsLandscape';
 
 interface Ad {
   id: number;
@@ -13,8 +15,6 @@ interface Ad {
   desc: string;
   theme: string;
 }
-
-const SEGMENT_SECONDS = 15; // must match AdVideoPlayer's own segment length
 
 interface AdTheaterProps {
   windowId: string | null;
@@ -66,13 +66,25 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
     onLivenessTrigger();
   };
 
+  const isLandscape = useIsLandscape();
+  // Flags the theater as on-screen so the app-wide portrait guard lets it rotate
+  useEffect(() => {
+    document.body.dataset.theater = 'on';
+    return () => { delete document.body.dataset.theater; };
+  }, []);
+
   const currentAd = ads[currentAdIndex];
-  const secLeft = Math.max(1, Math.ceil(SEGMENT_SECONDS * (1 - progress)));
+  const secLeftTotal = Math.max(1, Math.ceil(SEGMENT_SECONDS * (1 - progress)));
+  const secLeft = `${Math.floor(secLeftTotal / 60)}:${String(secLeftTotal % 60).padStart(2, '0')}`;
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col gap-6 font-mono text-left" id="ad-theater-node">
-      {/* VIRTUAL REWARDED SCREEN */}
-      <div className={`border border-white/10 bg-gradient-to-b ${currentAd.theme} rounded-[16px] overflow-hidden shadow-2xl relative flex flex-col min-h-[380px] p-6 justify-between`}>
+    <div className={isLandscape
+      ? 'fixed inset-0 z-40 bg-black flex flex-col font-mono text-left'
+      : 'w-full max-w-xl mx-auto flex flex-col gap-6 font-mono text-left'} id="ad-theater-node">
+      {/* VIRTUAL REWARDED SCREEN — fills the whole screen when the phone is sideways */}
+      <div className={isLandscape
+        ? 'relative flex-1 flex flex-col justify-between p-6 overflow-hidden'
+        : `border border-white/10 bg-gradient-to-b ${currentAd.theme} rounded-[16px] overflow-hidden shadow-2xl relative flex flex-col min-h-[380px] p-6 justify-between`}>
         <AdVideoPlayer
           paused={awaitingLiveness && !livenessPassed}
           onSegmentChange={handleSegmentChange}
@@ -93,15 +105,13 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
           </span>
         </div>
 
-        {/* SPONSOR CONTENT (BODY) */}
-        <div className="relative z-10 my-auto flex flex-col gap-3 text-center py-8 bg-black/50 rounded-[12px] p-4">
-          <span className="text-[10px] text-white/65 uppercase tracking-[0.4em] font-extrabold">
-            PRESENTED BY // {currentAd.sponsor}
+        {/* SPONSOR TAG — small, so the video itself is what the viewer sees */}
+        <div className="relative z-10 self-start mt-3 px-3 py-1.5 rounded-[8px] bg-black/60 border border-white/10">
+          <span className="text-[10px] text-white/80 uppercase tracking-[0.2em] font-black">
+            {currentAd.sponsor} · {currentAd.desc}
           </span>
-          <h1 className="text-2xl font-black text-white px-4 leading-normal uppercase tracking-wide">
-            {currentAd.desc}
-          </h1>
         </div>
+        <div className="flex-1" />
 
         {/* BOTTOM HUD / TIMERS */}
         <div className="relative z-10 flex flex-col gap-3 border-t border-white/5 pt-4 bg-black/40 -m-6 mt-0 p-6 rounded-b-[16px]">
@@ -113,14 +123,14 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
           </div>
           <div className="flex justify-end items-center text-[10px]">
             <div className="bg-black/60 border border-white/10 px-3 py-1.5 rounded-[6px]">
-              <span className="text-white/80 font-bold text-xs">{secLeft}s REMAINING</span>
+              <span className="text-white/80 font-bold text-xs">{secLeft} REMAINING</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* QUICK DESTRUCT BUTTONS */}
-      <div className="flex justify-between items-center px-2">
+      <div className={isLandscape ? 'absolute top-24 left-6 z-20' : 'flex justify-between items-center px-2'}>
         <button
           onClick={onExitSession}
           className="text-[10px] text-white/65 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent border border-white/10 px-4 py-2 rounded"
