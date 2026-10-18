@@ -1,4 +1,5 @@
 import React from 'react';
+import { canCrewAction, canBestow } from '../../logic/crewPermissions';
 import { ScoredMember } from './VanguardCarousel';
 import { ROLE_WEIGHTS } from '../../logic/physics';
 
@@ -7,6 +8,7 @@ interface MemberStripProps {
   viewerWeight: number;
   viewerUid: string;
   isKing: boolean;
+  viewer?: { role?: string; isKnight?: boolean }; // real rank, for the server-matching gates
   onMatrixAction: (targetUid: string, action: string, payload?: any) => void;
 }
 
@@ -16,7 +18,7 @@ interface MemberStripProps {
  * Visual: Erosion Active pulse for 31-day inactive nodes.
  */
 export const MemberStrip: React.FC<MemberStripProps> = ({ 
-  member, viewerWeight, viewerUid, isKing, onMatrixAction 
+  member, viewerWeight, viewerUid, isKing, viewer, onMatrixAction 
 }) => {
   const isTargetInactive = member.inactiveDays >= 31;
   const isTargetKing = member.weight === ROLE_WEIGHTS.Founder;
@@ -26,14 +28,16 @@ export const MemberStrip: React.FC<MemberStripProps> = ({
   const isMuteImmune = (isTargetSergeant || isTargetBaron) && !isTargetInactive;
   const isHardenedImmune = (isTargetSergeant || isTargetKing) && !isTargetInactive;
 
-  const canSummon = (viewerWeight >= ROLE_WEIGHTS.Mod) && (member.weight < ROLE_WEIGHTS.Mod) && member.uid !== viewerUid;
-  const canBoot = !isTargetKing && member.uid !== viewerUid && (
-    (viewerWeight === ROLE_WEIGHTS.Admin && member.weight === ROLE_WEIGHTS.Acolyte) || 
-    (viewerWeight === ROLE_WEIGHTS.Founder && (member.weight < ROLE_WEIGHTS.Sergeant || isTargetInactive))
-  );
-  const canBan = (viewerWeight === ROLE_WEIGHTS.Founder) && !isTargetKing && member.uid !== viewerUid && (member.weight < ROLE_WEIGHTS.Sergeant || isTargetInactive);
-  const canMute = (viewerWeight >= ROLE_WEIGHTS.Mod || viewerWeight === ROLE_WEIGHTS.Knight) && member.uid !== viewerUid && (isTargetKing || !isMuteImmune);
-  const canStripRank = (viewerWeight === ROLE_WEIGHTS.Founder) && ['Sergeant', 'Admin', 'Mod'].includes(member.role);
+  // Same law the server applies (logic/crewPermissions.ts mirrors crewModAction/bestowRank),
+  // so every button shown here is one the server will accept
+  const me = viewer || { role: isKing ? 'Founder' : undefined };
+  const notSelf = member.uid !== viewerUid;
+  const canSummon = notSelf && canCrewAction(me, member, 'SUMMONS');
+  const canBoot = notSelf && canCrewAction(me, member, 'BOOT');
+  const canBan = notSelf && canCrewAction(me, member, 'BAN');
+  const canMute = notSelf && canCrewAction(me, member, member.isMuted ? 'UNMUTE' : 'MUTE');
+  const canStripRank = notSelf && ['Sergeant', 'Admin', 'Mod'].includes(member.role) && canBestow(me, member, 'Acolyte');
+  const bestowable = notSelf ? (['Mod', 'Admin', 'Sergeant'] as const).filter(r => canBestow(me, member, r)) : [];
 
   let rankColor = "text-white/60";
   if (isTargetKing) rankColor = "text-[#FFD700]";
@@ -76,15 +80,11 @@ export const MemberStrip: React.FC<MemberStripProps> = ({
        <div className="flex flex-wrap items-center gap-2 justify-start w-full border-t border-white/5 pt-2.5">
           {!member.isBooted ? (
             <>
-              {isKing && member.uid !== viewerUid && (
+              {(bestowable.length > 0 || canStripRank || canBan) && (
                 <div className="flex flex-wrap gap-1.5">
-                  {member.role === 'Acolyte' && (
-                    <>
-                      <button onClick={() => onMatrixAction(member.uid, 'BESTOW_RANK', { newRole: 'Mod' })} className="border border-[#FF5E00] text-[#FF5E00] px-2 py-1 rounded-[4px] text-[8px] font-black hover:bg-[#FF5E00] hover:text-white transition-all uppercase shadow">BESTOW MOD</button>
-                      <button onClick={() => onMatrixAction(member.uid, 'BESTOW_RANK', { newRole: 'Admin' })} className="border border-[#FFD700] text-[#FFD700] px-2 py-1 rounded-[4px] text-[8px] font-black hover:bg-[#FFD700] hover:text-black transition-all uppercase shadow">BESTOW ADMIN</button>
-                      <button onClick={() => onMatrixAction(member.uid, 'BESTOW_RANK', { newRole: 'Sergeant' })} className="border border-[#D32F2F] text-[#D32F2F] px-2 py-1 rounded-[4px] text-[8px] font-black hover:bg-[#D32F2F] hover:text-white transition-all uppercase shadow">BESTOW SERG</button>
-                    </>
-                  )}
+                  {bestowable.map(r => (
+                    <button key={r} onClick={() => onMatrixAction(member.uid, 'BESTOW_RANK', { newRole: r })} className="border border-[#FF5E00] text-[#FF5E00] px-2 py-1 rounded-[4px] text-[8px] font-black hover:bg-[#FF5E00] hover:text-white transition-all uppercase shadow">BESTOW {r === 'Sergeant' ? 'SERG' : r.toUpperCase()}</button>
+                  ))}
                   {canStripRank && (
                     <button onClick={() => onMatrixAction(member.uid, 'BESTOW_RANK', { newRole: 'Acolyte' })} className="text-[#D32F2F] text-[8px] font-black uppercase border border-[#D32F2F]/40 px-2 py-1 rounded hover:bg-[#D32F2F] hover:text-white">STRIP RANK</button>
                   )}
