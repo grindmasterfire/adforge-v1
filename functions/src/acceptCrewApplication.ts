@@ -81,6 +81,9 @@ export const acceptCrewApplication = onCall(async (request) => {
     const applicantSnap = await tx.get(applicantRef);
     if (!applicantSnap.exists) throw new HttpsError('not-found', 'Applicant profile not found.');
     if (applicantSnap.data()?.crew_id) throw new HttpsError('failed-precondition', 'Applicant is already in a crew.');
+    if ((applicantSnap.data()?.banned_from_crews || []).includes(crewId)) {
+      throw new HttpsError('permission-denied', 'This applicant was banned from your crew.');
+    }
 
     tx.update(applicantRef, {
       crew_id: crewId,

@@ -17,8 +17,13 @@ const Login: React.FC = () => {
     try {
       await loginWithGoogle();
       setView(ViewState.MAINNAV);
-    } catch (_error) {
-      // Login errors surface via Firebase UI — no console leak
+    } catch (error: any) {
+      // A closed or blocked Google window used to fail silently
+      if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
+        window.alert(error?.code === 'auth/popup-blocked'
+          ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.'
+          : 'Sign-in failed. Check your connection and try again.');
+      }
     }
   };
 
