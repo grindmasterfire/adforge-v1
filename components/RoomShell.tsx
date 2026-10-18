@@ -33,7 +33,7 @@ const RoomShell: React.FC<RoomShellProps> = ({ title, children }) => {
       </header>
 
       {/* Mobile-only layout optimization: removed md:px-4 responsive padding block to enforce mobile-first standard padding spacing */}
-      <main className="flex-1 overflow-y-auto px-1 pb-4 relative z-10 scroll-smooth [&::-webkit-scrollbar]:hidden scrollbar-none" style={{ scrollbarWidth: 'none' }}> {/* Scrollbar Hidden — Sprint 12 Day 2 */}
+      <main className="flex-1 overflow-y-auto px-1 pb-4 relative scroll-smooth [&::-webkit-scrollbar]:hidden scrollbar-none" style={{ scrollbarWidth: 'none' }}> {/* Scrollbar Hidden — Sprint 12 Day 2 */}
         {children ? (
           <div className="w-full flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500 pt-8 print:hidden">
             {/* Mobile-first refinement: Removed desktop width constraints to avoid nested max-width limits and prevent child element clipping */}

@@ -79,7 +79,7 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
 
   return (
     <div className={isLandscape
-      ? 'fixed inset-0 z-40 bg-black flex flex-col font-mono text-left'
+      ? 'fixed inset-0 z-[7000] bg-black flex flex-col font-mono text-left'
       : 'w-full max-w-xl mx-auto flex flex-col gap-6 font-mono text-left'} id="ad-theater-node">
       {/* VIRTUAL REWARDED SCREEN — fills the whole screen when the phone is sideways */}
       <div className={isLandscape

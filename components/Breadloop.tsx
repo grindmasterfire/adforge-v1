@@ -174,7 +174,7 @@ const Breadloop: React.FC = () => {
             )}
 
             {stage === 'LIVENESS' && (
-              <div className="fixed inset-0 z-50 bg-[#0A0A0F]/95 overflow-y-auto flex items-center justify-center p-4">
+              <div className="fixed inset-0 z-[7500] bg-[#0A0A0F]/95 overflow-y-auto flex items-center justify-center p-4">
                 <LivenessGauntlet
                   windowId={activeWindowId}
                   onSuccess={handleLivenessSuccess}

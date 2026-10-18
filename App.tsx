@@ -100,7 +100,8 @@ const App: React.FC = () => {
       <BreadloopCurtainBanner />
       <PortraitGuard />
 
-      <div className="flex-1 overflow-hidden relative z-10">
+      {/* No z-index here: it would trap every full-screen modal below the banner */}
+      <div className="flex-1 overflow-hidden relative">
         {isDashboard ? <MainNav /> : (
           <div className="h-full w-full">
             {view === ViewState.WALLETANDPROFILE && <WalletAndProfile />}
