@@ -7,7 +7,9 @@ if (admin.apps.length === 0) {
 
 /**
  * forgeNewCrew callable function
- * Purpose: Server-side atomic crew forging with server-side wallet deduction.
+ * Purpose: Server-side crew forging. Gated on power, not coins: the founder
+ * needs 20,000 power + 5,000 per crew they forged before (matches CrewForge.tsx).
+ * Power is a threshold, not spent, and no coins are charged.
  */
 export const forgeNewCrew = onCall(async (request) => {
   if (!request.auth) {
@@ -25,10 +27,9 @@ export const forgeNewCrew = onCall(async (request) => {
   const db = admin.firestore();
   const userRef = db.collection('users').doc(callerUid);
   const crewRef = db.collection('crews').doc();
-  const transactionRef = userRef.collection('transactions').doc();
 
-  // Transaction, not batch: balance check and debit must be atomic, or two
-  // concurrent calls could both pass the check and overdraw the wallet.
+  // Transaction: the already-in-a-crew check and the crew_id write must be
+  // atomic, or two concurrent calls could forge two crews for one founder.
   await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) {
@@ -38,14 +39,13 @@ export const forgeNewCrew = onCall(async (request) => {
     if (userData.crew_id) {
       throw new HttpsError('failed-precondition', 'You are already in a crew.');
     }
-    const walletBalance = userData.wallet_balance || 0;
     const crewsForgedTotal = userData.crews_forged_total || 0;
     const power = Math.max(0, Math.floor(userData.power || 0));
-    const forgeCost = Math.floor(20000 + (crewsForgedTotal * 5000));
-    if (walletBalance < forgeCost) {
+    const requiredPower = 20000 + (crewsForgedTotal * 5000);
+    if (power < requiredPower) {
       throw new HttpsError(
         'failed-precondition',
-        `PROTOCOL_VIOLATION: INSUFFICIENT_LIQUIDITY (${walletBalance}/${forgeCost})`
+        `INSUFFICIENT_POWER (${power.toLocaleString()}/${requiredPower.toLocaleString()})`
       );
     }
 
@@ -65,16 +65,7 @@ export const forgeNewCrew = onCall(async (request) => {
     tx.update(userRef, {
       crew_id: crewRef.id,
       role: 'Founder',
-      crews_forged_total: admin.firestore.FieldValue.increment(1),
-      wallet_balance: admin.firestore.FieldValue.increment(-forgeCost)
-    });
-    tx.set(transactionRef, {
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      type: 'SYSTEM',
-      delta: -forgeCost,
-      message: `[CREW_FORGE] - CREW FORGED: ${trimmedName}`,
-      ledger_impact: 'WALLET',
-      settled: true
+      crews_forged_total: admin.firestore.FieldValue.increment(1)
     });
   });
 
