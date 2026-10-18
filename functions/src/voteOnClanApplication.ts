@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { CLAN_QUORUM } from './clanSever';
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -66,9 +67,12 @@ export const voteOnClanApplication = onCall(async (request) => {
 
     tx.update(appRef, { voter_uids: [...voterUids, uid], votes_for: votesFor, votes_against: votesAgainst, status });
     if (newMembers) {
+      const docked = activeCrews.size + 1;
       tx.update(clanRef, {
         member_crews: admin.firestore.FieldValue.arrayUnion(app.crew_id),
-        activeCrews: admin.firestore.FieldValue.increment(1)
+        activeCrews: docked,
+        // Charter: reaching 4 crews arms the integrity floor; a 4th dock clears a running warning
+        ...(docked >= CLAN_QUORUM ? { reached_quorum: true, integrity_warning_at: null } : {})
       });
       tx.update(db.collection('crews').doc(app.crew_id), { clan_id: clanId });
       newMembers.docs.forEach(m => tx.update(m.ref, { clan_id: clanId }));

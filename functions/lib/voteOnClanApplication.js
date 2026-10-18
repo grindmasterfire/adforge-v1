@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.voteOnClanApplication = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const clanSever_1 = require("./clanSever");
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
@@ -61,9 +62,12 @@ exports.voteOnClanApplication = (0, https_1.onCall)(async (request) => {
         }
         tx.update(appRef, { voter_uids: [...voterUids, uid], votes_for: votesFor, votes_against: votesAgainst, status });
         if (newMembers) {
+            const docked = activeCrews.size + 1;
             tx.update(clanRef, {
                 member_crews: admin.firestore.FieldValue.arrayUnion(app.crew_id),
-                activeCrews: admin.firestore.FieldValue.increment(1)
+                activeCrews: docked,
+                // Charter: reaching 4 crews arms the integrity floor; a 4th dock clears a running warning
+                ...(docked >= clanSever_1.CLAN_QUORUM ? { reached_quorum: true, integrity_warning_at: null } : {})
             });
             tx.update(db.collection('crews').doc(app.crew_id), { clan_id: clanId });
             newMembers.docs.forEach(m => tx.update(m.ref, { clan_id: clanId }));

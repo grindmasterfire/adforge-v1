@@ -31,7 +31,10 @@ __exportStar(require("./littleGem"), exports); // littleGemHotline
 __exportStar(require("./gembot"), exports); // gembotWorldWall
 __exportStar(require("./offerwallMilestone"), exports);
 __exportStar(require("./clanGovernance"), exports); // clanBestowRank, clanBootMember, clanMuteMember
-__exportStar(require("./clanAlliance"), exports); // clanExecuteSeal, clanInitiateDissolution
+__exportStar(require("./clanVoteDissolution"), exports); // clanVoteDissolution
+__exportStar(require("./clanWithdrawCrew"), exports); // clanWithdrawCrew
+__exportStar(require("./clanIntegritySweep"), exports); // clanIntegritySweep
+__exportStar(require("./clanDeedAction"), exports); // clanDeedAction
 __exportStar(require("./forgeNewCrew"), exports); // forgeNewCrew
 __exportStar(require("./adgemPostback"), exports); // adgemPostback
 __exportStar(require("./gembotCyberSentinel"), exports); // gembotCyberSentinel
