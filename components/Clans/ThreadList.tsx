@@ -5,6 +5,7 @@ export interface EnclaveThread {
   classification: 'TOP_SECRET' | 'ALLIANCE_INTEL' | 'UNIT_AUDIT';
   origin_unit: string;
   title: string;
+  body?: string; // opening message of the thread
   author: string;
   timestamp: string;
   replies: number;
@@ -82,6 +83,7 @@ export const ThreadList: React.FC<ThreadListProps> = ({ threads, onSelectThread 
               <h5 className="text-[11px] font-black text-white group-hover:text-[#FFD600] transition-colors uppercase tracking-wider leading-relaxed break-words">
                 {t.title}
               </h5>
+              {t.body && <p className="text-[10px] text-white/75 normal-case leading-relaxed break-words mt-1">{t.body}</p>}
             </div>
 
             {/* Metadata Section - Stacked for narrow screen breathing room */}

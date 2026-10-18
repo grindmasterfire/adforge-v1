@@ -58,6 +58,7 @@ const EnclaveBoard: React.FC = () => {
           id: docSnap.id,
           category: data.category || 'INTEL_LOG',
           title: data.title || 'UNTITLED_THREAD',
+          body: data.body || '',
           author: data.author || 'ANONYMOUS',
           hash: data.hash || 'UNKNOWN',
           timestamp: timeStr,

@@ -82,6 +82,7 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
           classification: data.classification || 'ALLIANCE_INTEL',
           origin_unit: data.origin_unit || 'UNALIGNED',
           title: data.title || 'UNTITLED LEDGER THREAD',
+          body: data.body || '',
           author: data.author || 'ANONYMOUS',
           timestamp: timeStr,
           replies: typeof data.replies === 'number' ? data.replies : 1
@@ -120,6 +121,7 @@ const EnclaveBoard: React.FC<EnclaveBoardProps> = ({ clanId }) => {
     try {
       await addDoc(collection(db, 'clans', clanId, 'enclave_threads'), {
         title: title.toUpperCase(),
+        body: initialMsg.slice(0, 2000), // the opening message used to be thrown away
         classification,
         origin_unit: acolyte?.crew_name || 'UNALIGNED',
         author: acolyte?.alias || 'ME',
