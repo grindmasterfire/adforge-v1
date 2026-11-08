@@ -5,7 +5,7 @@ import { useBrain } from '../../logic/brainfile';
 
 interface SeederForgeProps { // Inline comment: Interface contract defining props for the SeederForge component
   onClose: () => void; // Inline comment: Callback trigger to close modal
-  onExecute: (name: string, price: number, type: RaffleType, stake: number) => void; // Inline comment: Seeding transaction executor
+  onExecute: (name: string, price: number, type: RaffleType, stake: number) => void; // Seeding transaction executor — stake is the TOTAL coins (ticket count x ticket price), charged to the wallet and seeded into the pot
   forcedType?: RaffleType; // Inline comment: Optional forcedType prop to lock/default specific drum types
   allowedTypes?: RaffleType[];
 } // Inline comment: End of props interface definition
@@ -13,8 +13,9 @@ interface SeederForgeProps { // Inline comment: Interface contract defining prop
 /**
  * SEEDER_FORGE - THE INITIATION
  * Dedicated modal for forging new drums.
- * Price Law: 1 - 1,000 Coins.
- * Stake Law: 1 - 1,000 Coins (the seeder's opening contribution to the pot).
+ * Price Law: 1 - 1,000 Coins per ticket.
+ * Ticket Law: buy as many tickets as your wallet allows; total = count x price.
+ * The server issues one ticket per ticket bought (raffleSeed.ts).
  */
 // Shared 1-1,000 coin bounds (server enforces them in functions/src/raffleLimits.ts)
 
@@ -22,15 +23,20 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
   const { acolyte } = useBrain(); // Inline comment: Hook query to retrieve the active acolyte balance context
   const [name, setName] = useState(''); // Inline comment: Dynamic text tracking drum moniker
   const [price, setPrice] = useState<string>(''); // Inline comment: Dynamic text tracking ticket cost
-  const [stake, setStake] = useState<string>(''); // Inline comment: Dynamic text tracking opening purchase size
+  const [ticketCount, setTicketCount] = useState<string>(''); // Number of tickets to buy — as many as the wallet allows
   const [type, setType] = useState<RaffleType>(forcedType ?? (allowedTypes && allowedTypes.length > 0 ? allowedTypes[0] : 'CAPPED')); // 'CAPPED' is the valid default — 'DAILY_CAPPED' does not exist in RaffleType union
 
-  const stakeNum = parseInt(stake) || 0;
-  const isStakeBelowMin = stake !== '' && stakeNum < SEED_STAKE_MIN;
+  const countNum = parseInt(ticketCount) || 0;
+  const priceNum = parseInt(price) || 0;
+  const totalCost = countNum * priceNum;
+  const walletBalance = acolyte?.wallet_balance || 0;
+  const isOverWallet = totalCost > walletBalance;
+  const isOverStakeMax = totalCost > SEED_STAKE_MAX;
+  const isValid = name.trim() !== '' && priceNum >= 1 && countNum >= 1 && totalCost >= SEED_STAKE_MIN && !isOverWallet && !isOverStakeMax;
 
   const handleExecute = () => { // Inline comment: Modal validation completion trigger
-    if (!name.trim() || price === '' || stake === '' || isStakeBelowMin || (parseInt(price) || 0) < 1) return; // Inline comment: Protect against empty values and under-minimum stake
-    onExecute(name.toUpperCase(), parseInt(price) || 0, type, parseInt(stake) || 0); // Inline comment: Forward parameters to the execution handler
+    if (!isValid) return; // Protect against empty values, under-minimum total, and over-wallet / over-ceiling totals
+    onExecute(name.toUpperCase(), priceNum, type, totalCost); // Forward parameters — stake is the total coins (count x price)
   }; // Inline comment: End of execution function
 
   // Sprint 14: Mobile clipping & scrollbar hiding fix - top alignment, vertical padding, no-scrollbar, and input polish
@@ -95,36 +101,45 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
             />
           </div>
 
-          {/* OPENING STAKE */}
+          {/* NUMBER OF TICKETS */}
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-baseline">
-              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-              <span className="text-[9px] text-white/65 uppercase tracking-widest font-mono">1–1,000 coins</span>
+              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">NUMBER OF TICKETS</label>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest font-mono">Wallet: {walletBalance.toLocaleString()} coins</span>
             </div>
             <input
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              value={stake}
+              value={ticketCount}
               onChange={(e) => {
                 const val = e.target.value.replace(/[^0-9]/g, '');
-                setStake((parseInt(val) || 0) > SEED_STAKE_MAX ? String(SEED_STAKE_MAX) : val);
+                const num = parseInt(val) || 0;
+                // Cap the count so the total (count x price) never exceeds the server stake ceiling,
+                // and so the ticket batch stays inside the Firestore transaction write limit (400)
+                const maxByStake = priceNum > 0 ? Math.floor(SEED_STAKE_MAX / priceNum) : 999;
+                const maxCount = Math.min(maxByStake, 400);
+                setTicketCount(num > maxCount ? String(maxCount) : val);
               }}
               placeholder=""
               className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-[#FFD700] outline-none focus:border-[#FFD700] shadow-inner font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none placeholder:text-white/60"
             />
-            {isStakeBelowMin && (
+            {isOverWallet && (
               <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
-                Stake must be at least {SEED_STAKE_MIN} coin.
+                Total exceeds your wallet balance.
               </div>
             )}
-            {price !== '' && stake !== '' && (parseInt(price) || 0) > 0 && (parseInt(stake) || 0) > 0 && (
+            {isOverStakeMax && (
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
+                Total cannot exceed {SEED_STAKE_MAX.toLocaleString()} coins.
+              </div>
+            )}
+            {price !== '' && ticketCount !== '' && priceNum > 0 && countNum > 0 && (
               <div 
                 className="text-[10px] font-mono uppercase tracking-wider text-right animate-in fade-in duration-200"
-                style={{ color: stakeNum > (acolyte?.wallet_balance || 0) ? '#D32F2F' : '#FAFAFA' }}
+                style={{ color: isOverWallet || isOverStakeMax ? '#D32F2F' : '#FAFAFA' }}
               >
-                {/* Matches the server: the stake is charged as coins and buys your first ticket */}
-                You pay {stakeNum.toLocaleString()} coins · pot starts at {stakeNum.toLocaleString()} · you hold ticket #1
+                {countNum.toLocaleString()} tickets × {priceNum.toLocaleString()} coins = {totalCost.toLocaleString()} coins
               </div>
             )}
           </div>
@@ -132,7 +147,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
 
         <button
           onClick={handleExecute}
-          disabled={!name.trim() || price === '' || stake === '' || isStakeBelowMin || (parseInt(price) || 0) < 1}
+          disabled={!isValid}
           className="bg-[#FFD600] hover:bg-white text-black py-6 rounded-[8px] font-black uppercase text-xs tracking-[0.6em] transition-all shadow-2xl active:scale-95 disabled:opacity-20 disabled:grayscale border-b-4 border-[#B8860B]"
         >
           START DRUM
@@ -143,7 +158,7 @@ export const SeederForge: React.FC<SeederForgeProps> = ({ onClose, onExecute, fo
             What Seeding Means
           </h4>
           <p className="text-[10px] leading-relaxed text-white/70">
-            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, anywhere from 1 to 1,000 coins — small enough that even leftover coins can start a drum.
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you pick a ticket price and buy as many tickets as your wallet allows — the total comes straight out of your purse, and every ticket you buy is yours in the drum.
           </p>
           <p className="text-[10px] leading-relaxed text-white/70 mt-3">
             Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same 75/15/10 split as any other. You just happen to be the only entrant, so you get back what the math says you get back. The raffle cult continues either way.
