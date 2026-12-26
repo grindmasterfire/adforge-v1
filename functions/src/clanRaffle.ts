@@ -79,6 +79,16 @@ export const seedClanRaffle = onCall(async (request) => {
 
   const floorStake = stake;
 
+  // The seeder buys floorStake / price tickets — as many as the stake covers.
+  // The client sends stake = ticket count x price, so this divides out exactly.
+  const ticketCount = Math.floor(floorStake / price);
+  // Firestore transactions cap at 500 writes; the seed already uses 4, so
+  // cap the ticket batch well inside the limit.
+  const MAX_SEED_TICKETS = 400;
+  if (ticketCount < 1 || ticketCount > MAX_SEED_TICKETS) {
+    throw new HttpsError('invalid-argument', `Ticket count must be between 1 and ${MAX_SEED_TICKETS}.`);
+  }
+
   let durationMs = 24 * 60 * 60 * 1000;
   if (type === 'COMMON_ALLIANCE_DRUM' || type === 'ROYALTY_ALLIANCE_DRUM') {
     durationMs = 31 * 24 * 60 * 60 * 1000; // 744 hours
@@ -120,8 +130,8 @@ export const seedClanRaffle = onCall(async (request) => {
     expiry: endTimeMs,
     pot: floorStake,
     pool: floorStake,
-    ticket_count: 1,
-    ticketCount: 1,
+    ticket_count: ticketCount,
+    ticketCount: ticketCount,
     memberCount: 1,
     isRoyalty: type === 'ROYALTY_ALLIANCE_DRUM',
     mirror_type: type,
@@ -130,22 +140,25 @@ export const seedClanRaffle = onCall(async (request) => {
 
   // Seeder already counts as member #1; this lock tells joinRaffle not to count them again
   batch.set(raffleRef.collection('purchase_locks').doc(uid), { last_attempt_at: 0 });
-  const ticketId = raffleRef.collection('tickets').doc().id;
-  const ticketSerial = generateTicketSerial();
-  batch.set(raffleRef.collection('tickets').doc(ticketId), {
-    uid,
-    serial: ticketSerial,
-    purchased_at: nowMs,
-    status: 'ACTIVE',
-    timestamp: FieldValue.serverTimestamp()
-  });
+  // Write the seeder's tickets — one document per ticket bought
+  for (let i = 0; i < ticketCount; i++) {
+    const ticketId = raffleRef.collection('tickets').doc().id;
+    const ticketSerial = generateTicketSerial();
+    batch.set(raffleRef.collection('tickets').doc(ticketId), {
+      uid,
+      serial: ticketSerial,
+      purchased_at: nowMs,
+      status: 'ACTIVE',
+      timestamp: FieldValue.serverTimestamp()
+    });
+  }
 
   const transactionRef = userRef.collection('transactions').doc();
   batch.set(transactionRef, {
     timestamp: FieldValue.serverTimestamp(),
     type: 'RAFFLE_SEED',
     delta: -floorStake,
-    message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${floorStake} stake`,
+    message: `RAFFLE_SEED: Seeded alliance drum "${name}" with ${ticketCount} ticket(s) for ${floorStake} stake`,
     ledger_impact: 'WALLET',
     settled: true
   });

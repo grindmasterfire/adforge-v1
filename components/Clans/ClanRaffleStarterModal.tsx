@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { handleClanSeedRaffle } from './clanRaffleActions';
 import { TICKET_PRICE_MIN, TICKET_PRICE_MAX, SEED_STAKE_MIN, SEED_STAKE_MAX, ROYALTY_PRICE_MAX, ROYALTY_STAKE_MAX } from '../Raffles/raffleLimits';
+import { useBrain } from '../../logic/brainfile';
 
 interface ClanRaffleStarterModalProps {
   onClose: () => void;
@@ -20,17 +21,18 @@ interface ClanRaffleStarterModalProps {
  * - Padding of `p-6` keeps the interior clear of frame edges while preserving content width.
  */
 export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ onClose, viewerWeight }) => {
+  const { acolyte } = useBrain();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [starterData, setStarterData] = useState<{
     name: string;
     price: string;
-    stake: string;
+    ticketCount: string;
     type: string;
   }>({ 
     name: '', 
     price: '', 
-    stake: '', 
+    ticketCount: '', 
     type: 'COMMON_ALLIANCE_DRUM' 
   });
 
@@ -38,6 +40,16 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
   const isRoyaltyDrum = starterData.type === 'ROYALTY_ALLIANCE_DRUM';
   const priceMax = isRoyaltyDrum ? ROYALTY_PRICE_MAX : TICKET_PRICE_MAX;
   const stakeMax = isRoyaltyDrum ? ROYALTY_STAKE_MAX : SEED_STAKE_MAX;
+
+  // Ticket Law (same as SeederForge): pick a price, buy as many tickets as
+  // the wallet allows; total = count x price, sent to the server as stake.
+  const priceNum = parseInt(starterData.price) || 0;
+  const countNum = parseInt(starterData.ticketCount) || 0;
+  const totalCost = countNum * priceNum;
+  const walletBalance = acolyte?.wallet_balance || 0;
+  const isOverWallet = totalCost > walletBalance;
+  const isOverStakeMax = totalCost > stakeMax;
+  const isValid = starterData.name.trim() !== '' && priceNum >= TICKET_PRICE_MIN && priceNum <= priceMax && countNum >= 1 && totalCost >= SEED_STAKE_MIN && !isOverWallet && !isOverStakeMax;
 
   const handleStartDrum = async () => {
     if (!starterData.name.trim() || isSubmitting) return;
@@ -48,17 +60,21 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
       return;
     }
 
-    const priceNum = parseInt(starterData.price) || 0;
-    // Only stake can fall back to 1 if left blank
-    const stakeNum = parseInt(starterData.stake) || 1;
-
     // Same bounds as public drums (server enforces them in raffleLimits.ts)
     if (priceNum < TICKET_PRICE_MIN || priceNum > priceMax) {
       setErrorMsg(`REJECTED: TICKET PRICE MUST BE ${TICKET_PRICE_MIN}-${priceMax.toLocaleString()} COINS`);
       return;
     }
-    if (stakeNum < SEED_STAKE_MIN || stakeNum > stakeMax) {
-      setErrorMsg(`REJECTED: OPENING STAKE MUST BE ${SEED_STAKE_MIN}-${stakeMax.toLocaleString()} COINS`);
+    if (countNum < 1 || countNum > 400) {
+      setErrorMsg(`REJECTED: NUMBER OF TICKETS MUST BE 1-400`);
+      return;
+    }
+    if (totalCost < SEED_STAKE_MIN || totalCost > stakeMax) {
+      setErrorMsg(`REJECTED: TOTAL MUST BE ${SEED_STAKE_MIN}-${stakeMax.toLocaleString()} COINS`);
+      return;
+    }
+    if (isOverWallet) {
+      setErrorMsg(`REJECTED: TOTAL EXCEEDS YOUR WALLET BALANCE`);
       return;
     }
 
@@ -70,7 +86,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
         name: starterData.name.trim().toUpperCase(),
         price: priceNum,
         type: starterData.type,
-        stake: stakeNum
+        stake: totalCost
       });
       setIsSubmitting(false);
       onClose();
@@ -130,7 +146,15 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
               {clanTypes.map(t => (
                 <button 
                   key={t.id}
-                  onClick={() => setStarterData({...starterData, type: t.id})}
+                  onClick={() => {
+                    const newPriceMax = t.id === 'ROYALTY_ALLIANCE_DRUM' ? ROYALTY_PRICE_MAX : TICKET_PRICE_MAX;
+                    setStarterData({
+                      ...starterData,
+                      type: t.id,
+                      // Cap the price when switching to a drum type with a lower ceiling
+                      price: (parseInt(starterData.price) || 0) > newPriceMax ? String(newPriceMax) : starterData.price
+                    });
+                  }}
                   className={`p-3 rounded-[6px] border-2 text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer ${starterData.type === t.id ? `bg-white/5 ${t.border} ${t.text} shadow-lg` : 'bg-black/40 border-white/5 text-white/75 hover:text-white'}`}
                 >
                   {t.label}
@@ -163,30 +187,52 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
             </div>
           </div>
 
-          {/* INITIAL STAKE INPUT */}
+          {/* NUMBER OF TICKETS */}
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-center">
-              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">OPENING STAKE</label>
-              <span className="text-[9px] text-white/65 uppercase tracking-widest">1–{stakeMax.toLocaleString()} COINS</span>
+              <label className="text-[10px] text-white/75 uppercase font-black tracking-widest italic">NUMBER OF TICKETS</label>
+              <span className="text-[9px] text-white/65 uppercase tracking-widest">Wallet: {walletBalance.toLocaleString()} coins</span>
             </div>
             <div className="relative flex items-center">
               <input 
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                value={starterData.stake}
+                value={starterData.ticketCount}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9]/g, '');
                   const num = parseInt(val) || 0;
-                  setStarterData({...starterData, stake: num > stakeMax ? String(stakeMax) : val});
+                  // Cap the count so the total (count x price) never exceeds the server stake ceiling,
+                  // and so the ticket batch stays inside the Firestore transaction write limit (400)
+                  const maxByStake = priceNum > 0 ? Math.floor(stakeMax / priceNum) : 999;
+                  const maxCount = Math.min(maxByStake, 400);
+                  setStarterData({...starterData, ticketCount: num > maxCount ? String(maxCount) : val});
                 }}
                 placeholder="1"
                 className="bg-black border border-white/10 p-4 rounded-[8px] text-lg font-black text-white outline-none focus:border-white shadow-inner font-mono placeholder:text-white/60 w-full pr-24"
               />
               <span className="absolute right-4 text-xs font-black text-white/75 uppercase pointer-events-none">
-                COINS
+                TICKETS
               </span>
             </div>
+            {isOverWallet && (
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
+                Total exceeds your wallet balance.
+              </div>
+            )}
+            {isOverStakeMax && (
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#D32F2F]">
+                Total cannot exceed {stakeMax.toLocaleString()} coins.
+              </div>
+            )}
+            {starterData.price !== '' && starterData.ticketCount !== '' && priceNum > 0 && countNum > 0 && (
+              <div 
+                className="text-[10px] font-mono uppercase tracking-wider text-right animate-in fade-in duration-200"
+                style={{ color: isOverWallet || isOverStakeMax ? '#D32F2F' : '#FAFAFA' }}
+              >
+                {countNum.toLocaleString()} tickets × {priceNum.toLocaleString()} coins = {totalCost.toLocaleString()} coins
+              </div>
+            )}
           </div>
 
         </div>
@@ -202,7 +248,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
         {/* START DRUM BUTTON */}
         <button 
           onClick={handleStartDrum}
-          disabled={!starterData.name.trim() || isSubmitting || !starterData.price || parseInt(starterData.price) <= 0}
+          disabled={!isValid || isSubmitting}
           className="bg-[#FFD600] hover:bg-white text-black py-6 rounded-[8px] font-black uppercase text-xs tracking-[0.6em] transition-all shadow-2xl active:scale-95 disabled:opacity-20 disabled:grayscale border-b-4 border-[#B8860B] cursor-pointer"
         >
           {isSubmitting ? 'SEEDING DRUM...' : 'START DRUM'}
@@ -214,7 +260,7 @@ export const ClanRaffleStarterModal: React.FC<ClanRaffleStarterModalProps> = ({ 
             What Seeding Means
           </h4>
           <p className="text-[10px] leading-relaxed text-white/70 font-mono uppercase">
-            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you fund the opening stake out of your own wallet, anywhere from 1 to 1,000 coins — small enough that even leftover coins can start a drum.
+            Starting a drum makes you its originator — you're not joining a raffle someone else already built, you're building it yourself. That means you pick a ticket price and buy as many tickets as your wallet allows — the total comes straight out of your purse, and every ticket you buy is yours in the drum.
           </p>
           <p className="text-[10px] leading-relaxed text-white/70 mt-3 font-mono uppercase">
             Every drum runs on a real clock the moment it goes public, and no raffle exists past its expiration. It takes two or more acolytes for a drum to properly turn — if you're the only one who ever joins, the drum still spins right on schedule when the timer runs out, and it still pays out the same split.

@@ -38,6 +38,15 @@ exports.seedCrewRaffle = (0, https_1.onCall)(async (request) => {
     }
     // Crew drums follow the standard 1-1,000 rule
     (0, raffleLimits_1.assertSeedLimits)(price, stake);
+    // The seeder buys stake / price tickets — as many as the stake covers.
+    // The client sends stake = ticket count x price, so this divides out exactly.
+    const ticketCount = Math.floor(stake / price);
+    // Firestore transactions cap at 500 writes; the seed already uses 4, so
+    // cap the ticket batch well inside the limit.
+    const MAX_SEED_TICKETS = 400;
+    if (ticketCount < 1 || ticketCount > MAX_SEED_TICKETS) {
+        throw new https_1.HttpsError('invalid-argument', `Ticket count must be between 1 and ${MAX_SEED_TICKETS}.`);
+    }
     const uid = request.auth.uid;
     const db = admin.firestore();
     const userRef = db.collection('users').doc(uid);
@@ -82,24 +91,27 @@ exports.seedCrewRaffle = (0, https_1.onCall)(async (request) => {
             expiry: endTimeMs,
             pot: stake,
             pool: stake,
-            ticket_count: 1,
-            ticketCount: 1,
+            ticket_count: ticketCount,
+            ticketCount: ticketCount,
             memberCount: 1
         });
-        // Seeder holds ticket #1 and counts as member #1 (the lock stops a recount in joinRaffle)
+        // Seeder counts as member #1 (the lock stops a recount in joinRaffle)
         txn.set(raffleRef.collection('purchase_locks').doc(uid), { last_attempt_at: 0 });
-        txn.set(raffleRef.collection('tickets').doc(), {
-            uid,
-            serial: generateTicketSerial(),
-            purchased_at: nowMs,
-            status: 'ACTIVE',
-            timestamp: firestore_1.FieldValue.serverTimestamp()
-        });
+        // Write the seeder's tickets — one document per ticket bought
+        for (let i = 0; i < ticketCount; i++) {
+            txn.set(raffleRef.collection('tickets').doc(), {
+                uid,
+                serial: generateTicketSerial(),
+                purchased_at: nowMs,
+                status: 'ACTIVE',
+                timestamp: firestore_1.FieldValue.serverTimestamp()
+            });
+        }
         txn.set(userRef.collection('transactions').doc(), {
             timestamp: firestore_1.FieldValue.serverTimestamp(),
             type: 'RAFFLE_SEED',
             delta: -stake,
-            message: `RAFFLE_SEED: Seeded crew monthly drum "${name.trim()}" with ${stake} stake`,
+            message: `RAFFLE_SEED: Seeded crew monthly drum "${name.trim()}" with ${ticketCount} ticket(s) for ${stake} stake`,
             ledger_impact: 'WALLET',
             settled: true
         });
