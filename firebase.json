@@ -16,6 +16,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "adforgev1",
     "public": "dist",
     "ignore": [
       "firebase.json",
