@@ -15,6 +15,17 @@
 /* MOBILE-FIRST SCROLLBAR PROTOCOL */
 html {
   scrollbar-gutter: stable;
+  /* Canvas is dark even if the body layer fails to paint (rotation blank) */
+  background-color: #101014;
+}
+
+/* Theater show: drop the two heaviest paint layers (noise overlay + bg image)
+   so Chrome's renderer can composite the landscape frame with video playing */
+body[data-theater="on"] {
+  background-image: none;
+}
+body[data-theater="on"]::before {
+  display: none;
 }
 
 body {

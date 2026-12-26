@@ -143,7 +143,7 @@ export const AdVideoPlayer: React.FC<AdVideoPlayerProps> = ({
           playsInline
           preload="auto"
           onError={handleError}
-          className="absolute inset-0 w-full h-full object-cover rounded-[16px] bg-black"
+          className="absolute inset-0 w-full h-full object-cover rounded-[16px] bg-black [transform:translateZ(0)] [backface-visibility:hidden]"
         />
       )}
       {needsTap && (

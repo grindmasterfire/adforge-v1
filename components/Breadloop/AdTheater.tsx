@@ -4,7 +4,7 @@
  * Updated: Real <video> playback moved to AdVideoPlayer.tsx — this file is now
  * the orchestrator (sponsor overlay cycling, liveness handoff, exit control).
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AdVideoPlayer } from './AdVideoPlayer';
 import { SEGMENT_SECONDS } from './theaterConfig';
 import { useIsLandscape } from '../shared/useIsLandscape';
@@ -67,18 +67,32 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
   };
 
   const isLandscape = useIsLandscape();
+  const theaterRef = useRef<HTMLDivElement>(null);
   // Flags the theater as on-screen so the app-wide portrait guard lets it rotate
   useEffect(() => {
     document.body.dataset.theater = 'on';
     return () => { delete document.body.dataset.theater; };
   }, []);
 
+  // Repaint nudge on orientation flip: Chrome on Android can leave the page
+  // surface blank white after rotation with video playing; toggling a
+  // compositor layer on the container forces a fresh paint of the new frame
+  useEffect(() => {
+    const el = theaterRef.current;
+    if (!el) return;
+    el.style.transform = 'translateZ(0)';
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => { el.style.transform = ''; });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isLandscape]);
+
   const currentAd = ads[currentAdIndex];
   const secLeftTotal = Math.max(1, Math.ceil(SEGMENT_SECONDS * (1 - progress)));
   const secLeft = `${Math.floor(secLeftTotal / 60)}:${String(secLeftTotal % 60).padStart(2, '0')}`;
 
   return (
-    <div className={isLandscape
+    <div ref={theaterRef} className={isLandscape
       ? 'fixed inset-0 z-[7000] bg-black flex flex-col font-mono text-left'
       : 'w-full max-w-xl mx-auto flex flex-col gap-6 font-mono text-left'} id="ad-theater-node">
       {/* VIRTUAL REWARDED SCREEN — fills the whole screen when the phone is sideways */}
