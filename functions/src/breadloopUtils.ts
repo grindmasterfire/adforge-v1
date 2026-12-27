@@ -1,14 +1,32 @@
 import * as admin from 'firebase-admin';
 
+export interface SeatEconomics {
+  gross: number;    // sponsor revenue per seat (placeholder until SDK S2S live)
+  costs: number;    // costs incurred per seat
+  net: number;      // gross - costs, floored at 0
+  members: number;  // 90% of net — funds the pot
+  platform: number; // 10% of net — house share at gate 1
+}
+
 /**
- * getPotPerSeat
- * Bootstrap placeholder — set config/platform.pot_per_seat to real CPM value when
- * AppLovin MAX S2S callbacks are wired. No code deploy needed, just update Firestore.
+ * getSeatEconomics — Waterfall 1 (co-op business model).
+ * Gross sponsor revenue minus costs incurred = net profit, split 90/10.
+ * The members' 90% funds the Breadloop pot; the acolyte never receives it
+ * directly. Config home: config/platform gross_per_seat (legacy
+ * pot_per_seat read as gross) and cost_per_seat. Placeholder numbers until
+ * AppLovin MAX S2S callbacks write real revenue — math is final, only the
+ * source of the gross number changes. No code deploy to retune, just
+ * update Firestore.
  */
-export async function getPotPerSeat(db: admin.firestore.Firestore): Promise<number> {
+export async function getSeatEconomics(db: admin.firestore.Firestore): Promise<SeatEconomics> {
   const snap = await db.collection('config').doc('platform').get();
-  const val = snap.data()?.pot_per_seat;
-  return typeof val === 'number' ? val : 100;
+  const data = snap.data() || {};
+  const gross = typeof data.gross_per_seat === 'number' ? data.gross_per_seat
+    : typeof data.pot_per_seat === 'number' ? data.pot_per_seat : 100;
+  const costs = typeof data.cost_per_seat === 'number' ? data.cost_per_seat : 0;
+  const net = Math.max(0, Math.floor(gross - costs));
+  const members = Math.floor(net * 0.9);
+  return { gross, costs, net, members, platform: net - members };
 }
 
 /**

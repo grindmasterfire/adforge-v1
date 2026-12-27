@@ -13,14 +13,16 @@ if (admin.apps.length === 0) {
 /**
  * closeBreadloopWindow
  * Purpose: Scheduled function. Runs every 10 minutes. Finds all
- * OPEN windows whose window_end has passed, runs the 90/10
+ * OPEN windows whose window_end has passed, runs the 75/15/10
  * sealed-room cleave across confirmed seats where liveness_passed
  * is true, credits winner escrow, closes window.
  * Solo window (1 confirmed seat): winner automatically.
  * Empty window (0 seats): closes silently, no raffle.
  * Canon Reference: Breadloop V2 — server closes windows.
- * Breadloop V2: 90% jackpot to winner / 10% platform. No vault —
- * the sealed room is not a drum and has nothing to roll over.
+ * Two waterfalls: seat confirm already applied Waterfall 1 (gross
+ * sponsor revenue - costs = net, 90% members funds the pot). Close
+ * applies Waterfall 2, the raffle settlement: 75% jackpot / 15%
+ * retained earnings (Vault) / 10% house.
  */
 exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
     schedule: 'every 10 minutes',
@@ -74,10 +76,11 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
             .createHash('sha256')
             .update(drumInput)
             .digest('hex');
-        // 90/10 cleave — floor the jackpot, platform takes the remainder (no phantom coins)
-        const prizeCoins = Math.floor(potCoins * 0.9);
-        const vaultCoins = 0;
-        const platformCoins = potCoins - prizeCoins;
+        // 75/15/10 cleave, same formula as raffle drums: jackpot ceils,
+        // vault floors, platform takes the remainder (no phantom coins)
+        const prizeCoins = Math.min(potCoins, Math.ceil(potCoins * 0.75));
+        const vaultCoins = Math.floor(potCoins * 0.15);
+        const platformCoins = potCoins - prizeCoins - vaultCoins;
         const winnerRef = db.collection('users').doc(winnerUid);
         // One transaction re-checks OPEN so an overlapping or retried run can
         // never credit the same window's escrow twice
@@ -147,7 +150,8 @@ exports.closeBreadloopWindow = (0, scheduler_1.onSchedule)({
                     `WINDOW: ${windowId}`,
                     `SEATS: ${eligibleSeats.length}`,
                     `POT: ${potCoins} COINS`,
-                    `JACKPOT (90%): ${prizeCoins} COINS`,
+                    `JACKPOT (75%): ${prizeCoins} COINS`,
+                    `VAULT (15%): ${vaultCoins} COINS`,
                     `PLATFORM (10%): ${platformCoins} COINS`,
                     `WINNING TICKET: ${winningTicketHash}`,
                     `DRUM HASH: ${drumHash}`

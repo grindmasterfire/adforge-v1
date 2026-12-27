@@ -160,7 +160,7 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
     const sessionRef = db.collection('breadloop_sessions').doc();
     const sessionId = sessionRef.id;
     const sessionDate = now.toISOString().split('T')[0];
-    const potPerSeat = await (0, breadloopUtils_1.getPotPerSeat)(db);
+    const seat = await (0, breadloopUtils_1.getSeatEconomics)(db);
     // Create-or-increment in one merge write: two first seats landing together
     // used to both "create" the window, losing one seat's count and pot share.
     const windowSnap = await windowRef.get();
@@ -170,7 +170,12 @@ exports.confirmBreadloopSeat = (0, https_1.onCall)(async (request) => {
         window_end: admin.firestore.Timestamp.fromDate(windowEnd),
         status: 'OPEN',
         seat_count: admin.firestore.FieldValue.increment(1),
-        pot_coins: admin.firestore.FieldValue.increment(potPerSeat),
+        // Waterfall 1: members' 90% of net funds the pot; gate-1 accounting
+        // rides on the window doc so the split is auditable per window
+        pot_coins: admin.firestore.FieldValue.increment(seat.members),
+        gross_coins: admin.firestore.FieldValue.increment(seat.gross),
+        costs_coins: admin.firestore.FieldValue.increment(seat.costs),
+        gate1_platform_coins: admin.firestore.FieldValue.increment(seat.platform),
         ...(windowSnap.exists ? {} : {
             winner_uid: null,
             prize_coins: 0,

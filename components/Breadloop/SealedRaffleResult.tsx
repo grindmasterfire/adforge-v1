@@ -11,7 +11,7 @@ interface SealedRaffleResultProps {
  * Purpose: Renders the final receipt ledger for a sealed room window settlement.
  * No winner identities are ever exposed — results are cryptographically verified via hashes only.
  * Params: result (RaffleResult containing outcome and hashes), onDismiss (callback to schedule).
- * Canon Reference: Breadloop V2 Sealed Room — Pass 3 Privacy Canon & 90/10 Cleave.
+ * Canon Reference: Breadloop V2 Sealed Room — Pass 3 Privacy Canon & 75/15/10 Cleave.
  */
 export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
   result,
@@ -21,6 +21,7 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
     won,
     prizeCoins,
     potCoins,
+    vaultCoins,
     platformCoins,
     winningTicketHash,
     drumHash,
@@ -61,8 +62,13 @@ export const SealedRaffleResult: React.FC<SealedRaffleResultProps> = ({
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="uppercase text-white/75">JACKPOT (90%)</span>
+              <span className="uppercase text-white/75">JACKPOT (75%)</span>
               <span className="font-extrabold text-[#1DE9B6] font-sans">+{prizeCoins.toLocaleString()} COINS</span>
+            </div>
+
+            <div className="flex justify-between items-center">
+              <span className="uppercase text-white/75">VAULT (15%)</span>
+              <span className="font-bold text-[#FFD600]">{vaultCoins.toLocaleString()} COINS</span>
             </div>
 
             <div className="flex justify-between items-center">

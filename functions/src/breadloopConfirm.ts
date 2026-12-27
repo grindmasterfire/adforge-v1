@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
-import { getPotPerSeat, getWindowId } from './breadloopUtils';
+import { getSeatEconomics, getWindowId } from './breadloopUtils';
 
 // Initialize admin SDK if not already initialized
 if (admin.apps.length === 0) {
@@ -182,7 +182,7 @@ export const confirmBreadloopSeat = onCall(
   const sessionId = sessionRef.id;
   const sessionDate = now.toISOString().split('T')[0];
 
-  const potPerSeat = await getPotPerSeat(db);
+  const seat = await getSeatEconomics(db);
 
   // Create-or-increment in one merge write: two first seats landing together
   // used to both "create" the window, losing one seat's count and pot share.
@@ -193,7 +193,12 @@ export const confirmBreadloopSeat = onCall(
     window_end: admin.firestore.Timestamp.fromDate(windowEnd),
     status: 'OPEN',
     seat_count: admin.firestore.FieldValue.increment(1),
-    pot_coins: admin.firestore.FieldValue.increment(potPerSeat),
+    // Waterfall 1: members' 90% of net funds the pot; gate-1 accounting
+    // rides on the window doc so the split is auditable per window
+    pot_coins: admin.firestore.FieldValue.increment(seat.members),
+    gross_coins: admin.firestore.FieldValue.increment(seat.gross),
+    costs_coins: admin.firestore.FieldValue.increment(seat.costs),
+    gate1_platform_coins: admin.firestore.FieldValue.increment(seat.platform),
     ...(windowSnap.exists ? {} : {
       winner_uid: null,
       prize_coins: 0,
