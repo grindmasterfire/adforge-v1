@@ -21,7 +21,6 @@ interface AdTheaterProps {
   onLivenessTrigger: () => void;
   onTheaterComplete: () => void;
   livenessPassed: boolean;
-  onExitSession: () => void;
 }
 
 /**
@@ -32,15 +31,13 @@ interface AdTheaterProps {
  *   - onLivenessTrigger (() => void): Signals the orchestrator to launch liveness confirmation step midway
  *   - onTheaterComplete (() => void): Shuts down simulation
  *   - livenessPassed (boolean): React state proving the latest liveness hurdle was verified
- *   - onExitSession (() => void): Abandons current pending cycle and returns back to schedule
  * Canon Reference: Breadloop V2 — Sponsor ad theater and mid-session liveness hook.
  */
 export const AdTheater: React.FC<AdTheaterProps> = ({
   windowId,
   onLivenessTrigger,
   onTheaterComplete,
-  livenessPassed,
-  onExitSession
+  livenessPassed
 }) => {
   const ads: Ad[] = [
     // Placeholder slots until real sponsors are booked — labelled as test
@@ -143,17 +140,6 @@ export const AdTheater: React.FC<AdTheaterProps> = ({
         </div>
       </div>
 
-      {/* QUICK DESTRUCT BUTTONS */}
-      <div className={isLandscape ? 'absolute top-24 left-6 z-20' : 'flex justify-between items-center px-2'}>
-        <button
-          onClick={onExitSession}
-          className="text-[10px] text-white/65 hover:text-white uppercase font-black tracking-widest transition-all bg-transparent border border-white/10 px-4 py-2 rounded"
-          id="btn-theater-exit"
-        >
-          ABANDON STREAM
-        </button>
-
-      </div>
     </div>
   );
 };

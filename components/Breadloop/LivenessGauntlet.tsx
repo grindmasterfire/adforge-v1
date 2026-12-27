@@ -21,7 +21,7 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
   onSuccess,
   onFailure
 }) => {
-  const [timeLeft, setTimeLeft] = useState(15);
+  const [timeLeft, setTimeLeft] = useState(30);
   const [activeNode, setActiveNode] = useState<number>(0);
   const [verifiedHits, setVerifiedHits] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
@@ -39,7 +39,7 @@ export const LivenessGauntlet: React.FC<LivenessGauntletProps> = ({
   failRef.current = onFailure;
   const doneRef = useRef(false);
 
-  // Enforce the 15-second response limit (paused once the pass is being saved)
+  // Enforce the 30-second response limit (paused once the pass is being saved)
   useEffect(() => {
     const timer = setInterval(() => {
       if (doneRef.current) return;

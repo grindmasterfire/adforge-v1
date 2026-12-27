@@ -10,20 +10,27 @@ import { useBrain } from '../logic/brainfile';
 interface RoomShellProps {
   title: string;
   children?: React.ReactNode;
+  // Hides the << back button (e.g. Breadloop theater, where leaving voids
+  // a session whose 4-hour clock is already burned)
+  lockBack?: boolean;
 }
 
-const RoomShell: React.FC<RoomShellProps> = ({ title, children }) => {
+const RoomShell: React.FC<RoomShellProps> = ({ title, children, lockBack }) => {
   const { setView } = useBrain();
 
   return (
     <div className="flex flex-col h-full w-full bg-transparent overflow-hidden">
       <header className="h-14 flex-shrink-0 flex items-center justify-between px-6 border-b border-white/10 bg-[#101014]/90 backdrop-blur-2xl z-[200] relative print:hidden">
-        <button 
-          onClick={() => setView(ViewState.MAINNAV)}
-          className="flex items-center justify-center w-12 h-8 border border-[#FFD700] text-[#FFD700] text-sm font-black hover:bg-[#FFD700] hover:text-[#101014] transition-all active:scale-95 shadow-[0_0_15px_rgba(255,215,0,0.2)] font-mono"
-        >
-          {"<<"}
-        </button>
+        {lockBack ? (
+          <div className="w-12"></div>
+        ) : (
+          <button
+            onClick={() => setView(ViewState.MAINNAV)}
+            className="flex items-center justify-center w-12 h-8 border border-[#FFD700] text-[#FFD700] text-sm font-black hover:bg-[#FFD700] hover:text-[#101014] transition-all active:scale-95 shadow-[0_0_15px_rgba(255,215,0,0.2)] font-mono"
+          >
+            {"<<"}
+          </button>
+        )}
         
         <h2 className="text-xl font-black uppercase tracking-[0.25em] text-[#FFD700] font-mono">
           {title}

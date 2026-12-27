@@ -136,18 +136,22 @@ const Breadloop: React.FC = () => {
     setStage('SCHEDULE');
   };
 
-  /**
-   * handleExitSession
-   * Purpose: Direct safe abandonment option of active theater back to timeline schedule lobby.
-   */
-  const handleExitSession = () => {
-    setLivenessPassed(false);
-    setError(null);
-    setStage('SCHEDULE');
-  };
+  // Back lock: during THEATER/LIVENESS the 4-hour clock is already burned
+  // server-side, so an accidental back press must not void the session.
+  // Trap browser/hardware back by re-pushing state on popstate; the in-app
+  // << button is hidden via RoomShell lockBack. THANKYOU onward the seat is
+  // safe server-side and back is free again.
+  const backLocked = stage === 'THEATER' || stage === 'LIVENESS';
+  useEffect(() => {
+    if (!backLocked) return;
+    window.history.pushState(null, '', window.location.href);
+    const trap = () => window.history.pushState(null, '', window.location.href);
+    window.addEventListener('popstate', trap);
+    return () => window.removeEventListener('popstate', trap);
+  }, [backLocked]);
 
   return (
-    <RoomShell title="BREADLOOP">
+    <RoomShell title="BREADLOOP" lockBack={backLocked}>
       <div className="flex flex-col h-full w-full relative min-h-[50vh] p-4 text-center justify-center items-center">
         {acolyte ? (
           <div className="w-full py-12 animate-in fade-in duration-500">
@@ -169,7 +173,6 @@ const Breadloop: React.FC = () => {
                 onLivenessTrigger={handleLivenessTrigger}
                 onTheaterComplete={handleTheaterComplete}
                 livenessPassed={livenessPassed}
-                onExitSession={handleExitSession}
               />
             )}
 
